@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>HireScop: AI Recruitment Software (Meet HireScop visual)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 720px; height: 450px; overflow: hidden; }
+  body {
+    font-family: 'Segoe UI', 'Inter', system-ui, Arial, sans-serif; color: #0f172a; position: relative;
+    background: radial-gradient(rgba(107,71,230,0.14) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(180deg, #F3F0FE 0%, #F7F5FE 100%);
+  }
+  .abs { position: absolute; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(18,18,28,0.05); }
+  #pill { left: 18px; top: 16px; height: 28px; padding: 0 13px; border-radius: 14px; background: #fff; border: 1px solid #ddd6fe; color: #4338ca;
+    font-size: 12.5px; font-weight: 600; line-height: 26px; box-shadow: 0 1px 3px rgba(79,70,229,0.1); }
+  #state { right: 20px; top: 22px; font: 11px 'Consolas', monospace; color: #94a3b8; }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: #eef0ff; color: #4338ca; font-size: 12px; font-weight: 700; text-align: center; line-height: 34px; }
+  .ln { height: 7px; border-radius: 4px; background: #eef0f4; }
+  .chip { height: 22px; border-radius: 7px; padding: 0 9px; font-size: 11.5px; font-weight: 600; line-height: 22px; white-space: nowrap; }
+  .ti { width: 22px; height: 22px; border-radius: 7px; background: #eef0ff; text-align: center; line-height: 22px; font-size: 12px; color: #4f46e5; }
+  .tt { font-size: 13px; font-weight: 700; }
+  .tx { font-size: 11.5px; color: #475569; white-space: nowrap; }
+  .lbl { font-size: 11px; color: #475569; font-weight: 600; }
+  .bar { height: 7px; border-radius: 4px; background: #eef0f4; overflow: hidden; }
+  .bar i { display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #7B5CF0, #5b8def); transform-origin: left; }
+</style>
+</head>
+<body>
+  <div id="body" class="abs" style="left:0;top:0;width:720px;height:450px">
+    <div id="pill" class="abs"></div>
+    <div id="state" class="abs"></div>
+
+    <!-- resume being read -->
+    <div id="resume" class="abs card" style="left:18px;top:56px;width:208px;height:376px;overflow:hidden">
+      <div id="r_head" class="abs" style="left:0;top:0;width:208px;height:60px">
+        <div class="av abs" style="left:14px;top:14px">MK</div>
+        <div class="abs" style="left:57px;top:15px;font-size:13.5px;font-weight:700">Monu Kumar Yadav</div>
+        <div class="abs" style="left:57px;top:34px;font-size:10.5px;color:#64748b">Full Stack Developer · 5 yrs</div>
+      </div>
+      <div id="r_file" class="abs" style="left:14px;top:66px;font:10.5px 'Consolas',monospace;color:#94a3b8">Monu_Kumar_Resume.pdf</div>
+      <div id="r_l1" class="abs"></div>
+      <div id="r_chips" class="abs"></div>
+      <div id="r_l2" class="abs"></div>
+      <div id="scan" class="abs" style="left:0;width:208px;height:46px;background:linear-gradient(180deg, rgba(129,104,238,0) 0%, rgba(129,104,238,0.22) 100%);border-bottom:1.5px solid rgba(107,71,230,0.8);box-shadow:0 6px 14px -4px rgba(107,71,230,0.5)"></div>
+    </div>
+
+    <!-- score -->
+    <div id="score" class="abs card" style="left:236px;top:56px;width:182px;height:376px">
+      <div id="sc_wait" class="abs" style="left:0;top:34px;width:182px;text-align:center">
+        <div style="margin:0 auto;width:124px;height:124px;border-radius:50%;border:8px solid #f1f5f9;font-size:26px;font-weight:700;color:#cbd5e1;line-height:108px">--</div>
+        <div style="margin-top:12px;font-size:11.5px;color:#94a3b8">Scoring…</div>
+      </div>
+      <div id="sc_done" class="abs" style="left:0;top:0;width:182px;height:376px">
+        <svg class="abs" style="left:29px;top:30px;width:124px;height:124px" viewBox="0 0 124 124">
+          <circle cx="62" cy="62" r="52" fill="none" stroke="#ECE7FF" stroke-width="10"/>
+          <circle id="arc" cx="62" cy="62" r="52" fill="none" stroke="#6B47E6" stroke-width="10" stroke-linecap="round" transform="rotate(-90 62 62)" stroke-dasharray="0 327"/>
+        </svg>
+        <div id="num" class="abs" style="left:29px;top:72px;width:124px;text-align:center;font-size:36px;font-weight:700">0</div>
+        <div id="strong" class="abs" style="left:0;top:164px;width:182px;text-align:center;font-size:13.5px;font-weight:700;color:#047857">Strong match</div>
+        <div class="abs" style="left:0;top:184px;width:182px;text-align:center;font-size:10.5px;color:#64748b">Match score / 100</div>
+        <div id="sc_bars" class="abs" style="left:16px;top:216px;width:150px"></div>
+      </div>
+    </div>
+
+    <!-- outputs -->
+    <div id="tiles"></div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, x) => a + (b - a) * x;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const out = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const smooth = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
+const back = (x) => { x = clamp(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+
+// ---- timeline (seconds). Loop length 10s.
+const SCAN = [0.5, 2.5], SCORE = 2.7, TILE0 = 4.2, TILE_GAP = 0.45, FADE_OUT = 9.2, END = 9.8;
+
+// resume skeleton lines
+function lines(host, top, widths, t0) {
+  host.style.cssText = `left:14px;top:${top}px;width:180px`;
+  host.innerHTML = widths.map((w, i) => `<div class="ln abs" data-i="${i}" style="left:0;top:${i * 14}px;width:${w}%"></div>`).join('');
+  return { host, t0, n: widths.length };
+}
+const L1 = lines($('r_l1'), 92, [100, 92, 96, 70], 0.3);
+const L2 = lines($('r_l2'), 226, [98, 80, 90, 64, 86, 58], 1.0);
+
+// chips
+const CH = ['React', 'Node.js', '5+ years', 'PostgreSQL'];
+$('r_chips').style.cssText = 'left:14px;top:160px;width:184px';
+$('r_chips').innerHTML = CH.map((c, i) => `<div class="chip abs" style="background:#eef0ff;color:#4338ca;left:${[0, 56, 124, 0][i]}px;top:${[0, 0, 0, 30][i]}px">${c}</div>`).join('');
+const chipEls = [...$('r_chips').children];
+
+// score bars
+const BARS = [['Skills match', 86], ['Experience', 74], ['Stability', 79], ['Qualifications', 70]];
+$('sc_bars').innerHTML = BARS.map(([l, v], i) => `<div class="abs" style="left:0;top:${i * 38}px;width:150px">
+  <div class="lbl" style="display:flex;justify-content:space-between"><span>${l}</span><span>${v}%</span></div>
+  <div class="bar" style="margin-top:6px"><i data-b="${i}" style="width:${v}%"></i></div></div>`).join('');
+const barEls = [...$('sc_bars').querySelectorAll('i')];
+
+// output tiles
+const TILES = [
+  { icon: '✦', title: 'Candidate summary', html: `<div class="abs bar" style="left:14px;top:44px;width:240px"><i data-g style="width:100%"></i></div><div class="abs bar" style="left:14px;top:58px;width:240px"><i data-g style="width:84%"></i></div><div class="abs bar" style="left:14px;top:72px;width:240px"><i data-g style="width:62%"></i></div>` },
+  { icon: '◎', title: 'Key skills highlighted', html: `<div data-chips class="abs" style="left:14px;top:42px;width:250px;display:flex;gap:5px">${['React', 'Node.js', 'TypeScript'].map((c) => `<div class="chip" data-c style="background:#ecfdf5;color:#047857;font-size:10.5px;padding:0 7px">✓ ${c}</div>`).join('')}<div class="chip" data-c style="background:#f1f5f9;color:#94a3b8;text-decoration:line-through;font-size:10.5px;padding:0 7px">AWS</div></div>` },
+  { icon: '✎', title: 'Interview questions', html: `<div class="abs tx" data-l style="left:14px;top:42px">1. How would you structure a large React app?</div><div class="abs tx" data-l style="left:14px;top:60px">2. Walk through the Node.js event loop.</div>` },
+  { icon: '☰', title: 'Role refinement', html: `<div class="abs tx" data-l style="left:14px;top:42px">+ 3 requirements made clearer</div><div class="abs tx" data-l style="left:14px;top:60px">+ Skills ordered by priority</div>` },
+];
+const tileEls = TILES.map((t, i) => {
+  const el = document.createElement('div');
+  el.className = 'abs card';
+  el.style.cssText = `left:428px;top:${56 + i * 97.3}px;width:274px;height:84px;overflow:hidden`;
+  el.innerHTML = `<div class="ti abs" style="left:14px;top:10px">${t.icon}</div><div class="tt abs" style="left:44px;top:12px">${t.title}</div>${t.html}`;
+  $('body').appendChild(el);
+  return el;
+});
+
+function render(t) {
+  // overall fade in / out so the loop restarts cleanly
+  $('body').style.opacity = Math.min(out(seg(t, 0, 0.4)), 1 - smooth(seg(t, FADE_OUT, END)));
+
+  // status strip
+  const done = t >= SCORE + 1.0;
+  $('pill').textContent = done ? '✦  Analysis complete' : '✦  HireScop AI is reading the resume…';
+  $('state').textContent = done ? 'done' : 'scanning';
+
+  // resume content
+  $('r_head').style.opacity = out(seg(t, 0.05, 0.45));
+  $('r_file').style.opacity = out(seg(t, 0.2, 0.6));
+  [L1, L2].forEach(({ host, t0 }) => [...host.children].forEach((ln, i) => {
+    const p = out(seg(t, t0 + i * 0.08, t0 + i * 0.08 + 0.4));
+    ln.style.opacity = p; ln.style.transform = `translateY(${(1 - p) * 8}px)`;
+  }));
+  chipEls.forEach((c, i) => {
+    const p = back(seg(t, 0.9 + i * 0.4, 1.3 + i * 0.4));
+    c.style.opacity = clamp(p * 1.6); c.style.transform = `scale(${lerp(0.6, 1, clamp(p))})`;
+  });
+
+  // scan band
+  const sp = seg(t, SCAN[0], SCAN[1]);
+  $('scan').style.top = lerp(0, 376 - 46, smooth(sp)) + 'px';
+  $('scan').style.opacity = sp > 0 && sp < 1 ? Math.min(1, sp * 8, (1 - sp) * 8) : 0;
+
+  // score
+  const on = t >= SCORE;
+  $('sc_wait').style.opacity = on ? 0 : 1;
+  $('sc_done').style.opacity = on ? 1 : 0;
+  const rp = out(seg(t, SCORE, SCORE + 1.2));
+  $('arc').setAttribute('stroke-dasharray', `${327 * 0.82 * rp} 327`);
+  $('num').textContent = Math.round(82 * rp);
+  $('strong').style.opacity = out(seg(t, SCORE + 1.0, SCORE + 1.4));
+  barEls.forEach((b, i) => { b.style.transform = `scaleX(${out(seg(t, SCORE + 1.3 + i * 0.15, SCORE + 2.0 + i * 0.15))})`; });
+  $('sc_bars').style.opacity = out(seg(t, SCORE + 1.2, SCORE + 1.6));
+
+  // output tiles
+  tileEls.forEach((el, i) => {
+    const a = TILE0 + i * TILE_GAP;
+    const p = back(seg(t, a, a + 0.5));
+    el.style.opacity = clamp(p * 1.6);
+    el.style.transform = `translateY(${(1 - clamp(p)) * 16}px)`;
+    el.querySelectorAll('[data-g]').forEach((g, k) => { g.style.transform = `scaleX(${out(seg(t, a + 0.3 + k * 0.15, a + 0.9 + k * 0.15))})`; });
+    el.querySelectorAll('[data-c]').forEach((c, k) => { const q = back(seg(t, a + 0.3 + k * 0.12, a + 0.65 + k * 0.12)); c.style.opacity = clamp(q * 1.6); c.style.transform = `scale(${lerp(0.6, 1, clamp(q))})`; });
+    el.querySelectorAll('[data-l]').forEach((l, k) => { const q = out(seg(t, a + 0.35 + k * 0.2, a + 0.8 + k * 0.2)); l.style.opacity = q; l.style.transform = `translateY(${(1 - q) * 6}px)`; });
+  });
+}
+render(parseFloat(new URLSearchParams(location.search).get('t') || '0'));
+</script>
+</body>
+</html>

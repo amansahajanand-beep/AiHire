@@ -73,7 +73,7 @@ body {
 }
 
 /* Tables: small sentence-case column labels on a faint header band, hairline row dividers. */
-table thead th {
+table:not(.lp-table) thead th {
   text-transform: none;
   letter-spacing: 0;
   font-size: 0.72rem;
@@ -145,4 +145,71 @@ table thead th {
   .lp-card:hover .lp-icon {
     transform: none;
   }
+}
+
+
+/* "How it works" step previews: entrance animations that replay each time a step becomes active. */
+@keyframes hs-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes hs-pop { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes hs-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hs-ring { from { stroke-dasharray: 0 188.5; } to { stroke-dasharray: var(--arc) 188.5; } }
+@keyframes hs-scan { 0% { top: 0; opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { top: calc(100% - 40px); opacity: 0; } }
+.hs-scan { animation: hs-scan 1.9s ease-in-out 0.5s both; }
+.hs-up { animation: hs-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hs-pop { animation: hs-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hs-grow { transform-origin: left; animation: hs-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hs-ring { animation: hs-ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .hs-up, .hs-pop, .hs-grow, .hs-ring, .hs-scan { animation: none; }
+  .hs-ring { stroke-dasharray: var(--arc) 188.5; }
+}
+
+
+/* ---- Pressable 3D buttons (every CTA on the public site) ---- */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease, filter 0.18s ease;
+  will-change: transform;
+}
+.btn-3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.38) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+.btn-3d:hover { transform: translateY(-2px); }
+.btn-3d:hover::after { transform: translateX(130%); }
+.btn-3d:active { transform: translateY(2px) scale(0.98); }
+.btn-3d:focus-visible { outline: 3px solid rgba(107, 71, 230, 0.45); outline-offset: 3px; }
+
+.btn-primary-3d { box-shadow: 0 4px 0 #4527b8, 0 14px 24px -10px rgba(107, 71, 230, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.btn-primary-3d:hover { box-shadow: 0 6px 0 #4527b8, 0 20px 30px -10px rgba(107, 71, 230, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.btn-primary-3d:active { box-shadow: 0 1px 0 #4527b8, 0 6px 12px -6px rgba(107, 71, 230, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+
+.btn-dark-3d { box-shadow: 0 4px 0 #000, 0 12px 22px -10px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+.btn-dark-3d:hover { box-shadow: 0 6px 0 #000, 0 18px 28px -10px rgba(18, 18, 28, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+.btn-dark-3d:active { box-shadow: 0 1px 0 #000, 0 5px 10px -6px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+
+.btn-light-3d { box-shadow: 0 4px 0 #b4a9ee, 0 14px 24px -10px rgba(0, 0, 0, 0.5); }
+.btn-light-3d:hover { box-shadow: 0 6px 0 #b4a9ee, 0 20px 30px -10px rgba(0, 0, 0, 0.55); }
+.btn-light-3d:active { box-shadow: 0 1px 0 #b4a9ee, 0 5px 10px -6px rgba(0, 0, 0, 0.5); }
+
+/* ---- Bouncy menu / footer links ---- */
+@keyframes hs-bounce {
+  0% { transform: translateY(0); }
+  30% { transform: translateY(-5px); }
+  55% { transform: translateY(0); }
+  75% { transform: translateY(-2px); }
+  100% { transform: translateY(0); }
+}
+.bounce-link:hover { animation: hs-bounce 0.55s cubic-bezier(0.28, 0.84, 0.42, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-3d, .btn-3d::after { transition: none; }
+  .btn-3d:hover, .btn-3d:active { transform: none; }
+  .bounce-link:hover { animation: none; }
 }

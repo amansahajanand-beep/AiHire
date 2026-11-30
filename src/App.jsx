@@ -20,9 +20,7 @@ import HiringActivity from './pages/HiringActivity';
 import Settings from './pages/Settings';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
-
-// Temporarily disabled: set to true to bring the /pricing page back (the Pricing page code is untouched).
-const PRICING_ENABLED = false;
+import { PRICING_ENABLED } from './config/site';
 
 export default function App() {
   return (

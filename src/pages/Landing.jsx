@@ -1,18 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Sparkles, ArrowRight, Play, Check, Timer, LayoutDashboard, Users, Briefcase, FileSearch, Bot, Activity,
-  BarChart3, MessageSquare, FileEdit, TrendingUp, Upload, Target, UserCheck, FileText, ArrowLeftRight,
-  Plus, Minus, History, Lock, Hourglass, UserX, Files, ClipboardCheck,
+  Sparkles, ArrowRight, Timer, LayoutDashboard, Users, Briefcase, FileSearch, Bot, Activity,
+  BarChart3, MessageSquare, FileEdit, TrendingUp, UserCheck, Plus, Minus, History, Lock, ClipboardCheck,
+  Files, Target, ChevronLeft, ChevronRight, Star, Building2, User, Rocket, Code2, Network,
+  Check, ScanSearch, Scale, Zap, Hand, MessagesSquare, Layers,
 } from 'lucide-react';
+import { REVIEWS_ENABLED, HERO_VIDEO_SRC, HERO_VIDEO_POSTER, HERO_ALT } from '../config/site';
+import {
+  HERO, STRUGGLING, MEET, STEPS, ACCOUNTABLE, AUDIENCES, FEATURES, WHY, COMPARE, REVIEWS, FAQS, FINAL_CTA,
+} from './landing/content';
 
-const WRAP = 'w-[92%] md:w-[60%] mx-auto';
-const EYEBROW = 'font-mono text-[10px] tracking-[0.14em] uppercase text-indigo-600';
-const H2 = 'text-[28px] sm:text-[34px] font-bold tracking-[-0.03em] leading-[1.05] text-slate-900';
+const WRAP = 'w-[92%] xl:w-[72%] max-w-[1120px] mx-auto';
+const H2 = 'text-[28px] sm:text-[34px] font-bold tracking-[-0.03em] leading-[1.1] text-slate-900';
 const CARD = 'rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)]';
 const PRIMARY_BTN =
-  'inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-white text-[13px] font-semibold shadow-[0_10px_22px_-8px_rgba(107,71,230,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] hover:opacity-95';
+  'btn-3d btn-primary-3d inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-white text-[13px] font-semibold';
 const PRIMARY_BG = { background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' };
+const SECTION = 'mt-24 sm:mt-28 scroll-mt-20';
+
+/* Key words in each heading get a colour gradient (the heading text itself is unchanged for SEO). */
+const HIGHLIGHTS = {
+  [HERO.h1]: 'AI Recruitment Software',
+  [MEET.h2]: 'AI Hiring',
+  [STEPS.h2]: 'AI Recruitment',
+  [FEATURES.h2]: 'HireScop AI Recruitment',
+  [WHY.h2]: 'HireScop',
+  [REVIEWS.h2]: 'Satisfied Recruiters',
+  [FINAL_CTA.h2]: 'Smart Hiring',
+};
+
+function Colored({ text, dark = false }) {
+  const hl = HIGHLIGHTS[text];
+  const i = hl ? text.indexOf(hl) : -1;
+  if (i < 0) return text;
+  const tone = dark ? 'from-amber-300 to-yellow-300' : 'from-indigo-600 via-violet-600 to-blue-500';
+  return (
+    <>
+      {text.slice(0, i)}
+      <span className={`bg-gradient-to-r ${tone} bg-clip-text text-transparent`}>{hl}</span>
+      {text.slice(i + hl.length)}
+    </>
+  );
+}
+
+function StartFreeButton({ className = '' }) {
+  return (
+    <Link to="/register" className={`${PRIMARY_BTN} ${className}`} style={PRIMARY_BG}>
+      Start For Free <ArrowRight className="w-3.5 h-3.5" />
+    </Link>
+  );
+}
 
 /* ------------------------------------------------------------------ hero */
 
@@ -60,7 +98,7 @@ function ProductMockup() {
             <span className="flex gap-1.5">
               {[0, 1, 2].map((i) => <span key={i} className="w-2 h-2 rounded-full bg-slate-200" />)}
             </span>
-            <span className="absolute left-1/2 -translate-x-1/2 font-mono text-[9px] text-slate-500 bg-slate-100 rounded-md px-3 py-0.5">
+            <span className="absolute left-1/2 -translate-x-1/2 font-mono text-[9px] text-slate-600 bg-slate-100 rounded-md px-3 py-0.5">
               app.hirescop.com/candidates
             </span>
           </div>
@@ -72,7 +110,7 @@ function ProductMockup() {
                 <div
                   key={label}
                   className={`flex items-center gap-2 h-7 px-2 rounded-lg text-[10px] whitespace-nowrap ${
-                    active ? 'bg-white border border-slate-200/80 text-slate-900 font-medium shadow-[0_1px_2px_rgba(18,18,28,0.05)]' : 'text-slate-500'
+                    active ? 'bg-white border border-slate-200/80 text-slate-900 font-medium shadow-[0_1px_2px_rgba(18,18,28,0.05)]' : 'text-slate-600'
                   }`}
                 >
                   <Icon className="w-3 h-3" strokeWidth={1.8} /> {label}
@@ -113,7 +151,7 @@ function ProductMockup() {
                 <span className="w-7 h-7 rounded-full bg-indigo-50 text-indigo-700 text-[9px] font-semibold flex items-center justify-center">MK</span>
                 <div className="leading-tight">
                   <p className="text-[10.5px] font-semibold text-slate-900">Monu Kumar Yadav</p>
-                  <p className="text-[8.5px] text-slate-500 mt-0.5">Full Stack Developer</p>
+                  <p className="text-[8.5px] text-slate-600 mt-0.5">Full Stack Developer</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 p-3">
@@ -125,7 +163,7 @@ function ProductMockup() {
                   <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold text-slate-900">78%</span>
                 </span>
                 <div className="leading-tight">
-                  <p className="text-[8.5px] text-slate-500">Match Score</p>
+                  <p className="text-[8.5px] text-slate-600">Match Score</p>
                   <p className="text-[10.5px] font-semibold text-emerald-700 mt-1">Recommended</p>
                 </div>
               </div>
@@ -153,7 +191,7 @@ function ProductMockup() {
         </span>
         <span className="leading-tight text-left">
           <span className="block text-[14px] font-semibold text-slate-900">14.7h</span>
-          <span className="block text-[9.5px] text-slate-500">saved this month</span>
+          <span className="block text-[9.5px] text-slate-600">saved this month</span>
         </span>
       </div>
       <div className="hidden md:flex absolute -right-5 bottom-[76px] items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-[0_14px_30px_-12px_rgba(18,18,28,0.25)]">
@@ -162,7 +200,7 @@ function ProductMockup() {
         </span>
         <span className="leading-tight text-left">
           <span className="block text-[11px] font-semibold text-slate-900">Candidate shortlisted</span>
-          <span className="block text-[9.5px] text-slate-500">by Career · just now</span>
+          <span className="block text-[9.5px] text-slate-600">by Career · just now</span>
         </span>
       </div>
     </div>
@@ -170,6 +208,7 @@ function ProductMockup() {
 }
 
 function Hero() {
+  const [playing, setPlaying] = useState(false);
   return (
     <section id="top" className="relative">
       <div
@@ -182,291 +221,481 @@ function Hero() {
           maskImage: 'linear-gradient(180deg, #000 55%, transparent)',
         }}
       />
-      <div className={`${WRAP} relative pt-16 sm:pt-20 text-center`}>
-        <span className="inline-flex items-center gap-2 h-8 pl-3 pr-1 rounded-full bg-white border border-indigo-100 text-[11px] font-medium text-indigo-700 shadow-sm">
-          <Sparkles className="w-3 h-3" /> AI-powered resume screening
-          <span className="ml-1 h-6 px-2.5 inline-flex items-center rounded-full bg-indigo-50 text-[10.5px]">6 AI agents</span>
+      <div className={`${WRAP} relative pt-14 sm:pt-20 text-center`}>
+        <span className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-white border border-indigo-100 text-[11px] font-medium text-indigo-700 shadow-sm">
+          <Sparkles className="w-3 h-3" /> {HERO.tag}
         </span>
 
-        <h1 className="mx-auto mt-7 max-w-[600px] text-[40px] sm:text-[52px] leading-[1] font-bold tracking-[-0.04em] text-slate-900">
-          Screen every resume.{' '}
-          <span className="bg-gradient-to-r from-indigo-600 to-blue-500 bg-clip-text text-transparent">Shortlist the right ones</span>{' '}
-          in seconds.
+        <h1 className="mx-auto mt-7 max-w-[820px] text-[32px] sm:text-[46px] leading-[1.05] font-bold tracking-[-0.035em] text-slate-900">
+          <Colored text={HERO.h1} />
         </h1>
-        <p className="mx-auto mt-7 max-w-[460px] text-[13.5px] leading-relaxed text-slate-600">
-          HireScop analyzes resumes, matches candidates with jobs, and helps you build the best team — with human review built into every decision.
-        </p>
+        <p className="mx-auto mt-6 max-w-[640px] text-[13.5px] sm:text-[14.5px] leading-relaxed text-slate-700">{HERO.body}</p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link to="/register" className={PRIMARY_BTN} style={PRIMARY_BG}>
-            Start screening free <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-          <Link
-            to={{ pathname: '/', hash: 'how-it-works' }}
-            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(18,18,28,0.04)] hover:bg-slate-50"
-          >
-            <Play className="w-3 h-3" /> See how it works
-          </Link>
+          <StartFreeButton />
         </div>
 
-        <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[10.5px] text-slate-500">
-          {['~6s per candidate', 'Up to 10 resumes per batch', 'Human review built in'].map((t) => (
-            <li key={t} className="inline-flex items-center gap-1.5">
-              <Check className="w-3 h-3 text-emerald-600" strokeWidth={2.4} /> {t}
-            </li>
-          ))}
-        </ul>
-
-        <ProductMockup />
-      </div>
-    </section>
-  );
-}
-
-/* ----------------------------------------------------------------- stats */
-
-function Stats() {
-  const stats = [
-    ['~6s', 'Average AI screening time per candidate'],
-    ['10', 'Resumes analyzed in a single batch'],
-    ['6', 'AI agents across your hiring workflow'],
-    ['0–100', 'Match score with a clear recommendation'],
-  ];
-  return (
-    <section className={`${WRAP} mt-24`}>
-      <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-slate-200/80">
-        {stats.map(([value, label], i) => (
-          <div key={value} className={`px-5 py-7 border-l border-slate-200/80 ${i >= 2 ? 'max-lg:border-t' : ''} ${i % 2 === 1 ? 'max-lg:border-r' : ''} ${i === 3 ? 'lg:border-r' : ''}`}>
-            <p className="text-[34px] font-bold tracking-[-0.03em] leading-none text-slate-900">{value}</p>
-            <p className="mt-3 text-[11.5px] leading-relaxed text-slate-500 max-w-[170px]">{label}</p>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ---------------------------------------------------------------- agents */
-
-function Agents() {
-  const bars = [
-    ['Skills match', 86],
-    ['Experience', 74],
-    ['Stability', 79],
-    ['Qualifications', 70],
-  ];
-  const agents = [
-    { icon: BarChart3, tone: 'bg-blue-50 text-blue-600', title: 'AI Candidate Ranker', body: 'Ranks all candidates based on job requirements and experience.' },
-    { icon: Sparkles, tone: 'bg-amber-50 text-amber-600', title: 'AI Candidate Summary', body: "Creates quick AI summary of a candidate's experience and strengths." },
-    { icon: MessageSquare, tone: 'bg-purple-50 text-purple-600', title: 'AI Interview Question Generator', body: 'Generates personalized interview questions for each candidate.' },
-    { icon: FileEdit, tone: 'bg-emerald-50 text-emerald-600', title: 'AI Job Description Optimizer', body: 'Analyzes and improves job descriptions to attract better candidates.' },
-    { icon: TrendingUp, tone: 'bg-indigo-50 text-indigo-600', title: 'AI Hiring Insights', body: 'Get intelligent insights and reports on your hiring pipeline. Coming soon.' },
-  ];
-  return (
-    <section id="product" className={`${WRAP} mt-28 scroll-mt-20`}>
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className={EYEBROW}>Key benefits</p>
-          <h2 className={`${H2} mt-4 max-w-[360px]`}>Six AI agents that do the first pass for you.</h2>
-        </div>
-        <p className="text-[12px] leading-relaxed text-slate-500 max-w-[290px] md:mb-1">
-          Turn each agent on when you need it. They share context, so a ranking or summary always reflects the job you wrote.
-        </p>
-      </div>
-
-      <div
-        className="lp-card mt-9 rounded-3xl p-7 text-white grid md:grid-cols-2 gap-8 items-center"
-        style={{ background: 'radial-gradient(ellipse at top right, rgba(129,104,238,0.45), transparent 55%), #170F3A' }}
-      >
-        <div>
-          <span className="lp-icon w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
-            <FileSearch className="w-4 h-4 text-indigo-200" strokeWidth={1.8} />
-          </span>
-          <h3 className="mt-14 text-[19px] font-semibold tracking-tight">AI Resume Screener</h3>
-          <p className="mt-2.5 text-[12.5px] leading-relaxed text-indigo-200 max-w-[310px]">
-            Automatically analyzes resumes and calculates job-match scores — every candidate, against every requirement, in about six seconds.
-          </p>
-        </div>
-        <div className="space-y-2">
-          {bars.map(([label, pct]) => (
-            <div key={label} className="flex items-center gap-3 h-8 px-3 rounded-lg bg-white/[0.06] border border-white/10 text-[10px]">
-              <span className="w-[86px] shrink-0">{label}</span>
-              <span className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden">
-                <span className="block h-full rounded-full bg-[#8B6EF2]" style={{ width: `${pct}%` }} />
-              </span>
-              <span className="w-8 text-right font-semibold tabular-nums">{pct}%</span>
+        {HERO_VIDEO_SRC ? (
+          <div className="relative mt-14 max-w-[1000px] mx-auto rounded-[22px] border border-slate-200/90 bg-white p-1.5 shadow-[0_24px_60px_-24px_rgba(31,20,80,0.35)]">
+            {/* Landscape 16:9. The poster is a real <img> (with alt text) so it is indexable; the video plays over it. */}
+            <div className="relative aspect-video overflow-hidden rounded-[17px] bg-slate-900">
+              <img
+                src={HERO_VIDEO_POSTER}
+                alt={HERO_ALT}
+                width="1280"
+                height="720"
+                fetchPriority="high"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <video
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${playing ? 'opacity-100' : 'opacity-0'}`}
+                onPlaying={() => setPlaying(true)}
+                src={HERO_VIDEO_SRC}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                aria-hidden="true"
+                tabIndex={-1}
+              />
             </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {agents.map(({ icon: Icon, tone, title, body }) => (
-          <div key={title} className={`${CARD} lp-card p-5`}>
-            <span className={`lp-icon w-9 h-9 rounded-xl flex items-center justify-center ${tone}`}>
-              <Icon className="w-4 h-4" strokeWidth={1.8} />
-            </span>
-            <h3 className="mt-6 text-[14px] font-semibold tracking-tight text-slate-900">{title}</h3>
-            <p className="mt-2 text-[12px] leading-relaxed text-slate-500">{body}</p>
           </div>
-        ))}
+        ) : (
+          <ProductMockup />
+        )}
       </div>
     </section>
   );
 }
 
-/* ---------------------------------------------------------- how it works */
+/* -------------------------------------------------------- zig-zag visuals */
 
-function HowItWorks() {
-  const steps = [
-    { icon: Upload, title: 'Upload Resumes', body: 'Pick a job and drop in up to 10 PDF resumes.' },
-    { icon: FileSearch, title: 'AI Analysis', body: 'Each resume is parsed and compared with your job requirements.' },
-    { icon: Target, title: 'Match Score', body: 'Candidates receive a score and a clear recommendation.' },
-    { icon: UserCheck, title: 'Shortlist & Hire', body: 'Your team reviews, shortlists, and moves the best people forward.' },
-  ];
+/* A landscape (8:5) picture with alt text. The files live in public/images and are generated by
+   scripts/section-images (edit scenes.html, run render.py). */
+function SectionImage({ src, alt, priority = false }) {
   return (
-    <section id="how-it-works" className={`${WRAP} mt-28 scroll-mt-20`}>
-      <div className="text-center">
-        <p className={EYEBROW}>How it works</p>
-        <h2 className={`${H2} mt-4 max-w-[370px] mx-auto`}>From a stack of PDFs to a ranked shortlist.</h2>
+    <div className="relative aspect-[8/5] w-full overflow-hidden rounded-3xl border border-indigo-100/80 bg-[#F5F2FE] shadow-[0_24px_60px_-28px_rgba(31,20,80,0.4)]">
+      <img
+        src={src}
+        alt={alt}
+        width="1152"
+        height="720"
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------- zig-zag sections */
+
+function ZigZagRow({ id, h2, body, cta, visual, reverse, first, children }) {
+  return (
+    <div id={id} className={`grid md:grid-cols-2 gap-8 md:gap-14 items-center scroll-mt-20 ${first ? '' : 'mt-20 sm:mt-24'}`}>
+      <div className={reverse ? 'md:order-2' : ''}>
+        <h2 className={H2}><Colored text={h2} /></h2>
+        {body && <p className="mt-5 text-[13.5px] leading-relaxed text-slate-700">{body}</p>}
+        {children}
+        {cta && <div className="mt-7"><StartFreeButton /></div>}
       </div>
-      <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {steps.map(({ icon: Icon, title, body }, i) => (
-          <div key={title} className={`${CARD} lp-card p-5`}>
-            <div className="flex items-start justify-between">
-              <span className="lp-icon w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center">
-                <Icon className="w-4 h-4 text-indigo-600" strokeWidth={1.8} />
-              </span>
-              <span className="font-mono text-[22px] font-semibold text-indigo-100 leading-none">{String(i + 1).padStart(2, '0')}</span>
-            </div>
-            <h3 className="mt-6 text-[13.5px] font-semibold tracking-tight text-slate-900">{title}</h3>
-            <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500">{body}</p>
-          </div>
-        ))}
-      </div>
+      <div className={reverse ? 'md:order-1' : ''}>{visual}</div>
+    </div>
+  );
+}
+
+function ZigZagIntro() {
+  return (
+    <section className={`${WRAP} ${SECTION}`}>
+      <ZigZagRow id="struggling" first h2={STRUGGLING.h2} body={STRUGGLING.body} cta visual={<SectionImage src="/images/struggling-candidates.webp" alt="HireScop turns 248 unreviewed applications into a ranked shortlist of top candidates" />} />
+      <ZigZagRow id="meet" h2={MEET.h2} body={MEET.body} reverse visual={<SectionImage src="/images/meet-hirescop-ai-recruitment-software.webp" alt={HERO_ALT} />} />
     </section>
   );
 }
 
-/* -------------------------------------------------------------- workflow */
+const STEP_ICONS = [Files, FileSearch, Target, BarChart3, UserCheck];
 
-function Workflow() {
-  const chips = ['React', 'Node.js', 'TypeScript', '5+ years', 'PostgreSQL'];
-  const steps = [
-    { icon: FileText, label: 'Parse resume content' },
-    { icon: ArrowLeftRight, label: 'Match against requirements' },
-    { icon: Target, label: 'Score 0–100%' },
-  ];
-  const outputs = [
-    ['Recommended', 3, 'bg-emerald-50 text-emerald-700', 'bg-emerald-600'],
-    ['Consider after interview', 4, 'bg-blue-50 text-blue-700', 'bg-blue-600'],
-    ['Not recommended', 3, 'bg-red-50 text-red-600', 'bg-red-500'],
-  ];
-  const decisions = [
-    { icon: UserCheck, label: 'Shortlist', tone: 'text-emerald-600' },
-    { icon: Hourglass, label: 'Move to review', tone: 'text-amber-600' },
-    { icon: UserX, label: 'Reject with a note', tone: 'text-red-500' },
-  ];
+const delay = (ms) => ({ animationDelay: `${ms}ms` });
+
+/* One landscape image per step; the one for the active step is shown (all stay in the page for indexing). */
+const STEP_IMAGES = [
+  ['/images/step-1-add-job-and-resumes.webp', 'Step 1: add a job description and upload candidate resumes in HireScop AI recruitment software'],
+  ['/images/step-2-ai-analyses-resumes.webp', 'Step 2: HireScop AI analyses every resume against the job requirements'],
+  ['/images/step-3-candidate-match-score.webp', 'Step 3: HireScop gives each candidate a 0 to 100 match score'],
+  ['/images/step-4-ranked-candidate-list.webp', 'Step 4: review the ranked candidate list in HireScop'],
+  ['/images/step-5-you-decide.webp', 'Step 5: the recruiter decides who moves forward in HireScop'],
+];
+
+function StepImage({ active }) {
   return (
-    <section id="workflow" className={`${WRAP} mt-28 scroll-mt-20`}>
+    <div className="relative aspect-[8/5] w-full overflow-hidden rounded-2xl border border-indigo-100/80 bg-[#F5F2FE] shadow-[0_24px_50px_-22px_rgba(31,20,80,0.4)]">
+      {STEP_IMAGES.map(([src, alt], i) => (
+        <img
+          key={src}
+          src={src}
+          alt={alt}
+          width="1152"
+          height="720"
+          loading={i === 0 ? 'eager' : 'lazy'}
+          decoding="async"
+          className={`absolute inset-0 h-full w-full object-cover transition-all duration-500 ease-out ${i === active ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Steps() {
+  const [active, setActive] = useState(0);
+  const [seen, setSeen] = useState(() => (typeof IntersectionObserver === 'undefined' ? new Set(STEPS.items.map((_, i) => i)) : new Set()));
+  const refs = useRef([]);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const focus = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActive(Number(e.target.dataset.index));
+        });
+      },
+      { rootMargin: '-40% 0px -45% 0px' },
+    );
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            const i = Number(e.target.dataset.index);
+            setSeen((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
+            reveal.unobserve(e.target);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+    refs.current.forEach((el) => {
+      if (el) {
+        focus.observe(el);
+        reveal.observe(el);
+      }
+    });
+    return () => {
+      focus.disconnect();
+      reveal.disconnect();
+    };
+  }, []);
+
+  const last = STEPS.items.length - 1;
+  return (
+    <section id="how-it-works" className={`${WRAP} ${SECTION}`}>
       <div
-        className="rounded-[28px] border border-indigo-100/80 p-6 sm:p-9"
+        className="rounded-[32px] border border-indigo-100/80 px-5 py-10 sm:px-10 sm:py-14"
         style={{
           background:
-            'radial-gradient(rgba(107,71,230,0.16) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(180deg, #F3F0FE 0%, #F6F4FE 100%)',
+            'radial-gradient(rgba(107,71,230,0.13) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(180deg, #F4F1FF 0%, #F8F7FE 100%)',
         }}
       >
-        <p className={EYEBROW}>Smart hiring workflow</p>
-        <h2 className={`${H2} mt-4 max-w-[430px]`}>AI sorts the pile. Your team makes the call.</h2>
-
-        <div className="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className={`${CARD} lp-card p-4`}>
-            <p className="font-mono text-[8.5px] tracking-wider text-slate-500">INPUT</p>
-            <p className="mt-2 text-[13px] font-semibold text-slate-900">Job requirements</p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {chips.map((c) => <span key={c} className="rounded-md bg-slate-100 px-2 py-1 text-[9.5px] text-slate-700">{c}</span>)}
-            </div>
-            <p className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2 text-[10px] text-slate-500">
-              <Files className="lp-icon w-3 h-3 text-indigo-500" strokeWidth={1.8} /> 10 resumes uploaded
+        <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-10 md:gap-14">
+          <div className="md:sticky md:top-28 md:self-start">
+            <p className="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-white border border-indigo-100 font-mono text-[10px] tracking-[0.14em] uppercase text-indigo-600 shadow-sm">
+              <span className="relative flex w-1.5 h-1.5">
+                <span className="absolute inset-0 rounded-full bg-indigo-400 animate-ping" />
+                <span className="relative w-1.5 h-1.5 rounded-full bg-indigo-500" />
+              </span>
+              How it works
             </p>
-          </div>
-
-          <div className="lp-card rounded-2xl p-4 text-white" style={{ background: 'radial-gradient(ellipse at top left, rgba(129,104,238,0.5), transparent 60%), #170F3A' }}>
-            <p className="font-mono text-[8.5px] tracking-wider text-indigo-300">HIRESCOP AI</p>
-            <p className="mt-2 text-[13px] font-semibold">Analyze · Match · Score</p>
-            <div className="mt-4 space-y-2">
-              {steps.map(({ icon: Icon, label }) => (
-                <div key={label} className="flex items-center gap-2.5 h-8 px-2.5 rounded-lg bg-white/[0.07] border border-white/10 text-[10px]">
-                  <Icon className="lp-icon w-3 h-3 text-indigo-300" strokeWidth={1.8} /> {label}
-                </div>
-              ))}
+            <h2 className={`${H2} mt-5`}><Colored text={STEPS.h2} /></h2>
+            <div className="mt-7"><StartFreeButton /></div>
+            <div className="mt-10 hidden md:block max-w-[420px]">
+              <StepImage active={active} />
             </div>
           </div>
 
-          <div className={`${CARD} lp-card p-4`}>
-            <p className="font-mono text-[8.5px] tracking-wider text-slate-500">OUTPUT</p>
-            <p className="mt-2 text-[13px] font-semibold text-slate-900">Ranked recommendations</p>
-            <div className="mt-3 space-y-2">
-              {outputs.map(([label, n, pill, dot]) => (
-                <div key={label} className={`flex items-center gap-2 h-8 px-2.5 rounded-lg text-[10px] ${pill}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${dot}`} /> <span className="flex-1">{label}</span>
-                  <span className="font-semibold tabular-nums">{n}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className={`${CARD} lp-card p-4 flex flex-col`}>
-            <p className="font-mono text-[8.5px] tracking-wider text-slate-500">DECISION</p>
-            <p className="mt-2 text-[13px] font-semibold text-slate-900">Human review</p>
-            <div className="mt-4 space-y-3">
-              {decisions.map(({ icon: Icon, label, tone }) => (
-                <p key={label} className="flex items-center gap-2.5 text-[10.5px] text-slate-800">
-                  <Icon className={`lp-icon w-3.5 h-3.5 ${tone}`} strokeWidth={1.8} /> {label}
-                </p>
-              ))}
-            </div>
-            <p className="mt-auto pt-4 border-t border-slate-100 text-[9.5px] leading-relaxed text-slate-500">
-              Every action is logged to Hiring Activity.
-            </p>
-          </div>
+          <ol className="relative space-y-5 md:space-y-12">
+            {STEPS.items.map((step, i) => {
+              const Icon = STEP_ICONS[i];
+              const on = i === active;
+              const passed = i < active;
+              const shown = seen.has(i);
+              return (
+                <li
+                  key={step.title}
+                  data-index={i}
+                  ref={(el) => { refs.current[i] = el; }}
+                  className={`relative md:pl-[60px] transition-all duration-700 ease-out ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
+                >
+                  {i < last && (
+                    <span className="hidden md:block absolute left-[19px] top-11 -bottom-12 w-px bg-indigo-100" aria-hidden>
+                      <span className={`block w-full bg-gradient-to-b from-indigo-500 to-indigo-400 transition-all duration-1000 ease-out ${passed ? 'h-full' : 'h-0'}`} />
+                    </span>
+                  )}
+                  <span className="hidden md:block absolute left-0 top-1 w-10 h-10">
+                    {on && <span className="absolute inset-0 rounded-xl bg-indigo-400/40 animate-ping" aria-hidden />}
+                    <span
+                      className={`relative flex w-10 h-10 rounded-xl items-center justify-center border transition-all duration-300 ${
+                        on
+                          ? 'bg-indigo-600 border-indigo-600 text-white scale-110 shadow-[0_8px_20px_-6px_rgba(107,71,230,0.8)]'
+                          : passed
+                            ? 'bg-indigo-50 border-indigo-200 text-indigo-600'
+                            : 'bg-white border-slate-200 text-slate-400'
+                      }`}
+                    >
+                      {passed ? <Check className="w-4 h-4" strokeWidth={2.4} /> : <Icon className="w-4 h-4" strokeWidth={1.8} />}
+                    </span>
+                  </span>
+                  <div
+                    className={`rounded-2xl border bg-white p-5 transition-all duration-500 ${
+                      on
+                        ? 'border-indigo-300 md:translate-x-1 shadow-[0_0_0_4px_rgba(107,71,230,0.08),0_18px_40px_-18px_rgba(107,71,230,0.45)]'
+                        : 'border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)] md:opacity-70'
+                    }`}
+                  >
+                    <p className={`font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${on ? 'text-indigo-600' : 'text-slate-400'}`}>
+                      Step 0{i + 1}
+                    </p>
+                    <h3 className="mt-2 text-[15.5px] font-semibold tracking-tight text-slate-900">{step.title.replace(/^\d+\.\s*/, '')}</h3>
+                    <p className="mt-2 text-[13px] leading-relaxed text-slate-700">{step.body}</p>
+                    <span className={`mt-4 block h-0.5 rounded-full bg-gradient-to-r from-indigo-500 to-blue-400 transition-all duration-700 ease-out ${on ? 'w-full opacity-100' : 'w-0 opacity-0'}`} aria-hidden />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </div>
     </section>
   );
 }
 
-/* ----------------------------------------------------------------- trust */
-
-function Trust() {
-  const items = [
-    { icon: ClipboardCheck, title: 'Human review on every shortlist', body: 'AI recommends; recruiters decide. Nothing moves forward without a person.' },
-    { icon: History, title: 'Complete activity history', body: 'Every screening, shortlist, and rejection is timestamped with who performed it.' },
-    { icon: Lock, title: 'Workspace-level access control', body: 'Manage members, roles, and integrations from one settings area.' },
-  ];
+function Accountable() {
+  const icons = [ClipboardCheck, History, Lock];
   return (
-    <section className={`${WRAP} mt-28`}>
-      <div className="grid md:grid-cols-2 gap-10 items-start">
-        <div>
-          <p className={EYEBROW}>Enterprise trust</p>
-          <h2 className={`${H2} mt-4 max-w-[340px]`}>Built for accountable hiring decisions.</h2>
-          <p className="mt-5 text-[12px] leading-relaxed text-slate-500 max-w-[320px]">
-            AI-generated results may be inaccurate. HireScop is designed so a person verifies every shortlist before it becomes a hiring decision.
-          </p>
-        </div>
-        <ul className="border-t border-slate-200/80">
-          {items.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="flex items-start gap-3.5 py-4 border-b border-slate-200/80">
-              <span className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
-                <Icon className="w-3.5 h-3.5 text-indigo-600" strokeWidth={1.8} />
-              </span>
-              <div>
-                <p className="text-[12.5px] font-semibold text-slate-900">{title}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{body}</p>
-              </div>
-            </li>
-          ))}
+    <section className={`${WRAP} ${SECTION}`}>
+      <ZigZagRow id="accountable" first h2={ACCOUNTABLE.h2} body={ACCOUNTABLE.body} reverse visual={<SectionImage src="/images/accountable-recruitment-process.webp" alt="HireScop activity history and role-based permissions for an accountable recruitment process" />}>
+        <ul className="mt-6 space-y-4">
+          {ACCOUNTABLE.items.map((item, i) => {
+            const Icon = icons[i];
+            return (
+              <li key={item.title} className="flex items-start gap-3.5">
+                <span className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
+                  <Icon className="w-3.5 h-3.5 text-indigo-600" strokeWidth={1.8} />
+                </span>
+                <div>
+                  <h3 className="text-[13.5px] font-semibold text-slate-900">{item.title}</h3>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">{item.body}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
+      </ZigZagRow>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------ card grids */
+
+const TONES = ['bg-blue-50 text-blue-600', 'bg-amber-50 text-amber-600', 'bg-purple-50 text-purple-600', 'bg-emerald-50 text-emerald-600', 'bg-indigo-50 text-indigo-600', 'bg-rose-50 text-rose-600'];
+
+function CardGrid({ id, h2, items, icons }) {
+  return (
+    <section id={id} className={`${WRAP} ${SECTION}`}>
+      <h2 className={`${H2} text-center mx-auto max-w-[680px]`}><Colored text={h2} /></h2>
+      <div className="mt-11 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        {items.map((item, i) => {
+          const Icon = icons[i % icons.length];
+          return (
+            <div key={item.title} className={`${CARD} lp-card p-5`}>
+              <span className={`lp-icon w-9 h-9 rounded-xl flex items-center justify-center ${TONES[i % TONES.length]}`}>
+                <Icon className="w-4 h-4" strokeWidth={1.8} />
+              </span>
+              <h3 className="mt-5 text-[14.5px] font-semibold tracking-tight text-slate-900">{item.title}</h3>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">{item.body}</p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------- compare */
+
+function Compare() {
+  return (
+    <section id="compare" className={`${WRAP} ${SECTION}`}>
+      <h2 className={`${H2} text-center mx-auto max-w-[760px]`}><Colored text={COMPARE.h2} /></h2>
+      <div className={`${CARD} mt-11 overflow-x-auto`}>
+        <table className="lp-table w-full table-fixed text-left text-[11.5px] sm:text-[12.5px]">
+          <caption className="sr-only">{COMPARE.h2}</caption>
+          <thead>
+            <tr className="bg-slate-50 text-slate-900">
+              {COMPARE.head.map((h, i) => (
+                <th
+                  key={h}
+                  scope="col"
+                  className={`px-2.5 sm:px-5 py-3.5 sm:py-4 text-center font-extrabold tracking-tight text-[12px] sm:text-[14.5px] ${
+                    i === 2 ? 'text-indigo-700 bg-indigo-100/70 border-b-2 border-indigo-500' : 'border-b-2 border-slate-300'
+                  }`}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {COMPARE.rows.map(([a, b, c]) => (
+              <tr key={a} className="align-top">
+                <th scope="row" className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-left font-medium text-slate-900 w-[24%] sm:w-[22%] break-words">{a}</th>
+                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-600 w-[38%] sm:w-[39%] break-words">{b}</td>
+                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-800 bg-indigo-50/40 w-[38%] sm:w-[39%] break-words">{c}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------- reviews */
+
+function Reviews() {
+  const section = useRef(null);
+  const track = useRef(null);
+  const [seen, setSeen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = REVIEWS.items.length;
+
+  const step = () => {
+    const el = track.current;
+    const first = el?.children[0];
+    return first ? first.getBoundingClientRect().width + 14 : 0;
+  };
+  const goTo = (i) => {
+    const el = track.current;
+    if (!el) return;
+    el.scrollTo({ left: Math.max(0, Math.min(i, count - 1)) * step(), behavior: 'smooth' });
+  };
+  // Both arrows loop: "next" on the last review jumps to the first, "previous" on the first jumps to the last.
+  const scrollBySteps = (dir) => {
+    const el = track.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const atEnd = el.scrollLeft >= max - 4;
+    const atStart = el.scrollLeft <= 4;
+    if (dir > 0 && atEnd) el.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (dir < 0 && atStart) el.scrollTo({ left: max, behavior: 'smooth' });
+    else el.scrollBy({ left: dir * step(), behavior: 'smooth' });
+  };
+  const onScroll = () => {
+    const el = track.current;
+    const s = step();
+    if (el && s) setIndex(Math.max(0, Math.min(count - 1, Math.round(el.scrollLeft / s))));
+  };
+
+  // reveal the cards when the section scrolls into view
+  useEffect(() => {
+    const el = section.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // gentle auto-advance; pauses on hover / focus / touch and is off for reduced motion
+  useEffect(() => {
+    if (!seen || paused) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const id = setInterval(() => scrollBySteps(1), 4500);
+    return () => clearInterval(id);
+  }, [seen, paused]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const arrow =
+    'w-10 h-10 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-700 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all hover:bg-indigo-600 hover:border-indigo-600 hover:text-white hover:-translate-y-0.5 active:scale-95';
+  const reveal = seen ? 'hs-up' : 'opacity-0';
+
+  return (
+    <section id="reviews" ref={section} className={`${WRAP} ${SECTION}`}>
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className={reveal}>
+          <h2 className={`${H2} max-w-[560px]`}><Colored text={REVIEWS.h2} /></h2>
+          <p className="mt-4 text-[13px] text-slate-600">{REVIEWS.body}</p>
+        </div>
+        <div className={`flex gap-2 shrink-0 ${reveal}`} style={delay(150)}>
+          <button type="button" aria-label="Previous reviews" onClick={() => scrollBySteps(-1)} className={arrow}><ChevronLeft className="w-4 h-4" /></button>
+          <button type="button" aria-label="Next reviews" onClick={() => scrollBySteps(1)} className={arrow}><ChevronRight className="w-4 h-4" /></button>
+        </div>
+      </div>
+
+      <div
+        ref={track}
+        onScroll={onScroll}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setPaused(false)}
+        className="mt-9 -mx-1 px-1 pt-1 pb-3 flex gap-3.5 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {REVIEWS.items.map((r, i) => (
+          <div
+            key={r.name}
+            className={`snap-start shrink-0 basis-[88%] sm:basis-[calc(50%-7px)] lg:basis-[calc(33.333%-10px)] ${reveal}`}
+            style={delay(250 + i * 130)}
+          >
+          <figure className={`${CARD} lp-card h-full p-5 flex flex-col hover:-translate-y-1 transition-transform duration-300`}>
+            <div className="flex items-center justify-between">
+              <div className="flex gap-0.5" role="img" aria-label="5 out of 5 stars">
+                {[0, 1, 2, 3, 4].map((s) => (
+                  <Star key={s} className={`w-3.5 h-3.5 fill-amber-400 text-amber-400 ${seen ? 'hs-pop' : 'opacity-0'}`} style={delay(550 + i * 130 + s * 90)} />
+                ))}
+              </div>
+              <span className="font-serif text-[34px] leading-none text-indigo-100 select-none" aria-hidden>“</span>
+            </div>
+            <blockquote className="mt-3 flex-1 text-[12.5px] leading-relaxed text-slate-700">{r.quote}</blockquote>
+            <figcaption className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
+              {r.image ? (
+                <img src={r.image} alt={r.name} className="w-10 h-10 rounded-full object-cover shrink-0" />
+              ) : (
+                <span className="lp-icon w-10 h-10 rounded-full bg-gradient-to-br from-indigo-50 to-indigo-100 text-indigo-700 text-[11.5px] font-semibold flex items-center justify-center shrink-0 ring-2 ring-white shadow-sm">
+                  {r.name.split(' ').map((w) => w[0]).join('')}
+                </span>
+              )}
+              <span className="leading-tight">
+                <span className="block text-[12.5px] font-semibold text-slate-900">{r.name}</span>
+                <span className="block text-[11px] text-slate-600 mt-0.5">{r.role}, {r.company}</span>
+              </span>
+            </figcaption>
+          </figure>
+          </div>
+        ))}
+      </div>
+
+      {/* progress dots */}
+      <div className="mt-4 flex items-center justify-center gap-1.5" role="tablist" aria-label="Review position">
+        {REVIEWS.items.map((r, i) => (
+          <button
+            key={r.name}
+            type="button"
+            role="tab"
+            aria-selected={i === index}
+            aria-label={`Review ${i + 1}`}
+            onClick={() => goTo(i)}
+            className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? 'w-6 bg-indigo-600' : 'w-1.5 bg-slate-300 hover:bg-indigo-300'}`}
+          />
+        ))}
       </div>
     </section>
   );
@@ -474,54 +703,47 @@ function Trust() {
 
 /* ------------------------------------------------------------------- faq */
 
-const faqs = [
-  {
-    q: 'How does HireScop score a resume?',
-    a: 'Each resume is compared with the job title, required skills, experience, responsibilities, and qualifications you define. The result is a match score from 0–100% and a recommendation.',
-  },
-  {
-    q: 'How many resumes can I screen at once?',
-    a: 'Up to 10 PDF resumes per batch — 2 MB per file and 20 MB in total.',
-  },
-  {
-    q: 'Does AI make the final hiring decision?',
-    a: 'No. AI recommends; your team reviews and decides. Every shortlist, review, and rejection is a human action that is logged to Hiring Activity.',
-  },
-  {
-    q: 'Which AI agents are included?',
-    a: 'Resume Screener, Candidate Ranker, Candidate Summary, Interview Question Generator, Job Description Optimizer, and Hiring Insights (coming soon).',
-  },
-  {
-    q: 'Can my whole hiring team use it?',
-    a: 'Yes. Your workspace shares jobs, candidates, and activity, with members and roles managed from Settings.',
-  },
-];
-
 function Faq() {
   const [open, setOpen] = useState(0);
   return (
-    <section id="faq" className={`${WRAP} mt-28 scroll-mt-20`}>
-      <div className="text-center">
-        <p className={EYEBROW}>FAQ</p>
-        <h2 className={`${H2} mt-4`}>Questions, answered.</h2>
-      </div>
-      <div className={`${CARD} mt-10 max-w-[615px] mx-auto overflow-hidden divide-y divide-slate-100`}>
-        {faqs.map((item, i) => {
+    <section id="faq" className={`${WRAP} ${SECTION}`}>
+      <h2 className={`${H2} text-center`}>Frequently Asked Questions</h2>
+      <div className={`${CARD} mt-10 max-w-[760px] mx-auto overflow-hidden divide-y divide-slate-100`}>
+        {FAQS.map((item, i) => {
           const isOpen = open === i;
           return (
             <div key={item.q}>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? -1 : i)}
-                className="w-full flex items-center justify-between gap-4 px-5 h-14 text-left text-[12.5px] font-medium text-slate-900"
+              {/* every question is an H3 */}
+              <h3 className="m-0">
+                <button
+                  type="button"
+                  id={`faq-q-${i}`}
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-a-${i}`}
+                  onClick={() => setOpen(isOpen ? -1 : i)}
+                  className={`w-full flex items-center justify-between gap-4 px-5 min-h-14 py-3 text-left text-[13.5px] sm:text-[14px] font-semibold transition-colors ${isOpen ? 'text-indigo-700' : 'text-slate-900 hover:text-indigo-700'}`}
+                >
+                  <span>{item.q}</span>
+                  <span
+                    className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${isOpen ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                    aria-hidden
+                  >
+                    {isOpen ? <Minus className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                  </span>
+                </button>
+              </h3>
+              {/* the answer is always in the page (indexable); it is only collapsed visually */}
+              <div
+                id={`faq-a-${i}`}
+                role="region"
+                aria-labelledby={`faq-q-${i}`}
+                inert={!isOpen}
+                className={`grid transition-[grid-template-rows] duration-500 ease-out ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
               >
-                {item.q}
-                <span className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${isOpen ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                  {isOpen ? <Minus className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                </span>
-              </button>
-              {isOpen && <p className="px-5 pb-5 -mt-1 text-[11.5px] leading-relaxed text-slate-500 max-w-[520px]">{item.a}</p>}
+                <div className="overflow-hidden">
+                  <p className="px-5 pb-5 -mt-1 text-[12.5px] leading-relaxed text-slate-700 max-w-[640px]">{item.a}</p>
+                </div>
+              </div>
             </div>
           );
         })}
@@ -542,16 +764,11 @@ function FinalCta() {
             'radial-gradient(ellipse 420px 200px at 50% 0, rgba(129,104,238,0.55), transparent 70%), radial-gradient(ellipse 260px 160px at 100% 100%, rgba(59,91,219,0.45), transparent 70%), #170F3A',
         }}
       >
-        <h2 className="text-[34px] sm:text-[40px] font-bold tracking-[-0.03em] leading-none">Smart hiring with HireScop.</h2>
-        <p className="mx-auto mt-4 max-w-[390px] text-[12.5px] leading-relaxed text-indigo-200">
-          Create a job, upload resumes, and see a ranked shortlist before your next meeting.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <Link to="/register" className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-white text-[12.5px] font-semibold text-indigo-900 hover:bg-indigo-50">
-            Start screening free <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-          <Link to="/login" className="inline-flex items-center h-10 px-5 rounded-xl border border-white/15 bg-white/5 text-[12.5px] font-medium hover:bg-white/10">
-            Sign in
+        <h2 className="text-[30px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight"><Colored text={FINAL_CTA.h2} dark /></h2>
+        <p className="mx-auto mt-4 max-w-[560px] text-[13px] leading-relaxed text-indigo-200">{FINAL_CTA.body}</p>
+        <div className="mt-7 flex justify-center">
+          <Link to="/register" className="btn-3d btn-light-3d inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-white text-[13px] font-semibold text-indigo-900">
+            Start For Free <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
@@ -563,6 +780,15 @@ function FinalCta() {
 
 export default function Landing() {
   const { hash } = useLocation();
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQS.map((f) => ({
+      '@type': 'Question',
+      name: f.q.replace(/^\d+\.\s*/, ''),
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
 
   useEffect(() => {
     if (!hash) return;
@@ -575,12 +801,16 @@ export default function Landing() {
 
   return (
     <div className="min-w-0 max-w-full pb-4 overflow-x-clip">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <Hero />
-      <Stats />
-      <Agents />
-      <HowItWorks />
-      <Workflow />
-      <Trust />
+      <ZigZagIntro />
+      <Steps />
+      <Accountable />
+      <CardGrid id="audiences" h2={AUDIENCES.h2} items={AUDIENCES.items} icons={[Building2, User, Users, Rocket, Code2, Network]} />
+      <CardGrid id="features" h2={FEATURES.h2} items={FEATURES.items} icons={[FileSearch, BarChart3, Sparkles, MessageSquare, FileEdit, TrendingUp]} />
+      <CardGrid id="why" h2={WHY.h2} items={WHY.items} icons={[Layers, Scale, ScanSearch, Zap, Hand, MessagesSquare]} />
+      <Compare />
+      {REVIEWS_ENABLED && <Reviews />}
       <Faq />
       <FinalCta />
     </div>

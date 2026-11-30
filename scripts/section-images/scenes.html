@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>HireScop section images</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 720px; height: 450px; overflow: hidden; }
+  body {
+    font-family: 'Segoe UI', 'Inter', system-ui, Arial, sans-serif; color: #0f172a; position: relative;
+    background: radial-gradient(rgba(107,71,230,0.14) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(180deg, #F3F0FE 0%, #F7F5FE 100%);
+  }
+  .abs { position: absolute; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(18,18,28,0.05); }
+  .pill { height: 30px; padding: 0 14px; border-radius: 15px; font-size: 12.5px; font-weight: 700; line-height: 28px; white-space: nowrap; }
+  .p-red { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
+  .p-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .p-ind { background: #fff; color: #4338ca; border: 1px solid #ddd6fe; box-shadow: 0 1px 3px rgba(79,70,229,0.1); }
+  .av { width: 30px; height: 30px; border-radius: 50%; background: #eef0ff; color: #4338ca; font-size: 11px; font-weight: 700; text-align: center; line-height: 30px; flex: none; }
+  .av.g { background: #f1f5f9; color: #94a3b8; }
+  .ln { height: 7px; border-radius: 4px; background: #e8ebf0; }
+  .chip { display: inline-block; height: 24px; border-radius: 7px; padding: 0 10px; font-size: 12px; font-weight: 600; line-height: 24px; background: #eef0ff; color: #4338ca; white-space: nowrap; }
+  .chip.ok { background: #ecfdf5; color: #047857; }
+  .chip.no { background: #f1f5f9; color: #94a3b8; text-decoration: line-through; }
+  .bar { height: 7px; border-radius: 4px; background: #eef0f4; overflow: hidden; }
+  .bar i { display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #7B5CF0, #5b8def); }
+  .bar i.gr { background: #10b981; } .bar i.am { background: #f59e0b; } .bar i.rd { background: #ef4444; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 0 14px; height: 44px; }
+  .nm { font-size: 13.5px; font-weight: 700; flex: 1; white-space: nowrap; }
+  .sc { font-size: 14px; font-weight: 800; width: 42px; text-align: right; }
+  .g { color: #047857; } .a { color: #b45309; } .r { color: #dc2626; }
+  .mono { font: 11px 'Consolas', monospace; color: #94a3b8; }
+  h4 { font-size: 14px; font-weight: 800; }
+  .sub { font-size: 12px; color: #64748b; }
+  .ti { width: 24px; height: 24px; border-radius: 7px; background: #eef0ff; text-align: center; line-height: 24px; font-size: 13px; color: #4f46e5; flex: none; }
+  .btn { height: 38px; border-radius: 11px; font-size: 13.5px; font-weight: 700; line-height: 38px; text-align: center; }
+  .tog { position: relative; width: 34px; height: 19px; border-radius: 10px; background: #e2e8f0; flex: none; }
+  .tog b { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .tog.on { background: #10b981; } .tog.on b { left: 17px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const CANDS = [
+  ['MK', 'Monu Kumar Yadav', 78, 'g', 'gr'], ['AJ', 'Ashish Jaiswal', 76, 'g', 'gr'], ['SK', 'Shreyas K S', 75, 'g', 'gr'],
+  ['SK', 'Sandeep Kumar', 70, 'g', 'gr'], ['SY', 'Sharad Yadav', 67, 'a', 'am'],
+];
+const rankedRow = (c, i, extra = '', bar = true) => `<div class="card row" style="margin-bottom:9px;${i === 0 ? 'border-color:#a794f7;background:#faf9ff;box-shadow:0 0 0 3px rgba(124,92,255,.12),0 10px 24px -12px rgba(107,71,230,.5)' : ''}">
+  <span class="mono" style="width:16px">0${i + 1}</span><span class="av">${c[0]}</span><span class="nm">${c[1]}${i === 0 ? ' <span style="background:#4f46e5;color:#fff;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;vertical-align:2px;margin-left:6px">✦ Best match</span>' : ''}</span>
+  ${bar ? `<span style="width:70px"><div class="bar"><i class="${c[4]}" style="width:${c[2]}%"></i></div></span>` : ''}<span class="sc ${c[3]}">${c[2]}%</span>${extra}</div>`;
+
+const SCENES = {
+  // ---- "Struggling to find the right candidates": the unread pile becomes a ranked shortlist
+  struggle() {
+    const pile = [[0, 20, -4], [24, 52, 3], [-14, 84, -2], [26, 116, 4], [-8, 148, -3]]
+      .map(([x, y, r], i) => `<div class="abs card" style="left:${34 + x}px;top:${98 + y}px;width:228px;height:46px;transform:rotate(${r}deg);display:flex;align-items:center;gap:10px;padding:0 12px;box-shadow:0 8px 20px -10px rgba(18,18,28,.3)">
+        <span class="av g">${['MK', 'AJ', 'SK', 'SK', 'SY'][i]}</span><span style="flex:1"><div class="ln" style="width:${64 + i * 6}%"></div><div class="ln" style="width:36%;margin-top:6px;background:#f1f5f9"></div></span><span class="mono">CV 0${i + 1}</span></div>`).join('');
+    return `
+      <div class="abs pill p-red" style="left:18px;top:16px">⌛ 248 applications, unreviewed</div>
+      <div class="abs pill p-green" style="left:332px;top:16px">✓ Top candidates ranked</div>
+      <div class="abs" style="left:228px;top:56px;width:34px;height:20px;border-radius:10px;background:#f43f5e;color:#fff;font-size:11px;font-weight:800;text-align:center;line-height:20px;box-shadow:0 6px 14px -4px rgba(244,63,94,.8)">99+</div>
+      <div class="abs" style="left:18px;top:64px;width:270px;height:290px">${pile}</div>
+      <div class="abs" style="left:276px;top:176px;width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#8467F5,#6B47E6);color:#fff;font-size:22px;text-align:center;line-height:44px;box-shadow:0 10px 24px -8px rgba(107,71,230,.8)">➜</div>
+      <div class="abs" style="left:332px;top:64px;width:370px">${CANDS.map((c, i) => rankedRow(c, i, '', false)).join('')}</div>
+      <div class="abs card" style="left:18px;top:376px;width:252px;height:58px;display:flex;text-align:center">
+        <div style="flex:1;padding-top:10px"><div style="font-size:18px;font-weight:800">248</div><div class="sub" style="font-size:11px">applications</div></div>
+        <div style="flex:1;padding-top:10px;border-left:1px solid #fecdd3"><div style="font-size:18px;font-weight:800;color:#e11d48">12+ hrs</div><div class="sub" style="font-size:11px">to review</div></div></div>
+      <div class="abs card" style="left:332px;top:376px;width:370px;height:58px;display:flex;text-align:center">
+        <div style="flex:1;padding-top:10px"><div style="font-size:18px;font-weight:800">5</div><div class="sub" style="font-size:11px">top matches</div></div>
+        <div style="flex:1;padding-top:10px;border-left:1px solid #a7f3d0"><div style="font-size:18px;font-weight:800;color:#059669">4 min</div><div class="sub" style="font-size:11px">to review</div></div></div>`;
+  },
+
+  // ---- steps 1-5
+  step1() {
+    return `
+      <div class="abs pill p-ind" style="left:18px;top:16px">✦ Step 1 · Add your job and resumes</div>
+      <div class="abs card" style="left:18px;top:62px;width:330px;height:372px;padding:18px">
+        <h4>Full Stack Developer</h4><div class="mono" style="margin-top:4px">JOB-A10486</div>
+        <div style="margin-top:16px;font-size:12px;line-height:2.1"><div style="display:flex;justify-content:space-between"><span class="sub">Department</span><b>Engineering</b></div>
+        <div style="display:flex;justify-content:space-between"><span class="sub">Location</span><b>Remote, India</b></div>
+        <div style="display:flex;justify-content:space-between"><span class="sub">Experience</span><b>3+ years</b></div></div>
+        <div style="margin-top:14px" class="sub">Required skills</div>
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:7px"><span class="chip">React</span><span class="chip">Node.js</span><span class="chip">TypeScript</span><span class="chip">PostgreSQL</span></div>
+        <div style="margin-top:24px;display:flex;justify-content:space-between" class="sub"><span>Job readiness</span><b style="color:#6B47E6">6/6</b></div>
+        <div class="bar" style="margin-top:8px"><i style="width:100%"></i></div>
+        <div class="btn" style="margin-top:22px;background:linear-gradient(180deg,#7B5CF0,#6B47E6);color:#fff">➤ Publish Job</div>
+      </div>
+      <div class="abs" style="left:366px;top:62px;width:336px">
+        <div style="border:2px dashed #c4b8fb;background:#f7f5ff;border-radius:14px;height:112px;text-align:center;padding-top:36px;font-size:14px;font-weight:700;color:#5b3fd0">Drop up to 10 PDF resumes<div class="sub" style="margin-top:6px;font-weight:500">PDF or DOCX</div></div>
+        ${[['Monu_Kumar_Resume.pdf', '184 KB'], ['Ashish_Jaiswal_CV.pdf', '212 KB'], ['Shreyas_KS_Resume.pdf', '167 KB'], ['Sandeep_Kumar.pdf', '240 KB']]
+          .map(([f, s]) => `<div class="card row" style="margin-top:9px;height:42px"><span style="font-size:15px;color:#94a3b8">▤</span><span class="nm" style="font-weight:600;color:#475569">${f}</span><span class="mono">${s}</span></div>`).join('')}
+      </div>`;
+  },
+  step2() {
+    const rows = [['MK', 'Monu_Kumar_Resume.pdf', 100, 'Scored ✓'], ['AJ', 'Ashish_Jaiswal_CV.pdf', 100, 'Scored ✓'], ['SK', 'Shreyas_KS_Resume.pdf', 100, 'Scored ✓'],
+      ['SK', 'Sandeep_Kumar.pdf', 84, 'Scoring…'], ['SY', 'Sharad_Yadav_CV.pdf', 62, 'Matching requirements…'], ['KI', 'Kiran_Resume_2026.pdf', 28, 'Parsing resume…']];
+    return `
+      <div class="abs pill p-ind" style="left:18px;top:16px">✦ Step 2 · AI analysing 6 resumes… 3/6</div>
+      <div class="abs" style="left:18px;top:62px;width:684px">${rows.map(([ini, f, p, s]) => `<div class="card" style="display:flex;align-items:center;gap:14px;padding:0 16px;height:52px;margin-bottom:9px">
+        <span class="av">${ini}</span><span style="width:190px;font-size:13.5px;font-weight:600;color:#334155">${f}</span>
+        <span style="flex:1"><div class="bar" style="height:8px"><i style="width:${p}%"></i></div></span><span style="width:150px;text-align:right;font-size:12px;font-weight:600;color:${p === 100 ? '#047857' : '#64748b'}">${s}</span></div>`).join('')}</div>`;
+  },
+  step3() {
+    const ring = 2 * Math.PI * 62;
+    return `
+      <div class="abs pill p-ind" style="left:18px;top:16px">✦ Step 3 · 0–100 candidate match score</div>
+      <div class="abs card" style="left:18px;top:62px;width:240px;height:372px;text-align:center">
+        <svg style="margin-top:34px" width="170" height="170" viewBox="0 0 150 150"><circle cx="75" cy="75" r="62" fill="none" stroke="#ECE7FF" stroke-width="12"/>
+          <circle cx="75" cy="75" r="62" fill="none" stroke="#6B47E6" stroke-width="12" stroke-linecap="round" transform="rotate(-90 75 75)" stroke-dasharray="${ring * 0.78} ${ring}"/></svg>
+        <div class="abs" style="left:0;top:96px;width:240px;font-size:46px;font-weight:800">78</div>
+        <div style="margin-top:14px;font-size:16px;font-weight:800;color:#047857">Recommended</div><div class="sub" style="margin-top:4px">Match score out of 100</div>
+        <div style="margin:18px 24px 0;text-align:left"><span class="chip ok">Monu Kumar Yadav</span></div>
+      </div>
+      <div class="abs card" style="left:276px;top:62px;width:426px;height:372px;padding:20px 22px">
+        <h4>How the score is built</h4>
+        ${[['Skills match', 86], ['Experience', 74], ['Stability', 79], ['Qualifications', 70]].map(([l, v]) => `<div style="margin-top:16px"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:#334155"><span>${l}</span><span>${v}%</span></div><div class="bar" style="margin-top:7px;height:8px"><i style="width:${v}%"></i></div></div>`).join('')}
+        <div style="margin-top:20px;display:flex;gap:7px;flex-wrap:wrap"><span class="chip ok">✓ React</span><span class="chip ok">✓ Node.js</span><span class="chip ok">✓ TypeScript</span><span class="chip no">AWS</span></div>
+      </div>`;
+  },
+  step4() {
+    return `
+      <div class="abs pill p-ind" style="left:18px;top:16px">✦ Step 4 · Your ranked candidate list</div>
+      <div class="abs mono" style="right:20px;top:24px">JOB-A10486 · 42 candidates ranked</div>
+      <div class="abs" style="left:18px;top:66px;width:684px">${CANDS.map((c, i) => rankedRow(c, i, `<span class="chip" style="width:170px;height:24px;font-size:11px;${i < 3 ? 'background:#ecfdf5;color:#047857' : 'background:#eff6ff;color:#1d4ed8'}">${i < 3 ? 'Recommended' : 'Consider after interview'}</span>`).replace('width:70px', 'width:110px')).join('')}
+        <div class="card row" style="height:44px"><span class="mono" style="width:16px">06</span><span class="av">KI</span><span class="nm">Kottana Indra Kiran</span><span style="width:110px"><div class="bar"><i class="rd" style="width:59%"></i></div></span><span class="sc r">59%</span><span class="chip" style="width:170px;font-size:11px;background:#fffbeb;color:#b45309">Below 60: Not recommended</span></div></div></div>`;
+  },
+  step5() {
+    return `
+      <div class="abs pill p-ind" style="left:18px;top:16px">✦ Step 5 · You decide who moves forward</div>
+      <div class="abs card" style="left:18px;top:62px;width:404px;height:372px;padding:20px">
+        <div style="display:flex;align-items:center;gap:12px"><span class="av" style="width:42px;height:42px;line-height:42px;font-size:14px">MK</span><span><h4 style="font-size:16px">Monu Kumar Yadav</h4><div class="sub">Full Stack Developer · 78% · Recommended</div></span></div>
+        <div style="margin-top:18px;border:1px solid #dcd6ff;background:#f4f1ff;border-radius:14px;padding:14px">
+          <div style="font-size:12px;font-weight:700;color:#4338ca">✦ AI Candidate Summary</div>
+          <div class="ln" style="margin-top:12px;background:#cfc6fb"></div><div class="ln" style="margin-top:9px;width:86%;background:#cfc6fb"></div><div class="ln" style="margin-top:9px;width:64%;background:#cfc6fb"></div></div>
+        <div style="margin-top:16px" class="sub">Strengths</div>
+        <div style="margin-top:8px;display:flex;gap:7px;flex-wrap:wrap"><span class="chip ok">React depth</span><span class="chip ok">API design</span><span class="chip ok">5+ years</span></div>
+        <div style="margin-top:14px" class="sub">Interview questions ready</div><div style="margin-top:6px;font-size:12.5px;color:#475569">1. How would you structure a large React app?</div>
+      </div>
+      <div class="abs card" style="left:440px;top:62px;width:262px;height:372px;padding:20px">
+        <h4>Decision</h4><div class="sub" style="margin-top:4px">Reviewed by a recruiter</div>
+        <div class="btn" style="margin-top:20px;background:linear-gradient(180deg,#10b981,#059669);color:#fff;box-shadow:0 10px 22px -8px rgba(16,185,129,.7)">✓ Shortlisted</div>
+        <div class="btn" style="margin-top:10px;border:1px solid #e2e8f0;color:#1e293b">Review</div>
+        <div style="margin-top:22px;font-size:12px;font-weight:700;color:#0f172a">Activity</div>
+        <div style="margin-top:10px;display:flex;gap:9px;align-items:center;font-size:12px;color:#475569"><span class="av" style="width:24px;height:24px;line-height:24px;font-size:9px">PS</span><span style="flex:1"><b>Priya S.</b> shortlisted</span><span class="mono">10:44</span></div>
+        <div style="margin-top:9px;display:flex;gap:9px;align-items:center;font-size:12px;color:#475569"><span class="av" style="width:24px;height:24px;line-height:24px;font-size:9px">PS</span><span style="flex:1"><b>Priya S.</b> reviewed score</span><span class="mono">10:42</span></div>
+        <div style="margin-top:18px;text-align:center" class="sub">You make the final call.</div>
+      </div>`;
+  },
+
+  // ---- "Clear and accountable"
+  control() {
+    return `
+      <div class="abs card" style="left:18px;top:18px;width:404px;height:112px;padding:16px">
+        <div style="display:flex;align-items:center;gap:12px"><span class="av" style="width:40px;height:40px;line-height:40px;font-size:13px">MK</span>
+          <span style="flex:1"><h4 style="font-size:15px">Monu Kumar Yadav</h4><div class="sub">AI match score 78% · Recommended</div></span>
+          <span class="btn" style="width:118px;height:34px;line-height:34px;background:linear-gradient(180deg,#10b981,#059669);color:#fff;box-shadow:0 8px 18px -6px rgba(16,185,129,.7)">✓ Shortlisted</span></div>
+        <div style="margin-top:12px;font-size:12px;font-weight:700;color:#047857">☑ Decision made by a recruiter</div></div>
+      <div class="abs card" style="left:18px;top:144px;width:404px;height:290px;padding:16px 18px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h4 style="display:flex;gap:8px;align-items:center"><span class="ti">⟲</span>Activity history</h4><span class="mono">logged automatically</span></div>
+        ${[['PS', 'Priya S.', 'reviewed the AI scorecard', '10:42', '#eef0ff', '#4338ca'], ['PS', 'Priya S.', 'shortlisted Monu Kumar Yadav', '10:44', '#eef0ff', '#4338ca'], ['AM', 'Arjun M.', 'approved for interview', '10:51', '#ecfdf5', '#047857'], ['NK', 'Neha K.', 'added a note to the profile', '11:05', '#f1f5f9', '#475569']]
+          .map(([w, n, t, tm, bg, fg]) => `<div style="display:flex;align-items:center;gap:11px;margin-top:17px;font-size:13px;color:#475569"><span class="av" style="background:${bg};color:${fg}">${w}</span><span style="flex:1"><b style="color:#0f172a">${n}</b> ${t}</span><span class="mono">${tm}</span></div>`).join('')}
+      </div>
+      <div class="abs card" style="left:438px;top:18px;width:264px;height:416px;padding:16px 18px">
+        <h4 style="display:flex;gap:8px;align-items:center"><span class="ti">🔒</span>Roles &amp; permissions</h4>
+        ${[['PS', 'Priya S.', 'Admin', '#faf5ff', '#7e22ce', true], ['AM', 'Arjun M.', 'Recruiter', '#eff6ff', '#1d4ed8', true], ['NK', 'Neha K.', 'Viewer', '#f1f5f9', '#475569', false]]
+          .map(([w, n, role, bg, fg, on]) => `<div style="margin-top:14px;border-top:1px solid #f1f5f9;padding-top:12px">
+            <div style="display:flex;align-items:center;gap:10px"><span class="av g" style="color:#475569">${w}</span><span style="flex:1;font-size:13.5px;font-weight:700">${n}</span><span style="background:${bg};color:${fg};border-radius:7px;padding:3px 9px;font-size:11px;font-weight:700">${role}</span></div>
+            <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#475569"><span>Shortlist candidates</span><span class="tog ${on ? 'on' : ''}"><b></b></span></div>
+            <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#475569"><span>Manage team</span><span class="tog ${w === 'PS' ? 'on' : ''}"><b></b></span></div></div>`).join('')}
+      </div>`;
+  },
+};
+
+const scene = new URLSearchParams(location.search).get('scene') || 'struggle';
+document.getElementById('root').innerHTML = (SCENES[scene] || SCENES.struggle)();
+</script>
+</body>
+</html>

@@ -2,8 +2,8 @@ import { Outlet, useLocation } from 'react-router-dom';
 import PublicHeader from './PublicHeader';
 import PublicFooter from './PublicFooter';
 
-// Set to false to hide the footer on the Home page.
-const SHOW_FOOTER_ON_HOME = false;
+// The home-page spec includes the footer; set to false to hide it on the Home page.
+const SHOW_FOOTER_ON_HOME = true;
 
 export default function PublicLayout() {
   const { pathname } = useLocation();
