@@ -133,7 +133,7 @@ export default function Register() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 rounded-xl text-white text-[13px] font-semibold disabled:opacity-60 transition-opacity hover:opacity-95 shadow-[0_10px_22px_-8px_rgba(107,71,230,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] mt-1"
+                className="btn-3d btn-primary-3d w-full h-11 rounded-xl text-white text-[13px] font-semibold disabled:opacity-60 mt-1"
                 style={{ background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
               >
                 {loading ? 'Creating account...' : 'Create Account'}

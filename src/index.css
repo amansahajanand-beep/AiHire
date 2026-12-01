@@ -22,12 +22,12 @@
   --color-slate-100: #F3F3F6;
   --color-slate-200: #E7E7EC;
   --color-slate-300: #D3D3DB;
-  --color-slate-400: #9A9AA8;
-  --color-slate-500: #6E6E7E;
-  --color-slate-600: #545463;
-  --color-slate-700: #3D3D4B;
-  --color-slate-800: #24242F;
-  --color-slate-900: #12121C;
+  --color-slate-400: #787889;
+  --color-slate-500: #545466;
+  --color-slate-600: #3E3E4E;
+  --color-slate-700: #2A2A38;
+  --color-slate-800: #1A1A26;
+  --color-slate-900: #0E0E17;
 
   --color-sidebar: #12121C;
   --color-sidebar-hover: #24242F;
@@ -48,7 +48,7 @@
 body {
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   background-color: #F2F2F5;
-  color: #12121C;
+  color: #0E0E17;
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -78,7 +78,7 @@ table:not(.lp-table) thead th {
   letter-spacing: 0;
   font-size: 0.72rem;
   font-weight: 500;
-  color: #6E6E7E;
+  color: #545466;
   background: #FAFAFB;
 }
 
@@ -96,7 +96,7 @@ table:not(.lp-table) thead th {
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9A9AA8;
+  color: #787889;
 }
 
 .homepage-reveal .home-reveal {
@@ -165,11 +165,11 @@ table:not(.lp-table) thead th {
 }
 
 
-/* ---- Pressable 3D buttons (every CTA on the public site) ---- */
+/* ---- Pressable 3D buttons (CTAs across the site) ---- */
 .btn-3d {
   position: relative;
   overflow: hidden;
-  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s ease, filter 0.18s ease;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
   will-change: transform;
 }
 .btn-3d::after {
@@ -181,9 +181,18 @@ table:not(.lp-table) thead th {
   transition: transform 0.65s ease;
   pointer-events: none;
 }
-.btn-3d:hover { transform: translateY(-2px); }
+.btn-3d:hover { transform: translateY(-2px) scale(1.015); }
 .btn-3d:hover::after { transform: translateX(130%); }
 .btn-3d:active { transform: translateY(2px) scale(0.98); }
+.btn-3d:disabled,
+.btn-3d:disabled:hover,
+.btn-3d[aria-disabled="true"],
+.btn-3d[aria-disabled="true"]:hover {
+  transform: none;
+  box-shadow: none;
+}
+.btn-3d:disabled::after,
+.btn-3d[aria-disabled="true"]::after { display: none; }
 .btn-3d:focus-visible { outline: 3px solid rgba(107, 71, 230, 0.45); outline-offset: 3px; }
 
 .btn-primary-3d { box-shadow: 0 4px 0 #4527b8, 0 14px 24px -10px rgba(107, 71, 230, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
@@ -198,15 +207,27 @@ table:not(.lp-table) thead th {
 .btn-light-3d:hover { box-shadow: 0 6px 0 #b4a9ee, 0 20px 30px -10px rgba(0, 0, 0, 0.55); }
 .btn-light-3d:active { box-shadow: 0 1px 0 #b4a9ee, 0 5px 10px -6px rgba(0, 0, 0, 0.5); }
 
+.btn-secondary-3d { box-shadow: 0 3px 0 #d9d9e3, 0 8px 18px -10px rgba(18, 18, 28, 0.2); }
+.btn-secondary-3d:hover { box-shadow: 0 5px 0 #c9c9d6, 0 14px 24px -10px rgba(18, 18, 28, 0.28); }
+.btn-secondary-3d:active { box-shadow: 0 1px 0 #d9d9e3, 0 4px 10px -6px rgba(18, 18, 28, 0.18); }
+
+.btn-danger-3d { box-shadow: 0 4px 0 #991b1b, 0 12px 22px -10px rgba(220, 38, 38, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.btn-danger-3d:hover { box-shadow: 0 6px 0 #991b1b, 0 18px 28px -10px rgba(220, 38, 38, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.btn-danger-3d:active { box-shadow: 0 1px 0 #991b1b, 0 5px 10px -6px rgba(220, 38, 38, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+
 /* ---- Bouncy menu / footer links ---- */
 @keyframes hs-bounce {
   0% { transform: translateY(0); }
-  30% { transform: translateY(-5px); }
+  30% { transform: translateY(-4px); }
   55% { transform: translateY(0); }
   75% { transform: translateY(-2px); }
   100% { transform: translateY(0); }
 }
-.bounce-link:hover { animation: hs-bounce 0.55s cubic-bezier(0.28, 0.84, 0.42, 1); }
+.bounce-link {
+  transition: color 0.18s ease, transform 0.18s ease;
+  will-change: transform;
+}
+.bounce-link:hover { animation: hs-bounce 0.52s cubic-bezier(0.28, 0.84, 0.42, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   .btn-3d, .btn-3d::after { transition: none; }

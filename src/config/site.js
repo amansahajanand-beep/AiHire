@@ -92,8 +92,13 @@ function onlyLive(groups) {
     .filter((g) => (g.items ? g.items.length > 0 : isLive(g)));
 }
 
-/** Header menu: only live pages; a group left with a single link becomes a plain link. */
-export const NAV = onlyLive(ALL_NAV).map((g) => (g.items && g.items.length === 1 ? { ...g.items[0] } : g));
+/** Header menu: keeps FAQ, Features, Solutions, and Resources always visible. */
+export const NAV = [
+  { label: 'FAQ', to: '/#faq' },
+  { label: 'Features', items: ALL_NAV[0].items },
+  { label: 'Solutions', items: ALL_NAV[1].items },
+  ALL_NAV[2],
+];
 
 /** Footer columns: only live pages. */
 export const FOOTER_COLUMNS = onlyLive(ALL_FOOTER);

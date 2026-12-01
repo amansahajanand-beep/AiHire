@@ -1,6 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ChevronDown } from 'lucide-react';
 import logo from '../../assets/logo.png';
 import { FOOTER_COLUMNS } from '../../config/site';
+import { FAQS } from '../../pages/landing/content';
 
 const linkClass = 'bounce-link inline-block text-[13px] leading-snug font-medium text-slate-700 hover:text-indigo-700';
 
@@ -46,51 +49,176 @@ const SOCIALS = [
   },
 ];
 
+function SocialLinks() {
+  return (
+    <ul className="flex items-center gap-2">
+      {SOCIALS.map(({ label, href, icon }) => (
+        <li key={label}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={label}
+            className="btn-3d w-9 h-9 rounded-lg border border-slate-300 bg-white text-slate-700 hover:text-indigo-700 hover:border-indigo-300 inline-flex items-center justify-center"
+          >
+            {icon}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BrandBlock({ className = '' }) {
+  return (
+    <div className={className}>
+      <Link to="/" className="inline-flex items-center" aria-label="HireScop home">
+        <img src={logo} alt="HireScop" width="170" height="52" className="h-9 w-auto max-w-[170px] object-contain" />
+      </Link>
+      <p className="mt-3 text-[13px] font-medium text-slate-700">AI-Powered Hiring Intelligence.</p>
+    </div>
+  );
+}
+
+/** Shared collapsible row used by both footer categories and nested FAQ items. */
+function AccordionItem({ id, label, open, onToggle, buttonClass, iconSize = 'w-4 h-4', children }) {
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between text-left transition-colors ${buttonClass}`}
+      >
+        <span>{label}</span>
+        <ChevronDown
+          className={`${iconSize} shrink-0 transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180 text-indigo-700' : 'text-slate-600'}`}
+          aria-hidden
+        />
+      </button>
+      <div
+        id={id}
+        inert={!open}
+        className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+      >
+        <div className="overflow-hidden">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function MobileAccordionFooter({ onHashClick }) {
+  const [openSection, setOpenSection] = useState(null);
+  const [openFaq, setOpenFaq] = useState(null);
+
+  const toggleSection = (key) => setOpenSection((cur) => (cur === key ? null : key));
+
+  return (
+    <div className="lg:hidden">
+      <BrandBlock className="text-left" />
+
+      <nav aria-label="Mobile footer" className="mt-6 border-t border-b border-slate-200/80 divide-y divide-slate-200/80">
+        {FOOTER_COLUMNS.map((col) => {
+          const panelId = `footer-acc-${col.label.toLowerCase().replace(/\s+/g, '-')}`;
+          return (
+            <AccordionItem
+              key={col.label}
+              id={panelId}
+              label={col.label}
+              open={openSection === col.label}
+              onToggle={() => toggleSection(col.label)}
+              buttonClass="gap-4 py-4 text-[14px] font-bold text-slate-900 hover:text-indigo-700"
+            >
+              <ul className="pb-4 space-y-2.5">
+                {col.items.map((item) => (
+                  <li key={item.to}>
+                    <Link to={item.to} onClick={() => onHashClick(item.to)} className={linkClass}>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </AccordionItem>
+          );
+        })}
+
+        <AccordionItem
+          id="footer-acc-faq"
+          label="FAQ"
+          open={openSection === 'faq'}
+          onToggle={() => toggleSection('faq')}
+          buttonClass="gap-4 py-4 text-[14px] font-bold text-slate-900 hover:text-indigo-700"
+        >
+          <div className="pb-3 border-t border-slate-200/70 divide-y divide-slate-200/70">
+            {FAQS.map((item, i) => {
+              const qOpen = openFaq === i;
+              return (
+                <AccordionItem
+                  key={item.q}
+                  id={`footer-faq-a-${i}`}
+                  label={item.q}
+                  open={qOpen}
+                  onToggle={() => setOpenFaq(qOpen ? null : i)}
+                  iconSize="w-3.5 h-3.5"
+                  buttonClass={`gap-3 py-3 text-[13px] font-semibold ${qOpen ? 'text-indigo-700' : 'text-slate-800 hover:text-indigo-700'}`}
+                >
+                  <p className="pb-3.5 text-[12.5px] leading-relaxed text-slate-700">{item.a}</p>
+                </AccordionItem>
+              );
+            })}
+          </div>
+        </AccordionItem>
+      </nav>
+
+      <div className="mt-6 flex flex-col items-center gap-4">
+        <SocialLinks />
+        <p className="text-[12.5px] text-slate-700 text-center">© 2026 HireScop. All rights reserved.</p>
+      </div>
+    </div>
+  );
+}
+
 export default function PublicFooter() {
+  const { pathname, hash } = useLocation();
+  const handleHashClick = (to) => {
+    if (!to?.startsWith('/#')) return;
+    const targetHash = to.slice(1);
+    if (pathname === '/' && hash === targetHash) {
+      const id = decodeURIComponent(targetHash.slice(1));
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <footer className="overflow-x-clip">
       <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto mt-14 pt-10 pb-8 border-t border-slate-200/80">
-        <div className="flex flex-col gap-8 md:flex-row md:justify-between">
-          <div className="text-center md:text-left">
-            <Link to="/" className="inline-flex items-center" aria-label="HireScop home">
-              <img src={logo} alt="HireScop" width="170" height="52" className="h-9 w-auto max-w-[170px] object-contain" />
-            </Link>
-            <p className="mt-3 text-[13px] font-medium text-slate-700">AI-Powered Hiring Intelligence.</p>
+        <MobileAccordionFooter onHashClick={handleHashClick} />
+
+        <div className="hidden lg:block">
+          <div className="flex flex-col gap-8 md:flex-row md:justify-between">
+            <BrandBlock className="text-center md:text-left" />
+
+            {FOOTER_COLUMNS.length > 0 && (
+              <nav aria-label="Footer" className="flex flex-wrap justify-center md:justify-end gap-x-12 gap-y-8 text-center sm:text-left">
+                {FOOTER_COLUMNS.map((col) => (
+                  <div key={col.label} className="space-y-2.5 min-w-0">
+                    <p className="text-[13px] font-bold text-slate-900">{col.label}</p>
+                    <ul className="space-y-2.5">
+                      {col.items.map((item) => (
+                        <li key={item.to}><Link to={item.to} onClick={() => handleHashClick(item.to)} className={linkClass}>{item.label}</Link></li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </nav>
+            )}
           </div>
 
-          {FOOTER_COLUMNS.length > 0 && (
-            <nav aria-label="Footer" className="flex flex-wrap justify-center md:justify-end gap-x-12 gap-y-8 text-center sm:text-left">
-              {FOOTER_COLUMNS.map((col) => (
-                <div key={col.label} className="space-y-2.5 min-w-0">
-                  <p className="text-[13px] font-bold text-slate-900">{col.label}</p>
-                  <ul className="space-y-2.5">
-                    {col.items.map((item) => (
-                      <li key={item.to}><Link to={item.to} className={linkClass}>{item.label}</Link></li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </nav>
-          )}
-        </div>
-
-        <div className="mt-10 pt-6 border-t border-slate-200/80 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
-          <p className="text-[12.5px] text-slate-700 text-center">© 2026 HireScop. All rights reserved.</p>
-          <ul className="flex items-center gap-2">
-            {SOCIALS.map(({ label, href, icon }) => (
-              <li key={label}>
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  className="btn-3d w-9 h-9 rounded-lg border border-slate-300 bg-white text-slate-700 hover:text-indigo-700 hover:border-indigo-300 inline-flex items-center justify-center"
-                >
-                  {icon}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-10 pt-6 border-t border-slate-200/80 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
+            <p className="text-[12.5px] text-slate-700 text-center">© 2026 HireScop. All rights reserved.</p>
+            <SocialLinks />
+          </div>
         </div>
       </div>
     </footer>

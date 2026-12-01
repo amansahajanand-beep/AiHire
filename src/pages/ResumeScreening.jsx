@@ -230,7 +230,7 @@ export default function ResumeScreening() {
               <button
                 onClick={handleStartAnalysis}
                 disabled={!canStart}
-                className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-200 disabled:cursor-not-allowed text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(107,71,230,0.4),inset_0_1px_0_rgba(255,255,255,0.2)] disabled:shadow-none"
+                className="btn-3d btn-primary-3d w-full h-10 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-200 disabled:cursor-not-allowed text-white text-[13px] font-semibold disabled:shadow-none"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 {uploading ? 'Submitting to screening engine...' : 'Start AI Analysis'}

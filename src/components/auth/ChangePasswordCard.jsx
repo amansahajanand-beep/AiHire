@@ -100,7 +100,7 @@ export default function ChangePasswordCard() {
         <button
           type="submit"
           disabled={loading || !form.currentPassword}
-          className="w-full sm:w-auto h-9 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[13px] font-semibold shadow-[0_1px_2px_rgba(107,71,230,0.45),inset_0_1px_0_rgba(255,255,255,0.2)]"
+          className="btn-3d btn-primary-3d w-full sm:w-auto h-9 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[13px] font-semibold"
         >
           {loading ? 'Updating...' : 'Update Password'}
         </button>

@@ -4,29 +4,50 @@ import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import logo from '../../assets/logo.png';
 import { NAV } from '../../config/site';
 
+const BASE_TOP_LINK =
+  'bounce-link inline-flex items-center gap-1 text-[13px] md:text-[14px] font-semibold text-slate-700 whitespace-nowrap';
 const TOP_LINK =
-  'bounce-link inline-flex items-center gap-1 text-[13px] md:text-[14px] font-semibold text-slate-700 hover:text-indigo-700 transition-colors';
+  `${BASE_TOP_LINK} hover:text-indigo-700`;
 
-function DesktopItem({ item }) {
+function DesktopItem({ item, onHashClick }) {
   if (!item.items) {
-    return <Link to={item.to} className={`${TOP_LINK} h-16`}>{item.label}</Link>;
+    if (item.soon || !item.to) {
+      return <span className={`${BASE_TOP_LINK} h-16 cursor-default`}>{item.label}</span>;
+    }
+    return <Link to={item.to} onClick={() => onHashClick(item.to)} className={`${TOP_LINK} h-16`}>{item.label}</Link>;
   }
+
+  const hasLiveItems = item.items.some((sub) => !sub.soon);
+  if (!hasLiveItems) {
+    return <span className={`${BASE_TOP_LINK} h-16 cursor-default`}>{item.label}</span>;
+  }
+
   return (
     <div className="relative group">
       <button type="button" className={`${TOP_LINK} h-16 group-hover:text-indigo-700 group-focus-within:text-indigo-700`}>
         {item.label}
         <ChevronDown className="w-3.5 h-3.5 transition-transform group-hover:rotate-180 group-focus-within:rotate-180" />
       </button>
-      <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute left-0 top-full">
+      <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full">
         <div className="w-[260px] rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(18,18,28,0.3)]">
           {item.items.map((sub) => (
-            <Link
-              key={sub.to}
-              to={sub.to}
-              className="bounce-link block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-800 hover:bg-indigo-50 hover:text-indigo-700"
-            >
-              {sub.label}
-            </Link>
+            sub.soon || !sub.to ? (
+              <span
+                key={sub.label}
+                className="block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-800 cursor-default"
+              >
+                {sub.label}
+              </span>
+            ) : (
+              <Link
+                key={sub.to}
+                to={sub.to}
+                onClick={() => onHashClick(sub.to)}
+                className="bounce-link block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-800 hover:bg-indigo-50 hover:text-indigo-700"
+              >
+                {sub.label}
+              </Link>
+            )
           ))}
         </div>
       </div>
@@ -34,15 +55,32 @@ function DesktopItem({ item }) {
   );
 }
 
-function MobileItem({ item, onNavigate }) {
+function MobileItem({ item, onNavigate, onHashClick }) {
   const [open, setOpen] = useState(false);
   if (!item.items) {
+    if (item.soon || !item.to) {
+      return (
+        <span className="block px-1 py-3 text-[14px] font-semibold text-slate-800 border-b border-slate-100 cursor-default">
+          {item.label}
+        </span>
+      );
+    }
     return (
-      <Link to={item.to} onClick={onNavigate} className="block px-1 py-3 text-[14px] font-semibold text-slate-800 border-b border-slate-100">
+      <Link to={item.to} onClick={() => { onHashClick(item.to); onNavigate(); }} className="block px-1 py-3 text-[14px] font-semibold text-slate-800 border-b border-slate-100">
         {item.label}
       </Link>
     );
   }
+
+  const hasLiveItems = item.items.some((sub) => !sub.soon);
+  if (!hasLiveItems) {
+    return (
+      <span className="block px-1 py-3 text-[14px] font-semibold text-slate-800 border-b border-slate-100 cursor-default">
+        {item.label}
+      </span>
+    );
+  }
+
   return (
     <div className="border-b border-slate-100">
       <button
@@ -57,9 +95,15 @@ function MobileItem({ item, onNavigate }) {
       {open && (
         <div className="pb-2 pl-3">
           {item.items.map((sub) => (
-            <Link key={sub.to} to={sub.to} onClick={onNavigate} className="block py-2 text-[13px] font-medium text-slate-700 hover:text-indigo-700">
-              {sub.label}
-            </Link>
+            sub.soon || !sub.to ? (
+              <span key={sub.label} className="block py-2 text-[13px] font-medium text-slate-700 cursor-default">
+                {sub.label}
+              </span>
+            ) : (
+              <Link key={sub.to} to={sub.to} onClick={() => { onHashClick(sub.to); onNavigate(); }} className="block py-2 text-[13px] font-medium text-slate-700 hover:text-indigo-700">
+                {sub.label}
+              </Link>
+            )
           ))}
         </div>
       )}
@@ -74,58 +118,69 @@ export default function PublicHeader() {
   const [openFor, setOpenFor] = useState(null);
   const mobileOpen = openFor === routeKey;
   const setMobileOpen = (next) => setOpenFor((cur) => ((typeof next === 'function' ? next(cur === routeKey) : next) ? routeKey : null));
+  const handleHashClick = (to) => {
+    if (!to?.startsWith('/#')) return;
+    const targetHash = to.slice(1);
+    if (pathname === '/' && hash === targetHash) {
+      const id = decodeURIComponent(targetHash.slice(1));
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
-  const groups = NAV.filter((i) => i.items);
-  const flat = NAV.filter((i) => !i.items);
-  const hasGroups = groups.length > 0;
+  const hasNav = NAV.length > 0;
 
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur-md">
-        <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto h-16 flex items-center justify-between gap-3 min-w-0">
-          <div className="flex items-center gap-8 min-w-0">
-            <Link to="/" className="flex items-center shrink-0" aria-label="HireScop home">
-              <img src={logo} alt="HireScop" width="190" height="58" className="h-8 sm:h-10 w-auto max-w-[150px] sm:max-w-[190px] object-contain" />
-            </Link>
-            {NAV.length > 0 && (
-              <nav className="flex items-center gap-4 md:gap-6" aria-label="Main">
-                {flat.map((item) => <DesktopItem key={item.label} item={item} />)}
-                {groups.map((item) => (
-                  <span key={item.label} className="hidden md:block"><DesktopItem item={item} /></span>
-                ))}
-              </nav>
-            )}
-          </div>
+        <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto h-16 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3 md:gap-4 min-w-0">
+          <Link to="/" className="flex items-center shrink-0 md:justify-self-start" aria-label="HireScop home">
+            <img src={logo} alt="HireScop" width="190" height="58" className="h-7 sm:h-9 lg:h-10 w-auto max-w-[130px] sm:max-w-[190px] object-contain" />
+          </Link>
 
-          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-            {/* Sign In stays visible at every width */}
-            <Link to="/login" className="bounce-link inline-block text-[13px] sm:text-[14px] font-semibold text-slate-800 hover:text-indigo-700">
+          {hasNav ? (
+            <nav className="hidden md:flex items-center justify-center gap-4 lg:gap-6 md:justify-self-center min-w-0" aria-label="Main">
+              {NAV.map((item) => <DesktopItem key={item.label} item={item} onHashClick={handleHashClick} />)}
+            </nav>
+          ) : (
+            <div className="hidden md:block" aria-hidden />
+          )}
+
+          <div className="flex items-center gap-2.5 sm:gap-3 lg:gap-4 shrink-0 md:justify-self-end">
+            <Link
+              to="/login"
+              className="hidden md:inline-flex items-center justify-center h-9 px-3.5 rounded-lg text-[14px] font-semibold text-slate-800 whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-[0_6px_16px_-8px_rgba(107,71,230,0.35)] active:translate-y-0 active:scale-[0.98]"
+            >
               Sign In
             </Link>
             <Link
               to="/register"
-              className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-9 px-3.5 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold"
+              className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap"
             >
               Get Started <ArrowRight className="hidden min-[400px]:inline w-3.5 h-3.5" />
             </Link>
-            {hasGroups && (
-              <button
-                type="button"
-                aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-                aria-expanded={mobileOpen}
-                onClick={() => setMobileOpen((v) => !v)}
-                className="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-800"
-              >
-                {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-              </button>
-            )}
+            <button
+              type="button"
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((v) => !v)}
+              className="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-800 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+            >
+              {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
-        {hasGroups && mobileOpen && (
+        {mobileOpen && (
           <nav className="md:hidden border-t border-slate-200/70 bg-white max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
             <div className="w-[94%] mx-auto py-2">
-              {groups.map((item) => <MobileItem key={item.label} item={item} onNavigate={() => setMobileOpen(false)} />)}
+              {NAV.map((item) => <MobileItem key={item.label} item={item} onNavigate={() => setMobileOpen(false)} onHashClick={handleHashClick} />)}
+              <Link
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className="mt-1 inline-flex items-center justify-center w-full h-10 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 btn-3d btn-secondary-3d hover:text-indigo-700"
+              >
+                Sign In
+              </Link>
             </div>
           </nav>
         )}

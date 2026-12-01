@@ -253,14 +253,14 @@ export default function Jobs() {
             type="button"
             onClick={handleDownloadCsv}
             disabled={displayJobs.length === 0}
-            className="inline-flex items-center gap-2 px-3.5 h-9 bg-white border border-slate-200 rounded-xl text-[13px] font-medium text-slate-800 hover:bg-slate-50 shadow-[0_1px_2px_rgba(18,18,28,0.04)] disabled:opacity-50"
+            className="btn-3d btn-secondary-3d inline-flex items-center gap-2 px-3.5 h-9 bg-white border border-slate-200 rounded-xl text-[13px] font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.8} />
             Download CSV
           </button>
           <button
             onClick={() => navigate('/jobs/create')}
-            className="inline-flex items-center gap-2 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-semibold shadow-[0_1px_2px_rgba(107,71,230,0.45),inset_0_1px_0_rgba(255,255,255,0.2)]"
+            className="btn-3d btn-primary-3d inline-flex items-center gap-2 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-semibold"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2.4} /> Create Job
           </button>

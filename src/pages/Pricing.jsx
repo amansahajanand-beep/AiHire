@@ -173,10 +173,10 @@ export default function Pricing() {
 
             <Link
               to="/register"
-              className={`mt-4 sm:mt-8 inline-flex items-center justify-center w-full py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[10px] sm:text-sm font-semibold ${
+              className={`btn-3d mt-4 sm:mt-8 inline-flex items-center justify-center w-full py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[10px] sm:text-sm font-semibold ${
                 plan.featured
-                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                  : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                  ? 'btn-primary-3d bg-indigo-600 hover:bg-indigo-700 text-white'
+                  : 'btn-secondary-3d border border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
               }`}
             >
               {plan.cta}

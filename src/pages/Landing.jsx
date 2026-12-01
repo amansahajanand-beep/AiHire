@@ -622,7 +622,7 @@ function Reviews() {
   }, [seen, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const arrow =
-    'w-10 h-10 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-700 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all hover:bg-indigo-600 hover:border-indigo-600 hover:text-white hover:-translate-y-0.5 active:scale-95';
+    'w-10 h-10 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-700 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all duration-200 hover:bg-indigo-600 hover:border-indigo-600 hover:text-white hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_8px_18px_-8px_rgba(107,71,230,0.5)] active:scale-95';
   const reveal = seen ? 'hs-up' : 'opacity-0';
 
   return (
