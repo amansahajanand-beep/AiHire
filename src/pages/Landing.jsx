@@ -24,9 +24,13 @@ const HIGHLIGHTS = {
   [HERO.h1]: 'AI Recruitment Software',
   [MEET.h2]: 'AI Recruitment',
   [COMPARE.h2]: 'Traditional Recruitment vs AI Recruitment',
+  [STRUGGLING.h2]: 'Right Candidates',
   [STEPS.h2]: 'AI Recruitment',
   [FEATURES.h2]: 'HireScop AI Recruitment',
   [WHY.h2]: 'HireScop',
+  [ACCOUNTABLE.h2]: 'Clear and Accountable',
+  [AUDIENCES.h2]: 'Staffing Agencies',
+  [COMPARE.h2]: 'Traditional Recruitment vs AI Recruitment',
   [REVIEWS.h2]: 'Satisfied Recruiters',
   [FINAL_CTA.h2]: 'Smart Hiring',
 };
@@ -473,7 +477,7 @@ function Accountable() {
   const icons = [ClipboardCheck, History, Lock];
   return (
     <section className={`${WRAP} ${SECTION}`}>
-      <ZigZagRow id="accountable" first h2={ACCOUNTABLE.h2} body={ACCOUNTABLE.body} reverse visual={<SectionImage src="/images/accountable-recruitment-process.webp" alt="HireScop activity history and role-based permissions for an accountable recruitment process" />}>
+      <ZigZagRow id="accountable" first h2={ACCOUNTABLE.h2} body={ACCOUNTABLE.body} reverse visual={<SectionImage src="/images/accountable-recruitment-process.webp" alt="Clean and accountable Recruitment Process" />}>
         <ul className="mt-6 space-y-4">
           {ACCOUNTABLE.items.map((item, i) => {
             const Icon = icons[i];
@@ -545,7 +549,7 @@ function Compare() {
                         : 'font-extrabold tracking-tight text-[13px] sm:text-[17px] text-slate-900 bg-slate-100 border-b-[4px] border-slate-300 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300'
                   }`}
                 >
-                  {h}
+                  {i === 0 ? <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text font-extrabold text-transparent">{h}</span> : h}
                 </th>
               ))}
             </tr>

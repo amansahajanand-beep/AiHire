@@ -109,10 +109,12 @@ def embed_texts(texts: list[str], task_type: str = "RETRIEVAL_DOCUMENT") -> list
     return out
 
 
-def _generate(parts: list[dict], system: str | None, json_mode: bool, label: str = "llm") -> str:
+def _generate(
+    parts: list[dict], system: str | None, json_mode: bool, label: str = "llm", temperature: float = 0
+) -> str:
     body: dict = {
         "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {"temperature": 0, "maxOutputTokens": 8192},
+        "generationConfig": {"temperature": temperature, "maxOutputTokens": 8192},
     }
     if json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
@@ -138,13 +140,19 @@ def _generate(parts: list[dict], system: str | None, json_mode: bool, label: str
         raise GeminiError(f"Gemini returned no content: {str(data)[:300]}") from exc
 
 
-def generate_json(prompt: str, system: str | None = None, label: str = "llm", pdf: bytes | None = None) -> dict:
+def generate_json(
+    prompt: str,
+    system: str | None = None,
+    label: str = "llm",
+    pdf: bytes | None = None,
+    temperature: float = 0,
+) -> dict:
     """JSON generation; pass pdf to let the model read a (scanned) PDF directly in the same call."""
     parts: list[dict] = []
     if pdf is not None:
         parts.append({"inline_data": {"mime_type": "application/pdf", "data": base64.b64encode(pdf).decode()}})
     parts.append({"text": prompt})
-    text = _generate(parts, system, json_mode=True, label=label).strip()
+    text = _generate(parts, system, json_mode=True, label=label, temperature=temperature).strip()
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
     try:
         value = json.loads(text)

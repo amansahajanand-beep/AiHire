@@ -56,7 +56,7 @@ function SocialLinks() {
           <a
             href={href}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow"
             aria-label={label}
             className="btn-3d w-9 h-9 rounded-lg border border-slate-300 bg-white text-slate-800 hover:text-indigo-700 hover:border-indigo-300 inline-flex items-center justify-center"
           >

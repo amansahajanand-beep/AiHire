@@ -54,36 +54,46 @@ const server = http.createServer((req, res) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 
-const profile = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TEMP || process.env.TMPDIR || '/tmp'), 'prerender-'));
-// Async spawn: this process must stay free to answer Chrome's requests to the local server above.
-const run = await new Promise((resolve) => {
-  const child = spawn(
-    browser,
-    [
-      '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars', '--window-size=1440,900',
-      `--user-data-dir=${profile}`, '--virtual-time-budget=6000', '--dump-dom', `http://127.0.0.1:${port}/`,
-    ],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
-  );
-  let stdout = '';
-  let stderr = '';
-  child.stdout.on('data', (d) => { stdout += d; });
-  child.stderr.on('data', (d) => { stderr += d; });
-  const timer = setTimeout(() => child.kill(), 90_000);
-  child.on('close', (status) => { clearTimeout(timer); resolve({ status, stdout, stderr }); });
-  child.on('error', (error) => { clearTimeout(timer); resolve({ status: -1, stdout, stderr, error }); });
-});
-server.close();
-fs.rmSync(profile, { recursive: true, force: true });
+// The home page is rendered LAST because it overwrites dist/index.html, the shell every other route starts from.
+const ROUTES = ['/privacy-policy', '/terms-and-conditions', '/'];
 
-let html = run.stdout || '';
-if (run.status !== 0 || !html.includes('<h1')) {
-  console.warn(`[prerender] Rendering failed or produced no content (exit ${run.status}) - keeping the normal build.`);
-  if (run.stderr) console.warn(run.stderr.split(/\r?\n/).slice(0, 5).join(' | '));
-  if (run.error) console.warn(String(run.error));
-  process.exit(0);
+async function render(route) {
+  const profile = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TEMP || process.env.TMPDIR || '/tmp'), 'prerender-'));
+  // Async spawn: this process must stay free to answer Chrome's requests to the local server above.
+  const run = await new Promise((resolve) => {
+    const child = spawn(
+      browser,
+      [
+        '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars', '--window-size=1440,900',
+        `--user-data-dir=${profile}`, '--virtual-time-budget=6000', '--dump-dom', `http://127.0.0.1:${port}${route}`,
+      ],
+      { stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    const timer = setTimeout(() => child.kill(), 90_000);
+    child.on('close', (status) => { clearTimeout(timer); resolve({ status, stdout, stderr }); });
+    child.on('error', (error) => { clearTimeout(timer); resolve({ status: -1, stdout, stderr, error }); });
+  });
+  fs.rmSync(profile, { recursive: true, force: true });
+
+  let html = run.stdout || '';
+  if (run.status !== 0 || !html.includes('<h1')) {
+    console.warn(`[prerender] ${route}: rendering failed or produced no content (exit ${run.status}) - keeping the normal build.`);
+    if (run.stderr) console.warn(run.stderr.split(/\r?\n/).slice(0, 5).join(' | '));
+    if (run.error) console.warn(String(run.error));
+    return;
+  }
+  html = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, ''); // the rendered page replaces the JS-off fallback
+  if (!/^<!doctype/i.test(html)) html = `<!doctype html>\n${html}`;
+  // "/" -> dist/index.html, "/privacy-policy" -> dist/privacy-policy/index.html (served before the SPA rewrite)
+  const file = route === '/' ? indexPath : path.join(dist, route, 'index.html');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, html);
+  console.log(`[prerender] ${route} -> ${path.relative(dist, file)} (${Math.round(html.length / 1024)} KB)`);
 }
-html = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, ''); // the rendered page replaces the JS-off fallback
-if (!/^<!doctype/i.test(html)) html = `<!doctype html>\n${html}`;
-fs.writeFileSync(indexPath, html);
-console.log(`[prerender] dist/index.html written (${Math.round(html.length / 1024)} KB, ${browser}).`);
+
+for (const route of ROUTES) await render(route);
+server.close();

@@ -22,9 +22,9 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import AboutUs from './pages/company/AboutUs';
 import ContactUs from './pages/company/ContactUs';
-import PrivacyPolicy from './pages/company/PrivacyPolicy';
-import TermsAndConditions from './pages/company/TermsAndConditions';
 import { PRICING_ENABLED } from './config/site';
+import LegalPage from './pages/legal/LegalPage';
+import { PRIVACY, TERMS } from './pages/legal/content';
 
 export default function App() {
   return (
@@ -35,8 +35,8 @@ export default function App() {
           {PRICING_ENABLED && <Route path="/pricing" element={<Pricing />} />}
           <Route path="/about-us" element={<AboutUs />} />
           <Route path="/contact-us" element={<ContactUs />} />
-          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-          <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+          <Route path={PRIVACY.path} element={<LegalPage doc={PRIVACY} other={TERMS} />} />
+          <Route path={TERMS.path} element={<LegalPage doc={TERMS} other={PRIVACY} />} />
         </Route>
 
         <Route element={<GuestRoute />}>
@@ -46,6 +46,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
         </Route>
+
 
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
