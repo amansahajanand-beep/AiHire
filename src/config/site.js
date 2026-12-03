@@ -1,7 +1,7 @@
 // Switches and menu data for the public (marketing) site.
 
-// Temporarily disabled: set to true to bring the /pricing page back (the Pricing page code is untouched).
-export const PRICING_ENABLED = false;
+// Set to false to hide the /pricing page again (the route, the header link and the footer entry all follow this).
+export const PRICING_ENABLED = true;
 
 // Customer reviews carousel on the home page (the six reviews live in src/pages/landing/content.js).
 export const REVIEWS_ENABLED = true;
@@ -16,6 +16,20 @@ export const HERO_ALT = 'HireScop: AI Recruitment Software';
 export const SITE_URL = 'https://hirescop.com';
 
 export const PRICING_LINK = '/pricing';
+
+/*
+ * Contact details shown on /contact-us and in the legal pages. Leave a value empty to show a clearly marked
+ * placeholder; fill it in with the real detail when you have it. Nothing here is invented.
+ */
+export const CONTACT = {
+  email: '',
+  phone: '',
+  address: '',
+};
+
+// Where the Contact form POSTs its JSON ({ name, email, subject, message }). Set VITE_CONTACT_ENDPOINT in .env.
+// Without it the form validates but reports honestly that it is not connected yet.
+export const CONTACT_ENDPOINT = import.meta.env.VITE_CONTACT_ENDPOINT || '';
 
 /*
  * Header / footer menus from the design doc.
@@ -53,15 +67,15 @@ const ALL_NAV = [
     label: 'Resources',
     items: [
       { label: 'Blogs', to: '/blogs', soon: true },
-      { label: 'FAQs', to: '/#faq' }, // lives on the home page, so it is available now
+      { label: 'FAQs', to: '/#faq', soon: true }, // FAQ is already a top-level header link; drop `soon` to also list it here
     ],
   },
   { label: 'Pricing', to: PRICING_LINK, soon: !PRICING_ENABLED },
   {
     label: 'Company',
     items: [
-      { label: 'About Us', to: '/about-us', soon: true },
-      { label: 'Contact Us', to: '/contact-us', soon: true },
+      { label: 'About Us', to: '/about-us' },
+      { label: 'Contact Us', to: '/contact-us' },
     ],
   },
 ];
@@ -71,34 +85,42 @@ const ALL_FOOTER = [
   ALL_NAV[1],
   { label: 'Compare', items: [{ label: 'Zappyhire Vs Hirescop', to: '/compare/zappyhire-vs-hirescop', soon: true }] },
   ALL_NAV[2],
+  { label: 'Pricing', items: [{ label: 'Pricing Plan', to: PRICING_LINK, soon: !PRICING_ENABLED }] },
   {
     label: 'Company',
     items: [
-      { label: 'About Us', to: '/about-us', soon: true },
-      { label: 'Contact Us', to: '/contact-us', soon: true },
-      { label: 'Pricing Plan', to: PRICING_LINK, soon: !PRICING_ENABLED },
-      { label: 'Privacy Policy', to: '/privacy-policy', soon: true },
-      { label: 'Terms & Condition', to: '/terms-and-conditions', soon: true },
+      { label: 'About Us', to: '/about-us' },
+      { label: 'Contact Us', to: '/contact-us' },
+      { label: 'Privacy Policy', to: '/privacy-policy' },
+      { label: 'Terms & Condition', to: '/terms-and-conditions' },
     ],
   },
 ];
 
 const isLive = (item) => !item.soon;
 
-/** Drop items that are not live yet, and groups that end up empty. */
-function onlyLive(groups) {
-  return groups
-    .map((g) => (g.items ? { ...g, items: g.items.filter(isLive) } : g))
-    .filter((g) => (g.items ? g.items.length > 0 : isLive(g)));
-}
+/** Keep every top-level label; only the sub pages that are live are listed under it. */
+const keepLabels = (groups) => groups.map((g) => (g.items ? { ...g, items: g.items.filter(isLive) } : g));
 
-/** Header menu: keeps FAQ, Features, Solutions, and Resources always visible. */
+/**
+ * Header menu: FAQ, Features, Solutions, Resources, Pricing and Company are always visible. A label has no
+ * dropdown until at least one of its sub pages is live (remove `soon: true` above).
+ */
 export const NAV = [
   { label: 'FAQ', to: '/#faq' },
-  { label: 'Features', items: ALL_NAV[0].items },
-  { label: 'Solutions', items: ALL_NAV[1].items },
-  ALL_NAV[2],
+  ...keepLabels([{ ...ALL_NAV[0], label: 'Features' }, ALL_NAV[1], ALL_NAV[2]]),
+  { ...ALL_NAV[3], soon: !PRICING_ENABLED },
+  ...keepLabels([ALL_NAV[4]]),
 ];
 
-/** Footer columns: only live pages. */
-export const FOOTER_COLUMNS = onlyLive(ALL_FOOTER);
+/**
+ * Footer columns: every label and every item is listed. Items marked `soon: true` are shown as plain text (no
+ * link, so nothing 404s); delete `soon: true` and add the route to turn one into a real link.
+ */
+// Footer headings whose sub-links are hidden for now (their pages are not built). Remove a label from this list
+// to show its links again.
+const FOOTER_HIDE_LINKS = ['Features', 'Solutions', 'Compare', 'Resources', 'Pricing'];
+
+export const FOOTER_COLUMNS = ALL_FOOTER.map((g) => (g === ALL_NAV[0] ? { ...g, label: 'Features' } : g)).map((g) =>
+  FOOTER_HIDE_LINKS.includes(g.label) ? { ...g, items: [] } : g,
+);

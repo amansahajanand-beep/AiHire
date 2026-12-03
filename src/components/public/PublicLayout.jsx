@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import PublicHeader from './PublicHeader';
 import PublicFooter from './PublicFooter';
@@ -6,7 +7,11 @@ import PublicFooter from './PublicFooter';
 const SHOW_FOOTER_ON_HOME = true;
 
 export default function PublicLayout() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  // A new page opens at the top (links like /#faq keep scrolling to their section instead).
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
   const showFooter = SHOW_FOOTER_ON_HOME || pathname !== '/';
   return (
     <div className="min-h-screen bg-[#FBFBFD] text-slate-900 flex flex-col">

@@ -20,16 +20,28 @@ import HiringActivity from './pages/HiringActivity';
 import Settings from './pages/Settings';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import AboutUs from './pages/company/AboutUs';
+import ContactUs from './pages/company/ContactUs';
+import PrivacyPolicy from './pages/company/PrivacyPolicy';
+import TermsAndConditions from './pages/company/TermsAndConditions';
 import { PRICING_ENABLED } from './config/site';
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public pages (Pricing, Company): open to everyone, signed in or not */}
+        <Route element={<PublicLayout />}>
+          {PRICING_ENABLED && <Route path="/pricing" element={<Pricing />} />}
+          <Route path="/about-us" element={<AboutUs />} />
+          <Route path="/contact-us" element={<ContactUs />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+        </Route>
+
         <Route element={<GuestRoute />}>
           <Route element={<PublicLayout />}>
             <Route path="/" element={<Landing />} />
-            {PRICING_ENABLED && <Route path="/pricing" element={<Pricing />} />}
           </Route>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

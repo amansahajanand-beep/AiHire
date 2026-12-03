@@ -5,21 +5,21 @@ import logo from '../../assets/logo.png';
 import { NAV } from '../../config/site';
 
 const BASE_TOP_LINK =
-  'bounce-link inline-flex items-center gap-1 text-[13px] md:text-[14px] font-semibold text-slate-700 whitespace-nowrap';
+  'bounce-link inline-flex items-center gap-1 text-[13px] md:text-[14px] font-semibold text-slate-900 whitespace-nowrap';
 const TOP_LINK =
   `${BASE_TOP_LINK} hover:text-indigo-700`;
 
 function DesktopItem({ item, onHashClick }) {
   if (!item.items) {
     if (item.soon || !item.to) {
-      return <span className={`${BASE_TOP_LINK} h-16 cursor-default`}>{item.label}</span>;
+      return <span className={`${BASE_TOP_LINK} h-16 cursor-default hover:text-indigo-700`}>{item.label}</span>;
     }
     return <Link to={item.to} onClick={() => onHashClick(item.to)} className={`${TOP_LINK} h-16`}>{item.label}</Link>;
   }
 
   const hasLiveItems = item.items.some((sub) => !sub.soon);
   if (!hasLiveItems) {
-    return <span className={`${BASE_TOP_LINK} h-16 cursor-default`}>{item.label}</span>;
+    return <span className={`${BASE_TOP_LINK} h-16 cursor-default hover:text-indigo-700`}>{item.label}</span>;
   }
 
   return (
@@ -90,17 +90,17 @@ function MobileItem({ item, onNavigate, onHashClick }) {
         className="w-full flex items-center justify-between px-1 py-3 text-[14px] font-semibold text-slate-800"
       >
         {item.label}
-        <ChevronDown className={`w-4 h-4 text-slate-600 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-slate-700 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div className="pb-2 pl-3">
           {item.items.map((sub) => (
             sub.soon || !sub.to ? (
-              <span key={sub.label} className="block py-2 text-[13px] font-medium text-slate-700 cursor-default">
+              <span key={sub.label} className="block py-2 text-[13px] font-medium text-slate-800 cursor-default">
                 {sub.label}
               </span>
             ) : (
-              <Link key={sub.to} to={sub.to} onClick={() => { onHashClick(sub.to); onNavigate(); }} className="block py-2 text-[13px] font-medium text-slate-700 hover:text-indigo-700">
+              <Link key={sub.to} to={sub.to} onClick={() => { onHashClick(sub.to); onNavigate(); }} className="block py-2 text-[13px] font-medium text-slate-800 hover:text-indigo-700">
                 {sub.label}
               </Link>
             )
@@ -132,23 +132,23 @@ export default function PublicHeader() {
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur-md">
-        <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto h-16 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3 md:gap-4 min-w-0">
-          <Link to="/" className="flex items-center shrink-0 md:justify-self-start" aria-label="HireScop home">
+        <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto h-16 flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3 md:gap-4 min-w-0">
+          <Link to="/" className="flex items-center shrink-0 lg:justify-self-start" aria-label="HireScop home">
             <img src={logo} alt="HireScop" width="190" height="58" className="h-7 sm:h-9 lg:h-10 w-auto max-w-[130px] sm:max-w-[190px] object-contain" />
           </Link>
 
           {hasNav ? (
-            <nav className="hidden md:flex items-center justify-center gap-4 lg:gap-6 md:justify-self-center min-w-0" aria-label="Main">
+            <nav className="hidden lg:flex items-center justify-center gap-4 xl:gap-6 lg:justify-self-center min-w-0" aria-label="Main">
               {NAV.map((item) => <DesktopItem key={item.label} item={item} onHashClick={handleHashClick} />)}
             </nav>
           ) : (
-            <div className="hidden md:block" aria-hidden />
+            <div className="hidden lg:block" aria-hidden />
           )}
 
-          <div className="flex items-center gap-2.5 sm:gap-3 lg:gap-4 shrink-0 md:justify-self-end">
+          <div className="flex items-center gap-2.5 sm:gap-3 lg:gap-4 shrink-0 lg:justify-self-end">
             <Link
               to="/login"
-              className="hidden md:inline-flex items-center justify-center h-9 px-3.5 rounded-lg text-[14px] font-semibold text-slate-800 whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-[0_6px_16px_-8px_rgba(107,71,230,0.35)] active:translate-y-0 active:scale-[0.98]"
+              className="bounce-link hidden min-[340px]:inline-flex items-center justify-center h-9 px-2 sm:px-3.5 rounded-lg text-[13px] sm:text-[14px] font-semibold text-slate-800 whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-[0_6px_16px_-8px_rgba(107,71,230,0.35)] active:translate-y-0 active:scale-[0.98]"
             >
               Sign In
             </Link>
@@ -163,7 +163,7 @@ export default function PublicHeader() {
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((v) => !v)}
-              className="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-800 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+              className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-800 transition-all duration-200 hover:bg-slate-50 active:scale-95"
             >
               {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -171,7 +171,7 @@ export default function PublicHeader() {
         </div>
 
         {mobileOpen && (
-          <nav className="md:hidden border-t border-slate-200/70 bg-white max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
+          <nav className="lg:hidden border-t border-slate-200/70 bg-white max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
             <div className="w-[94%] mx-auto py-2">
               {NAV.map((item) => <MobileItem key={item.label} item={item} onNavigate={() => setMobileOpen(false)} onHashClick={handleHashClick} />)}
               <Link

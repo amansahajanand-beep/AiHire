@@ -14,7 +14,7 @@ export const STRUGGLING = {
 };
 
 export const MEET = {
-  h2: 'Meet HireScop: Your AI Hiring and Talent Acquisition Assistant',
+  h2: 'HireScop: AI Recruitment Software',
   body:
     'HireScop is an AI recruitment software. It looks at applicants, highlights key skills and then assesses whether these are suitable for a particular role. Each applicant is given a compatibility score between 0-100 and is then added to a ranking. HireScop enables users to identify and summarise candidates, refine roles and develop interview questions all on one system. HireScop makes AI-powered talent acquisition simpler while keeping recruiters in control of every hiring decision.',
 };
@@ -22,7 +22,7 @@ export const MEET = {
 export const STEPS = {
   h2: 'How HireScop Simplifies AI Recruitment in 5 Steps',
   items: [
-    { title: '1. Add Your Job Description and Candidate Profiles', body: 'Add your ideal candidate job requirements and upload 10 or less PDF resumes to start.' },
+    { title: '1. Add Your Job Description and Candidate Profiles', body: 'Add your ideal candidate job requirements and upload 10 to 100 PDF resumes to start.' },
     { title: '2. AI Analyzes Every Resume', body: 'HireScop analyses each candidate’s qualifications, experience, skills and additional information in 6 sec against your ideal job requirements.' },
     { title: '3. Get a 0–100 Candidate Match Score', body: 'Each candidate is given an overall score (between 0 and 100) which reflects how well their qualifications match your ideal criteria.' },
     { title: '4. Review Your Ranked Candidate List', body: 'Candidates can then be viewed in order of their scores. This provides an effective way to firstly explore more highly matched candidates and their information.' },
@@ -85,7 +85,7 @@ export const COMPARE = {
     ['Identifying qualifications', 'Manually identify an applicant’s skills and experience', 'Relevant job candidate details are identified automatically by AI'],
     ['Matching candidates to jobs', 'Recruiters compare applicant’s qualifications with job requirements', 'Every applicants are scored and ranked according to a job'],
     ['Candidate ranking', 'Rankings are created manually, typically on a spreadsheet', 'Candidates receive a 0–100 match score and showing how well they match the role'],
-    ['Time and admin effort', 'More work is required with every new application', 'Batches of Up to 10 applicants can be analysed in about a minute'],
+    ['Time and admin effort', 'More work is required with every new application', 'Batches of up to 10 to 100 applicants can be analysed in about a minute'],
     ['Evaluation consistency', 'Results can differ between reviewers', 'Every candidate is evaluated against the same job criteria'],
     ['Human role', 'Recruiter handles evaluation and make hiring decisions', 'Recruiter reviews the results and makes every hiring decision'],
   ],
@@ -125,25 +125,19 @@ export const FAQS = [
   },
   {
     q: '5. How many candidates can I evaluate at once with HireScop?',
-    a: 'Using HireScop it is possible to analyse 10 people in a single batch. Further batches can be analysed if required, and need to process them in multiple batches for the same job description. It takes around 6 seconds to analyse one person. Therefore, 10 people will typically be analysed in around one minute.',
+    a: 'Using HireScop it is possible to analyse 10 to 100 candidates in a single batch. Further batches can be analysed if required, and need to process them in multiple batches for the same job description. It takes around 6 seconds to analyse one person.',
   },
   {
     q: '6. How long does HireScop take to evaluate 100 candidates?',
-    a: 'HireScop can analyse 100 applicants in around 10 minutes. As up to 10 applicants can be analysed at one time and it takes approximately 6 seconds to analyse an individual, 10 sets of 10 must be analysed. Processing times will depend on both the number of pages and type of documents. So, you can analyse the results and decide which people to progress.',
+    a: 'HireScop can analyse 100 applicants in around 10 minutes. It takes approximately 6 seconds to analyse an individual. Processing times will depend on both the number of pages and type of documents. So, you can analyse the results and decide which people to progress.',
   },
   {
     q: '7. Is HireScop an AI ATS?',
     a: 'HireScop is an AI powered recruitment tool which can analyse, match and assess candidates. It enables a recruiter to assess a candidate and then decide on who they should employ.',
   },
   {
-    q: '8. Can my whole hiring team use it?',
-    a: 'Yes. In the HireScop AI recruitment platform, your team can access it from one shared workspace. Team members can view and access jobs, review candidates or applicants, and track screening activities. In it, you can also manage team members and assign roles from the Settings option.',
-  },
-  {
-    // The spec marks this answer "REQUIRES CONFIRMATION" and says to use the plain "neither" version when
-    // there is no free plan or trial. Update it once the plan is decided.
-    q: '9. Is there a free plan or free trial?',
-    a: 'HireScop does not currently offer a free plan or a free trial. Please contact us for the latest information on plans.',
+    q: '8. Is there a free plan or free trial?',
+    a: 'Yes. HireScop has a Free plan. You get 10 profile screenings every month, and no card is needed to start. Each profile comes with a Candidate Report, Executive Summary and Candidate Strengths. Use it to test HireScop on real CVs. When you need more profiles or deeper insights, upgrade to Starter or Growth.',
   },
 ];
 

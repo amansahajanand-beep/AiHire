@@ -18,7 +18,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 HTML = Path(__file__).with_name("demo.html")
 DEST = ROOT / "public" / "images" / "meet-hirescop-ai-recruitment-software.webp"
-SCALE = 1.6  # 720x450 CSS px -> 1152x720 px (8:5)
+SCALE = 1.6  # 800x450 CSS px -> 1280x720 px (16:9)
 T = 8.0
 BROWSERS = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -37,7 +37,7 @@ def main() -> None:
         subprocess.run(
             [
                 browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--force-device-scale-factor={SCALE}",
-                "--window-size=720,450", f"--user-data-dir={tmp / 'profile'}", "--virtual-time-budget=1500",
+                "--window-size=800,450", f"--user-data-dir={tmp / 'profile'}", "--virtual-time-budget=1500",
                 f"--screenshot={png}", f"{HTML.as_uri()}?t={T}",
             ],
             check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60,

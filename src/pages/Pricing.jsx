@@ -1,189 +1,329 @@
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
+import useDocumentMeta from '../hooks/useDocumentMeta';
+import { CARD, H2, PRIMARY_BG, PRIMARY_BTN, PageHero, WRAP } from './company/ui';
+import { Faq, FinalCta, Reviews } from './Landing';
+import {
+  ADVANCED,
+  CORE_FEATURES,
+  DURATION,
+  PLANS,
+  PRICING_FAQS,
+  PRICING_HERO,
+  PRICING_SEO,
+} from './pricing/content';
 
-const sharedFeatures = [
-  'AI Resume Screening',
-  'Job-Specific Screening',
-  '100-Point Candidate Evaluation',
-  'Experience – 30%',
-  'Skills – 40%',
-  'Stability – 15%',
-  'Education – 15%',
-  'Executive Summary',
-  'Candidate Strengths',
-  'Risk Flags',
-  'Career Progression',
-  'Hiring Recommendation',
-  '5 Role-Specific Interview Questions',
-  'Duplicate Candidate Detection',
-  'Secure Resume Storage',
-  'Candidate Dashboard',
-  'Job Management',
-  'Screening Reports',
-];
+const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
+const PREMIUM_BADGE = 'rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white';
 
-const planFeatures = [
-  ...sharedFeatures,
-  'Additional Profiles — ₹15/profile',
-  'Support — Standard',
-];
+/* ----------------------------------------------------------- plan cards */
 
-const PREVIEW_COUNT = 5;
-
-const plans = [
-  {
-    name: 'Starter',
-    featured: false,
-    price: '₹2,999',
-    profiles: '300',
-    effective: '₹10.00',
-    bestFor: 'Small / Occasional Hiring',
-    cta: 'Get started',
-  },
-  {
-    name: 'Professional',
-    featured: true,
-    price: '₹6,999',
-    profiles: '1,000',
-    effective: '₹7.00',
-    bestFor: 'Regular Recruitment Teams',
-    cta: 'Get started',
-  },
-  {
-    name: 'Enterprise',
-    featured: false,
-    price: '₹14,999',
-    profiles: '3,000',
-    effective: '₹5.00',
-    bestFor: 'High-Volume Hiring',
-    cta: 'Get started',
-  },
-];
-
-function PlanFeatureList({ planId }) {
-  const [expanded, setExpanded] = useState(false);
-  const visibleFeatures = expanded ? planFeatures : planFeatures.slice(0, PREVIEW_COUNT);
-
-  return (
-    <div className="min-w-0">
-      <ul className="space-y-1.5 sm:space-y-2">
-        {visibleFeatures.map((feature) => (
-          <li
-            key={`${planId}-${feature}`}
-            className="flex items-start gap-1 sm:gap-2 text-[10px] sm:text-xs lg:text-sm text-slate-600"
-          >
-            <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4 text-emerald-500 mt-0.5 shrink-0" />
-            <span className="min-w-0 break-words leading-snug">{feature}</span>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setExpanded((prev) => !prev);
-        }}
-        className="mt-2 sm:mt-3 text-[10px] sm:text-xs lg:text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-      >
-        {expanded ? 'Read Less' : 'Read More'}
-      </button>
-    </div>
+function Mark({ on }) {
+  return on ? (
+    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-indigo-400 text-indigo-600" aria-label="Included">
+      <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
+    </span>
+  ) : (
+    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-500" aria-label="Not included">
+      <X className="h-3 w-3" strokeWidth={3} aria-hidden />
+    </span>
   );
 }
 
-export default function Pricing() {
-  useLayoutEffect(() => {
-    const previous = window.history.scrollRestoration;
-    if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
-    }
+function DetailValue({ value }) {
+  if (value === true) return <Check className="h-4 w-4 text-emerald-700" strokeWidth={3} aria-label="Included" />;
+  if (value === null) return <span aria-label="Not available">—</span>;
+  return value;
+}
 
-    const toTop = () => {
-      window.scrollTo(0, 0);
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-    };
+function PlanCard({ plan }) {
+  const [open, setOpen] = useState(false);
+  const advancedItems = plan.advanced.items.length === 4 ? ADVANCED.items : ADVANCED.items.slice(1);
+  return (
+    <article
+      className={`lp-card relative flex min-w-0 flex-col rounded-2xl bg-white p-5 sm:p-6 ${
+        plan.popular
+          ? 'border-2 border-indigo-600 shadow-[0_18px_40px_-18px_rgba(79,70,229,0.55)]'
+          : 'border border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)]'
+      }`}
+    >
+      {plan.popular && (
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-emerald-700 px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+          Most Popular
+        </span>
+      )}
 
-    toTop();
-    const raf = requestAnimationFrame(() => {
-      toTop();
-      requestAnimationFrame(toTop);
-    });
-    const t0 = window.setTimeout(toTop, 0);
-    const t1 = window.setTimeout(toTop, 50);
+      <h3 className="text-[20px] font-bold tracking-[-0.01em] text-indigo-600">{plan.name}</h3>
+      <p className="mt-2 flex sm:min-h-[3.6rem] flex-wrap content-start items-baseline gap-x-1.5 text-slate-900">
+        {plan.priceLead && <span className="text-[13px] text-slate-700">{plan.priceLead}</span>}
+        <span className="text-[34px] font-extrabold leading-none tracking-[-0.03em]">{plan.price}</span>
+        {plan.per && <span className="text-[12.5px] text-slate-700">{plan.per}</span>}
+      </p>
+      <p className="mt-2 sm:min-h-[2.5em] text-[12.5px] leading-snug text-slate-700">{plan.tagline}</p>
 
-    window.addEventListener('pageshow', toTop);
-    window.addEventListener('load', toTop);
+      <Link to={plan.cta.to} className={`${PRIMARY_BTN} mt-4 w-full`} style={PRIMARY_BG}>
+        {plan.cta.label}
+      </Link>
 
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(t0);
-      window.clearTimeout(t1);
-      window.removeEventListener('pageshow', toTop);
-      window.removeEventListener('load', toTop);
-      if ('scrollRestoration' in window.history) {
-        window.history.scrollRestoration = previous || 'auto';
-      }
-    };
-  }, []);
+      <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700">Core features</p>
+      <ul className="mt-2 divide-y divide-slate-100">
+        {CORE_FEATURES.map((label, i) => (
+          <li key={label} className="flex items-center gap-2.5 py-2.5 text-[13px] font-semibold text-slate-900">
+            <Mark on={plan.core[i]} /> {label}
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={`details-${plan.id}`}
+        className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 hover:bg-slate-50 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+      >
+        Plan details
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      <dl id={`details-${plan.id}`} hidden={!open} className="mt-2 divide-y divide-slate-100 text-[12px]">
+        {plan.details.map(([label, value]) => (
+          <div key={label} className="flex items-start justify-between gap-3 py-2">
+            <dt className="text-slate-700">{label}</dt>
+            <dd className="flex min-h-[1.25em] items-center justify-end text-right font-bold text-slate-900">
+              <DetailValue value={value} />
+            </dd>
+          </div>
+        ))}
+        {plan.comingSoon && (
+          <div className="flex items-center justify-between gap-3 py-2.5">
+            <dt className="text-slate-700">{plan.comingSoon}</dt>
+            <dd className="rounded-md bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-800">Coming Soon</dd>
+          </div>
+        )}
+      </dl>
+
+      <div className="mt-auto pt-5">
+        <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4">
+          <div className="flex items-start justify-between gap-2">
+            <h4 className="text-[14px] font-bold leading-tight text-indigo-700">{ADVANCED.title}</h4>
+            <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+          </div>
+          {plan.advanced.price && <p className="mt-1 text-[12px] text-slate-700">{plan.advanced.price}</p>}
+          <ul className="mt-3 space-y-2.5">
+            {advancedItems.map((label, i) => (
+              <li key={label} className="flex items-start gap-2.5 text-[12.5px] font-semibold leading-snug text-slate-900">
+                <Mark on={plan.advanced.items[i]} /> {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function PlanCards() {
+  return (
+    <section aria-labelledby="plans-heading" className={`${WRAP} mt-12 sm:mt-14`}>
+      <h2 id="plans-heading" className="sr-only">HireScop plans: Free, Starter, Growth and Enterprise</h2>
+      <div className="grid items-start gap-5 pt-3 sm:grid-cols-2 xl:grid-cols-4">
+        {PLANS.map((plan) => <PlanCard key={plan.id} plan={plan} />)}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------ duration + add-on */
+
+// Totals follow the pricing design: price = monthly x months, discount rounded to the rupee, per-month rounded.
+function quote(plan, months, discountPct, withAdvanced) {
+  const original = plan.monthly * months;
+  const discount = Math.round((original * discountPct) / 100);
+  const total = original - discount;
+  const addOn = withAdvanced ? plan.addOn : 0;
+  return {
+    original,
+    discount,
+    total,
+    perMonth: Math.round(total / months),
+    profiles: plan.profiles * months,
+    addOn,
+    payable: total + addOn,
+  };
+}
+
+function DurationOption({ plan, option, selected, onSelect }) {
+  const q = quote(plan, option.months, option.discount, false);
+  const id = `${plan.id}-${option.months}`;
+  return (
+    <label
+      htmlFor={id}
+      className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-indigo-300 ${
+        selected ? 'border-2 border-indigo-500 bg-indigo-50/70' : 'border-slate-200 bg-white hover:border-indigo-300'
+      }`}
+    >
+      <input
+        id={id}
+        type="radio"
+        name={`${plan.id}-duration`}
+        checked={selected}
+        onChange={onSelect}
+        className="mt-1 h-4 w-4 shrink-0 accent-indigo-600"
+      />
+      <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[15px] font-semibold text-slate-900">{option.months} months</span>
+            {option.discount > 0 && (
+              <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">Save {option.discount}%</span>
+            )}
+            {option.best && <span className="rounded-md bg-emerald-700 px-1.5 py-0.5 text-[11px] font-bold text-white">Best value</span>}
+          </span>
+          <span className="mt-0.5 block text-[12.5px] text-slate-700">{q.profiles.toLocaleString('en-IN')} Profiles</span>
+          {q.discount > 0 && (
+            <span className="mt-1.5 inline-block rounded-md bg-emerald-100 px-2 py-0.5 text-[12px] font-bold text-emerald-800">You Save {inr(q.discount)}</span>
+          )}
+        </span>
+        <span className="ml-auto text-right">
+          {q.discount > 0 && <span className="block text-[12px] text-slate-600 line-through">{inr(q.original)}</span>}
+          <span className="block text-[20px] font-extrabold leading-tight text-slate-900">{inr(q.total)}</span>
+          {q.discount > 0 && <span className="block text-[12px] font-bold text-emerald-800">Only {inr(q.perMonth)} / month</span>}
+        </span>
+      </span>
+    </label>
+  );
+}
+
+function DurationCard({ plan }) {
+  const [months, setMonths] = useState(12);
+  const [advanced, setAdvanced] = useState(false);
+  const option = DURATION.options.find((o) => o.months === months);
+  const q = quote(plan, months, option.discount, advanced);
+  const advancedId = `${plan.id}-advanced`;
+  const advancedItems = ADVANCED.items.slice(1);
 
   return (
-    <section className="max-w-6xl mx-auto px-2 sm:px-4 lg:px-6 py-16 min-w-0 overflow-x-hidden">
-      <div className="text-center max-w-2xl mx-auto px-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Pricing</h1>
-        <p className="text-slate-500 mt-3 leading-relaxed text-sm sm:text-base">
-          Simple monthly plans based on profiles screened. Every plan includes the full HireAI screening toolkit.
+    <article className={`${CARD} flex min-w-0 flex-col p-5 sm:p-7`}>
+      <h3 className="text-[24px] font-bold tracking-[-0.02em] text-indigo-600">{plan.name}</h3>
+      <p className="mt-0.5 text-[13px] text-slate-700">
+        <strong className="font-bold text-slate-900">{inr(plan.monthly)}</strong> / month ·{' '}
+        <strong className="font-bold text-slate-900">{plan.profiles}</strong> Profiles / month
+      </p>
+
+      <fieldset className="mt-6 min-w-0">
+        <legend className="text-[16px] font-bold text-slate-900">{DURATION.legend}</legend>
+        <div className="mt-3 space-y-3">
+          {DURATION.options.map((o) => (
+            <DurationOption key={o.months} plan={plan} option={o} selected={months === o.months} onSelect={() => setMonths(o.months)} />
+          ))}
+        </div>
+      </fieldset>
+
+      <label
+        htmlFor={advancedId}
+        className={`mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-indigo-300 ${
+          advanced ? 'border-indigo-400 bg-indigo-50' : 'border-indigo-100 bg-indigo-50/60 hover:border-indigo-300'
+        }`}
+      >
+        <input id={advancedId} type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-indigo-600" />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[15px] font-bold text-indigo-700">Add {ADVANCED.title}</span>
+            <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+          </span>
+          <span className="mt-1 block text-[12.5px] text-slate-700">
+            +<strong className="font-bold text-slate-900">{inr(plan.addOn)}</strong> for 1 month. Renew whenever you need it.
+          </span>
+          <span className="mt-2.5 block space-y-1.5">
+            {advancedItems.map((label) => (
+              <span key={label} className="flex items-center gap-2.5 text-[12.5px] font-semibold text-slate-900">
+                <Mark on /> {label}
+              </span>
+            ))}
+          </span>
+        </span>
+      </label>
+
+      <div className="mt-6 border-t border-slate-200 pt-4" aria-live="polite">
+        <div className="flex items-baseline justify-between gap-3 text-[13px] text-slate-800">
+          <span>{plan.name} · {months} months</span>
+          <span>{inr(q.original)}</span>
+        </div>
+        {q.discount > 0 && (
+          <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-emerald-100 px-3.5 py-2.5 text-[13px] font-bold text-emerald-900">
+            <span>Discount ({option.discount}%)</span>
+            <span>−{inr(q.discount)}</span>
+          </div>
+        )}
+        {advanced && (
+          <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-indigo-100 px-3.5 py-2.5 text-[13px] font-bold text-indigo-900">
+            <span>{ADVANCED.title} (1 month)</span>
+            <span>+{inr(q.addOn)}</span>
+          </div>
+        )}
+        <div className="mt-3 flex items-baseline justify-between gap-3">
+          <span className="text-[17px] font-bold text-slate-900">Total</span>
+          <span className="text-[19px] font-extrabold text-slate-900">{inr(q.payable)}</span>
+        </div>
+        <p className="mt-0.5 text-[12.5px] text-slate-700">
+          Total <strong className="font-bold text-slate-900">{q.profiles.toLocaleString('en-IN')} Profiles</strong>
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-3 lg:gap-6 mt-8 sm:mt-12 items-start min-w-0">
-        {plans.map((plan) => (
-          <div
-            key={plan.name}
-            className={`rounded-xl sm:rounded-2xl border bg-white p-2.5 sm:p-5 lg:p-6 xl:p-8 flex flex-col min-w-0 ${
-              plan.featured
-                ? 'border-indigo-600 shadow-sm ring-1 ring-indigo-600'
-                : 'border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-1 sm:gap-2 min-h-[22px] sm:min-h-[28px]">
-              <p className="text-[11px] sm:text-sm font-semibold text-slate-900 truncate">{plan.name}</p>
-              {plan.featured ? (
-                <span className="text-[8px] sm:text-[11px] font-semibold tracking-wide uppercase px-1 sm:px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 shrink-0">
-                  Popular ⭐
-                </span>
-              ) : null}
-            </div>
-            <p className="text-[9px] sm:text-xs text-slate-400 mt-1.5 sm:mt-2 leading-snug">Best for: {plan.bestFor}</p>
-            <p className="mt-3 sm:mt-5">
-              <span className="text-base sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">{plan.price}</span>
-              <span className="text-[9px] sm:text-sm text-slate-500 ml-0.5 sm:ml-1">/ month</span>
-            </p>
-            <p className="text-[10px] sm:text-sm text-slate-600 mt-2 sm:mt-3 leading-snug">{plan.profiles} profiles / month</p>
-            <p className="text-[9px] sm:text-sm text-slate-500 mt-1 leading-snug">
-              Effective price / profile:{' '}
-              <span className="font-semibold text-slate-700">{plan.effective}</span>
-            </p>
+      <Link to="/register" className={`${PRIMARY_BTN} mt-5 w-full`} style={PRIMARY_BG}>
+        {q.discount > 0 ? `Get ${months} months & Save ${inr(q.discount)}` : `Get ${months} months`}
+      </Link>
+    </article>
+  );
+}
 
-            <div className="border-t border-slate-100 mt-3 sm:mt-6 pt-3 sm:pt-5 flex-1 min-w-0">
-              <PlanFeatureList key={plan.name} planId={plan.name} />
-            </div>
-
-            <Link
-              to="/register"
-              className={`btn-3d mt-4 sm:mt-8 inline-flex items-center justify-center w-full py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[10px] sm:text-sm font-semibold ${
-                plan.featured
-                  ? 'btn-primary-3d bg-indigo-600 hover:bg-indigo-700 text-white'
-                  : 'btn-secondary-3d border border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              {plan.cta}
-            </Link>
-          </div>
-        ))}
+function DurationSection() {
+  const { note } = DURATION;
+  return (
+    <section aria-labelledby="duration-heading" className={`${WRAP} mt-20 sm:mt-24`}>
+      <div className="text-center">
+        <h2 id="duration-heading" className={H2}>{DURATION.h2}</h2>
+        <p className="mx-auto mt-4 max-w-[560px] text-[13.5px] leading-relaxed text-slate-700">{DURATION.body}</p>
+        <p className="mt-5 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-[13px] font-bold text-emerald-800">
+          {DURATION.highlight}
+        </p>
       </div>
+      <div className="mx-auto mt-10 grid max-w-[1000px] items-start gap-5 md:grid-cols-2">
+        {DURATION.plans.map((plan) => <DurationCard key={plan.id} plan={plan} />)}
+      </div>
+      <p className="mx-auto mt-6 max-w-[760px] text-center text-[12px] leading-relaxed text-slate-700">
+        {note.before}
+        <span className="rounded border border-dashed border-amber-300 bg-amber-50 px-1 py-0.5 font-semibold text-amber-700">{note.placeholder}</span>
+        {note.after}
+      </p>
     </section>
+  );
+}
+
+/* ----------------------------------------------------------------- page */
+
+export default function Pricing() {
+  useDocumentMeta(PRICING_SEO);
+
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: PRICING_FAQS.items.map((f) => ({
+      '@type': 'Question',
+      name: f.q.replace(/^\d+\.\s*/, ''),
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
+
+  return (
+    <div className="min-w-0 max-w-full overflow-x-clip pb-4">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <PageHero tag={PRICING_HERO.tag} title={PRICING_HERO.h1} accent={PRICING_HERO.accent} body={PRICING_HERO.body} />
+      <PlanCards />
+      <DurationSection />
+      <Reviews />
+      <Faq items={PRICING_FAQS.items} heading={PRICING_FAQS.h2} id="pricing-faq" />
+      <FinalCta />
+    </div>
   );
 }
