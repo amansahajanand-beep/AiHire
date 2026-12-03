@@ -70,15 +70,15 @@ const ALL_FOOTER = [
   ALL_NAV[0],
   ALL_NAV[1],
   { label: 'Compare', items: [{ label: 'Zappyhire Vs Hirescop', to: '/compare/zappyhire-vs-hirescop', soon: true }] },
-  ALL_NAV[2],
+  { label: 'Resources', items: [{ label: 'Blogs', to: '/blogs', soon: true }] }, // FAQs link removed from the footer
   {
     label: 'Company',
     items: [
       { label: 'About Us', to: '/about-us', soon: true },
       { label: 'Contact Us', to: '/contact-us', soon: true },
       { label: 'Pricing Plan', to: PRICING_LINK, soon: !PRICING_ENABLED },
-      { label: 'Privacy Policy', to: '/privacy-policy', soon: true },
-      { label: 'Terms & Condition', to: '/terms-and-conditions', soon: true },
+      { label: 'Privacy Policy', to: '/privacy-policy' },
+      { label: 'Terms & Condition', to: '/terms-and-conditions' },
     ],
   },
 ];
@@ -92,13 +92,8 @@ function onlyLive(groups) {
     .filter((g) => (g.items ? g.items.length > 0 : isLive(g)));
 }
 
-/** Header menu: keeps FAQ, Features, Solutions, and Resources always visible. */
-export const NAV = [
-  { label: 'FAQ', to: '/#faq' },
-  { label: 'Features', items: ALL_NAV[0].items },
-  { label: 'Solutions', items: ALL_NAV[1].items },
-  ALL_NAV[2],
-];
+/** Header menu: only pages that are live. Features / Solutions / Resources return automatically once their pages go live. */
+export const NAV = onlyLive(ALL_NAV.filter((g) => g.label !== 'Resources'));
 
 /** Footer columns: only live pages. */
 export const FOOTER_COLUMNS = onlyLive(ALL_FOOTER);

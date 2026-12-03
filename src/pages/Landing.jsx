@@ -22,10 +22,14 @@ const SECTION = 'mt-24 sm:mt-28 scroll-mt-20';
 /* Key words in each heading get a colour gradient (the heading text itself is unchanged for SEO). */
 const HIGHLIGHTS = {
   [HERO.h1]: 'AI Recruitment Software',
+  [STRUGGLING.h2]: 'Right Candidates',
   [MEET.h2]: 'AI Hiring',
   [STEPS.h2]: 'AI Recruitment',
   [FEATURES.h2]: 'HireScop AI Recruitment',
   [WHY.h2]: 'HireScop',
+  [ACCOUNTABLE.h2]: 'Clear and Accountable',
+  [AUDIENCES.h2]: 'Staffing Agencies',
+  [COMPARE.h2]: 'Traditional Recruitment vs AI Recruitment',
   [REVIEWS.h2]: 'Satisfied Recruiters',
   [FINAL_CTA.h2]: 'Smart Hiring',
 };
@@ -98,7 +102,7 @@ function ProductMockup() {
             <span className="flex gap-1.5">
               {[0, 1, 2].map((i) => <span key={i} className="w-2 h-2 rounded-full bg-slate-200" />)}
             </span>
-            <span className="absolute left-1/2 -translate-x-1/2 font-mono text-[9px] text-slate-600 bg-slate-100 rounded-md px-3 py-0.5">
+            <span className="absolute left-1/2 -translate-x-1/2 font-mono text-[9px] text-slate-700 bg-slate-100 rounded-md px-3 py-0.5">
               app.hirescop.com/candidates
             </span>
           </div>
@@ -110,7 +114,7 @@ function ProductMockup() {
                 <div
                   key={label}
                   className={`flex items-center gap-2 h-7 px-2 rounded-lg text-[10px] whitespace-nowrap ${
-                    active ? 'bg-white border border-slate-200/80 text-slate-900 font-medium shadow-[0_1px_2px_rgba(18,18,28,0.05)]' : 'text-slate-600'
+                    active ? 'bg-white border border-slate-200/80 text-slate-900 font-medium shadow-[0_1px_2px_rgba(18,18,28,0.05)]' : 'text-slate-700'
                   }`}
                 >
                   <Icon className="w-3 h-3" strokeWidth={1.8} /> {label}
@@ -151,7 +155,7 @@ function ProductMockup() {
                 <span className="w-7 h-7 rounded-full bg-indigo-50 text-indigo-700 text-[9px] font-semibold flex items-center justify-center">MK</span>
                 <div className="leading-tight">
                   <p className="text-[10.5px] font-semibold text-slate-900">Monu Kumar Yadav</p>
-                  <p className="text-[8.5px] text-slate-600 mt-0.5">Full Stack Developer</p>
+                  <p className="text-[8.5px] text-slate-700 mt-0.5">Full Stack Developer</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 p-3">
@@ -163,7 +167,7 @@ function ProductMockup() {
                   <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold text-slate-900">78%</span>
                 </span>
                 <div className="leading-tight">
-                  <p className="text-[8.5px] text-slate-600">Match Score</p>
+                  <p className="text-[8.5px] text-slate-700">Match Score</p>
                   <p className="text-[10.5px] font-semibold text-emerald-700 mt-1">Recommended</p>
                 </div>
               </div>
@@ -191,7 +195,7 @@ function ProductMockup() {
         </span>
         <span className="leading-tight text-left">
           <span className="block text-[14px] font-semibold text-slate-900">14.7h</span>
-          <span className="block text-[9.5px] text-slate-600">saved this month</span>
+          <span className="block text-[9.5px] text-slate-700">saved this month</span>
         </span>
       </div>
       <div className="hidden md:flex absolute -right-5 bottom-[76px] items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-[0_14px_30px_-12px_rgba(18,18,28,0.25)]">
@@ -200,7 +204,7 @@ function ProductMockup() {
         </span>
         <span className="leading-tight text-left">
           <span className="block text-[11px] font-semibold text-slate-900">Candidate shortlisted</span>
-          <span className="block text-[9.5px] text-slate-600">by Career · just now</span>
+          <span className="block text-[9.5px] text-slate-700">by Career · just now</span>
         </span>
       </div>
     </div>
@@ -309,7 +313,7 @@ function ZigZagRow({ id, h2, body, cta, visual, reverse, first, children }) {
 function ZigZagIntro() {
   return (
     <section className={`${WRAP} ${SECTION}`}>
-      <ZigZagRow id="struggling" first h2={STRUGGLING.h2} body={STRUGGLING.body} cta visual={<SectionImage src="/images/struggling-candidates.webp" alt="HireScop turns 248 unreviewed applications into a ranked shortlist of top candidates" />} />
+      <ZigZagRow id="struggling" first h2={STRUGGLING.h2} body={STRUGGLING.body} cta visual={<SectionImage src="/images/struggling-candidates.webp" alt="Struggling to Find the Right Candidates" />} />
       <ZigZagRow id="meet" h2={MEET.h2} body={MEET.body} reverse visual={<SectionImage src="/images/meet-hirescop-ai-recruitment-software.webp" alt={HERO_ALT} />} />
     </section>
   );
@@ -472,7 +476,7 @@ function Accountable() {
   const icons = [ClipboardCheck, History, Lock];
   return (
     <section className={`${WRAP} ${SECTION}`}>
-      <ZigZagRow id="accountable" first h2={ACCOUNTABLE.h2} body={ACCOUNTABLE.body} reverse visual={<SectionImage src="/images/accountable-recruitment-process.webp" alt="HireScop activity history and role-based permissions for an accountable recruitment process" />}>
+      <ZigZagRow id="accountable" first h2={ACCOUNTABLE.h2} body={ACCOUNTABLE.body} reverse visual={<SectionImage src="/images/accountable-recruitment-process.webp" alt="Clean and accountable Recruitment Process" />}>
         <ul className="mt-6 space-y-4">
           {ACCOUNTABLE.items.map((item, i) => {
             const Icon = icons[i];
@@ -483,7 +487,7 @@ function Accountable() {
                 </span>
                 <div>
                   <h3 className="text-[13.5px] font-semibold text-slate-900">{item.title}</h3>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">{item.body}</p>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-slate-700">{item.body}</p>
                 </div>
               </li>
             );
@@ -511,7 +515,7 @@ function CardGrid({ id, h2, items, icons }) {
                 <Icon className="w-4 h-4" strokeWidth={1.8} />
               </span>
               <h3 className="mt-5 text-[14.5px] font-semibold tracking-tight text-slate-900">{item.title}</h3>
-              <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">{item.body}</p>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-slate-700">{item.body}</p>
             </div>
           );
         })}
@@ -539,7 +543,7 @@ function Compare() {
                     i === 2 ? 'text-indigo-700 bg-indigo-100/70 border-b-2 border-indigo-500' : 'border-b-2 border-slate-300'
                   }`}
                 >
-                  {h}
+                  {i === 0 ? <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text font-extrabold text-transparent">{h}</span> : h}
                 </th>
               ))}
             </tr>
@@ -548,7 +552,7 @@ function Compare() {
             {COMPARE.rows.map(([a, b, c]) => (
               <tr key={a} className="align-top">
                 <th scope="row" className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-left font-medium text-slate-900 w-[24%] sm:w-[22%] break-words">{a}</th>
-                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-600 w-[38%] sm:w-[39%] break-words">{b}</td>
+                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-700 w-[38%] sm:w-[39%] break-words">{b}</td>
                 <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-800 bg-indigo-50/40 w-[38%] sm:w-[39%] break-words">{c}</td>
               </tr>
             ))}
@@ -630,7 +634,7 @@ function Reviews() {
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className={reveal}>
           <h2 className={`${H2} max-w-[560px]`}><Colored text={REVIEWS.h2} /></h2>
-          <p className="mt-4 text-[13px] text-slate-600">{REVIEWS.body}</p>
+          <p className="mt-4 text-[13px] text-slate-700">{REVIEWS.body}</p>
         </div>
         <div className={`flex gap-2 shrink-0 ${reveal}`} style={delay(150)}>
           <button type="button" aria-label="Previous reviews" onClick={() => scrollBySteps(-1)} className={arrow}><ChevronLeft className="w-4 h-4" /></button>
@@ -675,7 +679,7 @@ function Reviews() {
               )}
               <span className="leading-tight">
                 <span className="block text-[12.5px] font-semibold text-slate-900">{r.name}</span>
-                <span className="block text-[11px] text-slate-600 mt-0.5">{r.role}, {r.company}</span>
+                <span className="block text-[11px] text-slate-700 mt-0.5">{r.role}, {r.company}</span>
               </span>
             </figcaption>
           </figure>

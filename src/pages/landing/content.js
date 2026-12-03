@@ -140,10 +140,8 @@ export const FAQS = [
     a: 'Yes. In the HireScop AI recruitment platform, your team can access it from one shared workspace. Team members can view and access jobs, review candidates or applicants, and track screening activities. In it, you can also manage team members and assign roles from the Settings option.',
   },
   {
-    // The spec marks this answer "REQUIRES CONFIRMATION" and says to use the plain "neither" version when
-    // there is no free plan or trial. Update it once the plan is decided.
     q: '9. Is there a free plan or free trial?',
-    a: 'HireScop does not currently offer a free plan or a free trial. Please contact us for the latest information on plans.',
+    a: 'Yes. HireScop has a Free plan. You get 10 profile screenings every month, and no card is needed to start. Each profile comes with a Candidate Report, Executive Summary and Candidate Strengths. Use it to test HireScop on real CVs. When you need more profiles or deeper insights, upgrade to Starter or Growth.',
   },
 ];
 

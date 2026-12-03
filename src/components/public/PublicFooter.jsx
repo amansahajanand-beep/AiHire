@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import logo from '../../assets/logo.png';
 import { FOOTER_COLUMNS } from '../../config/site';
-import { FAQS } from '../../pages/landing/content';
 
 const linkClass = 'bounce-link inline-block text-[13px] leading-snug font-medium text-slate-700 hover:text-indigo-700';
 
@@ -57,7 +56,7 @@ function SocialLinks() {
           <a
             href={href}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow"
             aria-label={label}
             className="btn-3d w-9 h-9 rounded-lg border border-slate-300 bg-white text-slate-700 hover:text-indigo-700 hover:border-indigo-300 inline-flex items-center justify-center"
           >
@@ -110,7 +109,6 @@ function AccordionItem({ id, label, open, onToggle, buttonClass, iconSize = 'w-4
 
 function MobileAccordionFooter({ onHashClick }) {
   const [openSection, setOpenSection] = useState(null);
-  const [openFaq, setOpenFaq] = useState(null);
 
   const toggleSection = (key) => setOpenSection((cur) => (cur === key ? null : key));
 
@@ -142,33 +140,6 @@ function MobileAccordionFooter({ onHashClick }) {
             </AccordionItem>
           );
         })}
-
-        <AccordionItem
-          id="footer-acc-faq"
-          label="FAQ"
-          open={openSection === 'faq'}
-          onToggle={() => toggleSection('faq')}
-          buttonClass="gap-4 py-4 text-[14px] font-bold text-slate-900 hover:text-indigo-700"
-        >
-          <div className="pb-3 border-t border-slate-200/70 divide-y divide-slate-200/70">
-            {FAQS.map((item, i) => {
-              const qOpen = openFaq === i;
-              return (
-                <AccordionItem
-                  key={item.q}
-                  id={`footer-faq-a-${i}`}
-                  label={item.q}
-                  open={qOpen}
-                  onToggle={() => setOpenFaq(qOpen ? null : i)}
-                  iconSize="w-3.5 h-3.5"
-                  buttonClass={`gap-3 py-3 text-[13px] font-semibold ${qOpen ? 'text-indigo-700' : 'text-slate-800 hover:text-indigo-700'}`}
-                >
-                  <p className="pb-3.5 text-[12.5px] leading-relaxed text-slate-700">{item.a}</p>
-                </AccordionItem>
-              );
-            })}
-          </div>
-        </AccordionItem>
       </nav>
 
       <div className="mt-6 flex flex-col items-center gap-4">

@@ -21,6 +21,8 @@ import Settings from './pages/Settings';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import { PRICING_ENABLED } from './config/site';
+import LegalPage from './pages/legal/LegalPage';
+import { PRIVACY, TERMS } from './pages/legal/content';
 
 export default function App() {
   return (
@@ -33,6 +35,12 @@ export default function App() {
           </Route>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+        </Route>
+
+        {/* Legal pages: public, readable whether or not you are signed in */}
+        <Route element={<PublicLayout />}>
+          <Route path={PRIVACY.path} element={<LegalPage doc={PRIVACY} other={TERMS} />} />
+          <Route path={TERMS.path} element={<LegalPage doc={TERMS} other={PRIVACY} />} />
         </Route>
 
         <Route path="/forgot-password" element={<ForgotPassword />} />

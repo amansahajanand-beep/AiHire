@@ -25,6 +25,11 @@ export async function createJob(job = {}) {
   return { ok: true, job: mapJob(created), source: 'live' };
 }
 
+/** Ask the backend AI to draft a full job posting from a short prompt (nothing is saved). */
+export async function generateJobDescription(prompt) {
+  return apiPostJson('/api/jobs/generate', { prompt });
+}
+
 export async function getJob(jobId) {
   const job = await apiGet(`/api/jobs/${jobId}`);
   return mapJob(job);
