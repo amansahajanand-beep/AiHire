@@ -13,6 +13,24 @@ export default function AppLayout() {
   const isDashboard = useLocation().pathname === '/dashboard';
   const dispatch = useAppDispatch();
 
+  // Private dashboard pages must never be indexed: swap the robots meta for the whole authenticated shell,
+  // and put the public value back on leave.
+  useEffect(() => {
+    let el = document.head.querySelector('meta[name="robots"]');
+    const created = !el;
+    if (created) {
+      el = document.createElement('meta');
+      el.setAttribute('name', 'robots');
+      document.head.appendChild(el);
+    }
+    const previous = el.getAttribute('content');
+    el.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      if (created) el.remove();
+      else el.setAttribute('content', previous);
+    };
+  }, []);
+
   // Warm the cache once when the authenticated shell mounts.
   useEffect(() => {
     dispatch(fetchDashboardTotals());
