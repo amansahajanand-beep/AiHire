@@ -4,6 +4,7 @@ import {
   Eye, EyeOff, Upload, FileSearch, Zap, UserCheck, Mail, Lock, User, Building2, MapPin, Globe, Sparkles,
 } from 'lucide-react';
 import { register } from '../api/auth';
+import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
 
 export default function Register() {
@@ -38,7 +39,7 @@ export default function Register() {
     setLoading(true);
     try {
       await register(form);
-      navigate('/dashboard');
+      navigate(resolvePostAuthPath(null, '/pricing'), { replace: true });
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally {

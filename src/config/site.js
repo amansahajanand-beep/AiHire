@@ -76,6 +76,7 @@ const ALL_NAV = [
     items: [
       { label: 'About Us', to: '/about-us' },
       { label: 'Contact Us', to: '/contact-us' },
+      { label: 'Pricing', to: PRICING_LINK, soon: !PRICING_ENABLED },
     ],
   },
 ];
@@ -85,12 +86,12 @@ const ALL_FOOTER = [
   ALL_NAV[1],
   { label: 'Compare', items: [{ label: 'Zappyhire Vs Hirescop', to: '/compare/zappyhire-vs-hirescop', soon: true }] },
   ALL_NAV[2],
-  { label: 'Pricing', items: [{ label: 'Pricing Plan', to: PRICING_LINK, soon: !PRICING_ENABLED }] },
   {
     label: 'Company',
     items: [
       { label: 'About Us', to: '/about-us' },
       { label: 'Contact Us', to: '/contact-us' },
+      { label: 'Pricing', to: PRICING_LINK, soon: !PRICING_ENABLED },
       { label: 'Privacy Policy', to: '/privacy-policy' },
       { label: 'Terms & Condition', to: '/terms-and-conditions' },
     ],
@@ -103,11 +104,10 @@ const isLive = (item) => !item.soon;
 const keepLabels = (groups) => groups.map((g) => (g.items ? { ...g, items: g.items.filter(isLive) } : g));
 
 /**
- * Header menu: FAQ, Features, Solutions, Resources, Pricing and Company are always visible. A label has no
+ * Header menu: Features, Solutions, Resources, Pricing and Company are always visible. A label has no
  * dropdown until at least one of its sub pages is live (remove `soon: true` above).
  */
 export const NAV = [
-  { label: 'FAQ', to: '/#faq' },
   ...keepLabels([{ ...ALL_NAV[0], label: 'Features' }, ALL_NAV[1], ALL_NAV[2]]),
   { ...ALL_NAV[3], soon: !PRICING_ENABLED },
   ...keepLabels([ALL_NAV[4]]),
@@ -119,7 +119,7 @@ export const NAV = [
  */
 // Footer headings whose sub-links are hidden for now (their pages are not built). Remove a label from this list
 // to show its links again.
-const FOOTER_HIDE_LINKS = ['Features', 'Solutions', 'Compare', 'Resources', 'Pricing'];
+const FOOTER_HIDE_LINKS = ['Features', 'Solutions', 'Compare', 'Resources'];
 
 export const FOOTER_COLUMNS = ALL_FOOTER.map((g) => (g === ALL_NAV[0] ? { ...g, label: 'Features' } : g)).map((g) =>
   FOOTER_HIDE_LINKS.includes(g.label) ? { ...g, items: [] } : g,

@@ -23,7 +23,6 @@ const SECTION = 'mt-24 sm:mt-28 scroll-mt-20';
 const HIGHLIGHTS = {
   [HERO.h1]: 'AI Recruitment Software',
   [MEET.h2]: 'AI Recruitment',
-  [COMPARE.h2]: 'Traditional Recruitment vs AI Recruitment',
   [STRUGGLING.h2]: 'Right Candidates',
   [STEPS.h2]: 'AI Recruitment',
   [FEATURES.h2]: 'HireScop AI Recruitment',
@@ -297,7 +296,7 @@ function SectionImage({ src, alt, priority = false, wide = false }) {
 
 /* ------------------------------------------------------- zig-zag sections */
 
-function ZigZagRow({ id, h2, body, cta, visual, reverse, first, children }) {
+function ZigZagRow({ id, h2, body, cta, visualCta, visual, reverse, first, children }) {
   return (
     <div id={id} className={`grid md:grid-cols-2 gap-8 md:gap-14 items-center scroll-mt-20 ${first ? '' : 'mt-20 sm:mt-24'}`}>
       <div className={reverse ? 'md:order-2' : ''}>
@@ -306,7 +305,10 @@ function ZigZagRow({ id, h2, body, cta, visual, reverse, first, children }) {
         {children}
         {cta && <div className="mt-7"><StartFreeButton /></div>}
       </div>
-      <div className={reverse ? 'md:order-1' : ''}>{visual}</div>
+      <div className={reverse ? 'md:order-1' : ''}>
+        {visual}
+        {visualCta && <div className="mt-7"><StartFreeButton /></div>}
+      </div>
     </div>
   );
 }
@@ -314,8 +316,8 @@ function ZigZagRow({ id, h2, body, cta, visual, reverse, first, children }) {
 function ZigZagIntro() {
   return (
     <section className={`${WRAP} ${SECTION}`}>
-      <ZigZagRow id="struggling" first h2={STRUGGLING.h2} body={STRUGGLING.body} cta visual={<SectionImage src="/images/struggling-candidates.webp" alt="HireScop turns 248 unreviewed applications into a ranked shortlist of top candidates" />} />
-      <ZigZagRow id="meet" h2={MEET.h2} body={MEET.body} reverse visual={<SectionImage src="/images/meet-hirescop-ai-recruitment-software.webp" alt={HERO_ALT} wide />} />
+      <ZigZagRow id="struggling" first h2={STRUGGLING.h2} body={STRUGGLING.body} visual={<SectionImage src="/images/struggling-candidates.webp" alt="HireScop turns 248 unreviewed applications into a ranked shortlist of top candidates" />} />
+      <ZigZagRow id="meet" h2={MEET.h2} body={MEET.body} reverse visualCta visual={<SectionImage src="/images/meet-hirescop-ai-recruitment-software.webp" alt={HERO_ALT} wide />} />
     </section>
   );
 }
@@ -411,10 +413,10 @@ function Steps() {
               How it works
             </p>
             <h2 className={`${H2} mt-5`}><Colored text={STEPS.h2} /></h2>
-            <div className="mt-7"><StartFreeButton /></div>
             <div className="mt-10 hidden md:block max-w-[420px]">
               <StepImage active={active} />
             </div>
+            <div className="mt-8 hidden md:block"><StartFreeButton /></div>
           </div>
 
           <ol className="relative space-y-5 md:space-y-12">
@@ -468,6 +470,7 @@ function Steps() {
             })}
           </ol>
         </div>
+        <div className="mt-10 flex justify-center md:hidden"><StartFreeButton /></div>
       </div>
     </section>
   );
@@ -540,26 +543,23 @@ function Compare() {
                 <th
                   key={h}
                   scope="col"
-                  className={`w-1/3 h-16 sm:h-[72px] px-2 sm:px-5 py-0 align-middle text-center leading-tight transition-colors duration-200 ${
-                    i === 0
-                      ? // the label column: a small spaced-out caps caption, so it reads as "what is being compared"
-                        'text-[10.5px] sm:text-[12px] font-bold uppercase tracking-[0.12em] text-slate-700 bg-slate-50 border-b-[4px] border-slate-300'
-                      : i === 2
-                        ? 'font-extrabold tracking-tight text-[13px] sm:text-[17px] text-white bg-gradient-to-b from-[#7B5CF0] to-[#6B47E6] border-b-[4px] border-indigo-800'
-                        : 'font-extrabold tracking-tight text-[13px] sm:text-[17px] text-slate-900 bg-slate-100 border-b-[4px] border-slate-300 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300'
+                  className={`px-2.5 sm:px-5 py-3.5 sm:py-4 text-center font-extrabold tracking-tight text-[12px] sm:text-[14.5px] ${
+                    i === 2 ? 'text-indigo-700 bg-indigo-100/70 border-b-2 border-indigo-500' : 'border-b-2 border-slate-300'
                   }`}
                 >
-                  {i === 0 ? <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text font-extrabold text-transparent">{h}</span> : h}
+                  {i === 0 ? (
+                    <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-[10.5px] sm:text-[12px] font-bold uppercase tracking-[0.12em] text-transparent">{h}</span>
+                  ) : h}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {COMPARE.rows.map(([a, b, c]) => (
-              <tr key={a} className="align-middle">
-                <th scope="row" className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-center font-semibold text-slate-900 w-[24%] sm:w-[22%] break-words">{a}</th>
-                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-center text-slate-700 w-[38%] sm:w-[39%] break-words">{b}</td>
-                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-center text-slate-800 bg-indigo-50/40 w-[38%] sm:w-[39%] break-words">{c}</td>
+              <tr key={a} className="align-top">
+                <th scope="row" className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-left font-medium text-slate-900 w-[24%] sm:w-[22%] break-words">{a}</th>
+                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-700 w-[38%] sm:w-[39%] break-words">{b}</td>
+                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-800 bg-indigo-50/40 w-[38%] sm:w-[39%] break-words">{c}</td>
               </tr>
             ))}
           </tbody>
@@ -727,7 +727,7 @@ export function Reviews() {
             aria-selected={i === index}
             aria-label={`Review ${i + 1}`}
             onClick={() => goTo(i)}
-            className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? 'w-6 bg-indigo-600' : 'w-1.5 bg-slate-300 hover:bg-indigo-300'}`}
+            className={`relative before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] h-1.5 rounded-full transition-all duration-500 ${i === index ? 'w-6 bg-indigo-600' : 'w-1.5 bg-slate-300 hover:bg-indigo-300'}`}
           />
         ))}
       </div>

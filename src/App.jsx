@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Landing from './pages/Landing';
 import Pricing from './pages/Pricing';
+import StarterPlan from './pages/StarterPlan';
 import PublicLayout from './components/public/PublicLayout';
 import Dashboard from './pages/Dashboard';
 import Candidates from './pages/Candidates';
@@ -33,6 +34,7 @@ export default function App() {
         {/* Public pages (Pricing, Company): open to everyone, signed in or not */}
         <Route element={<PublicLayout />}>
           {PRICING_ENABLED && <Route path="/pricing" element={<Pricing />} />}
+          {PRICING_ENABLED && <Route path="/pricing/starter" element={<StarterPlan />} />}
           <Route path="/about-us" element={<AboutUs />} />
           <Route path="/contact-us" element={<ContactUs />} />
           <Route path={PRIVACY.path} element={<LegalPage doc={PRIVACY} other={TERMS} />} />

@@ -4,12 +4,12 @@ import {
   Eye, EyeOff, Upload, FileSearch, Zap, UserCheck, Mail, Lock, Sparkles,
 } from 'lucide-react';
 import { login } from '../api/auth';
+import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || '/dashboard';
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +22,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login({ email, password });
-      navigate(redirectTo, { replace: true });
+      navigate(resolvePostAuthPath(location.state?.from), { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
@@ -87,7 +87,7 @@ export default function Login() {
                   <input type="checkbox" className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 accent-indigo-600 focus:ring-indigo-500" />
                   <span className="text-xs text-slate-600">Remember me</span>
                 </label>
-                <Link to="/forgot-password" className="text-xs font-medium text-indigo-600 hover:text-indigo-700">Forgot password?</Link>
+                <Link to="/forgot-password" className="inline-block py-2 -my-2 text-xs font-medium text-indigo-600 hover:text-indigo-700">Forgot password?</Link>
               </div>
 
               <button

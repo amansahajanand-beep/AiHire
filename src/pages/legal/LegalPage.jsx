@@ -66,7 +66,7 @@ export default function LegalPage({ doc, other }) {
   useHead(doc, url);
   return (
     <article className={`${WRAP} pt-12 sm:pt-16 pb-10`}>
-      <Link to="/" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-indigo-700 hover:text-indigo-900">
+      <Link to="/" className="inline-flex items-center gap-1.5 py-2 text-[13px] font-semibold text-indigo-700 hover:text-indigo-900">
         <ArrowLeft className="w-3.5 h-3.5" /> Back to home
       </Link>
 
@@ -83,7 +83,7 @@ export default function LegalPage({ doc, other }) {
           <ul className="mt-3 space-y-1.5 border-l border-slate-200 pl-4">
             {doc.sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="bounce-link inline-block text-[13px] font-medium text-slate-700 hover:text-indigo-700">{s.title}</a>
+                <a href={`#${s.id}`} className="bounce-link inline-block py-1 text-[13px] font-medium text-slate-700 hover:text-indigo-700">{s.title}</a>
               </li>
             ))}
           </ul>

@@ -29,3 +29,5 @@ backend/.env
 *.sln
 *.sw?
 .env
+deploy/nginx-test/.run/
+deploy/nginx-test/.tools/

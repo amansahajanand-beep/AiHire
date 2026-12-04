@@ -1,10 +1,11 @@
-
+import { useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ChevronDown } from 'lucide-react';
 
 import logo from '../../assets/logo.png';
 import { FOOTER_COLUMNS } from '../../config/site';
 
-const linkClass = 'bounce-link inline-block text-[13px] leading-snug font-medium text-slate-800 hover:text-indigo-700';
+const linkClass = 'bounce-link inline-flex items-center text-[13px] leading-snug font-medium text-slate-800 hover:text-indigo-700';
 
 // lucide-react no longer ships brand icons, so the social icons are inline SVGs.
 const fill = { viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true, className: 'w-4 h-4' };
@@ -79,8 +80,71 @@ function BrandBlock({ className = '' }) {
   );
 }
 
+function FooterSection({ col, open, onToggle, renderLink }) {
+  const uid = useId();
+  const buttonId = `${uid}-btn`;
+  const panelId = `${uid}-panel`;
+  const headingClass = 'text-[13px] font-bold text-slate-900';
+
+  // A heading with no links under it has nothing to expand, so it stays a plain label (no dead button).
+  if (col.items.length === 0) {
+    return (
+      <div className="min-w-0 border-b border-slate-200/80">
+        <p className={`${headingClass} flex min-h-12 items-center lg:min-h-11`}>{col.label}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-w-0 border-b border-slate-200/80">
+      <h3 className="m-0">
+        <button
+          type="button"
+          id={buttonId}
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className={`${headingClass} group flex min-h-12 w-full items-center justify-between gap-2 rounded-md text-left transition-colors hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 lg:min-h-11`}
+        >
+          <span>{col.label}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-4 w-4 shrink-0 text-indigo-600 transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </h3>
+      {/* grid-rows 0fr -> 1fr animates height without measuring; inert keeps collapsed links out of the tab order. */}
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={buttonId}
+        inert={!open}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+      >
+        <div className="overflow-hidden">
+          <ul className="space-y-0 pb-3 lg:space-y-1">
+            {col.items.map((item) => (
+              <li key={item.label}>{renderLink(item)}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PublicFooter() {
   const { pathname, hash } = useLocation();
+  // Sections open and close independently. Company is the one with live links, so it starts open.
+  const [openSections, setOpenSections] = useState(() => new Set(['Company']));
+  const toggle = (label) =>
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
+
   const handleHashClick = (to) => {
     if (!to?.startsWith('/#')) return;
     const targetHash = to.slice(1);
@@ -90,39 +154,43 @@ export default function PublicFooter() {
     }
   };
 
+  const renderLink = (item) =>
+    item.soon ? (
+      <span className="inline-flex items-center min-h-10 lg:min-h-8 text-[13px] leading-snug font-medium text-slate-800 cursor-default">{item.label}</span>
+    ) : (
+      <Link
+        to={item.to}
+        onClick={() => handleHashClick(item.to)}
+        className={`${linkClass} min-h-10 lg:min-h-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2`}
+      >
+        {item.label}
+      </Link>
+    );
+
   return (
     <footer className="overflow-x-clip">
       <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto mt-14 pt-10 pb-8 border-t border-slate-200/80">
         <BrandBlock className="text-left" />
 
-        {/* One responsive grid for every screen size: 2 columns on phones, 3 on tablets, 6 on large screens. */}
+        {/* Accordion on every screen size: stacked on phones, two columns on tablets, five across on large screens. */}
         {FOOTER_COLUMNS.length > 0 && (
           <nav
             aria-label="Footer"
-            className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 sm:gap-x-8 gap-y-8"
+            className="mt-6 grid grid-cols-1 items-start gap-x-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-6"
           >
             {FOOTER_COLUMNS.map((col) => (
-              <div key={col.label} className="min-w-0">
-                <p className="text-[13px] font-bold text-slate-900">{col.label}</p>
-                {col.items.length > 0 && (
-                  <ul className="mt-3 space-y-2.5">
-                    {col.items.map((item) => (
-                      <li key={item.label}>
-                        {item.soon ? (
-                          <span className="inline-block text-[13px] leading-snug font-medium text-slate-800 cursor-default">{item.label}</span>
-                        ) : (
-                          <Link to={item.to} onClick={() => handleHashClick(item.to)} className={linkClass}>{item.label}</Link>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <FooterSection
+                key={col.label}
+                col={col}
+                open={openSections.has(col.label)}
+                onToggle={() => toggle(col.label)}
+                renderLink={renderLink}
+              />
             ))}
           </nav>
         )}
 
-        <div className="mt-10 pt-6 border-t border-slate-200/80 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
+        <div className="mt-8 pt-6 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
           <p className="text-[12.5px] text-slate-800 text-center">© 2026 HireScop. All rights reserved.</p>
           <SocialLinks />
         </div>

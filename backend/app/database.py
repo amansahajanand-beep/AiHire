@@ -3,9 +3,10 @@ from __future__ import annotations
 import logging
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -23,7 +24,7 @@ def _normalize_database_url(url: str) -> str:
     if raw.upper().startswith("DATABASE_URL="):
         raw = raw.split("=", 1)[1].strip().strip('"').strip("'")
     if not raw:
-        return "sqlite:////tmp/hireai.db"
+        return _normalize_sqlite_url("sqlite:///./hireai.db")
     lower = raw.lower()
     if lower.startswith("http://") or lower.startswith("https://"):
         raise ValueError(
@@ -34,9 +35,47 @@ def _normalize_database_url(url: str) -> str:
         if raw.startswith(prefix):
             raw = "postgresql+psycopg2://" + raw[len(prefix) :]
             break
-    if raw.startswith("sqlite:///./"):
-        raw = "sqlite:////tmp/" + raw[len("sqlite:///./") :]
+    if lower.startswith("sqlite:///"):
+        raw = _normalize_sqlite_url(raw)
     return raw
+
+
+# backend/ (this file lives in backend/app/). Relative SQLite paths resolve against it, not the shell's cwd.
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+_SQLITE_PREFIX = "sqlite:///"
+
+
+def _is_serverless() -> bool:
+    # Serverless hosts (Vercel, AWS Lambda) have a read-only app directory; only /tmp is writable there.
+    return bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+
+
+def _normalize_sqlite_url(url: str) -> str:
+    """Turn a relative file URL (sqlite:///./hireai.db) into an absolute one.
+
+    Locally that is <backend>/hireai.db (works on Windows, macOS and Linux); on serverless hosts it is /tmp.
+    Absolute paths, in-memory databases and URL query strings are left as given.
+    """
+    rest = url[len(_SQLITE_PREFIX) :]
+    path_part, sep, query = rest.partition("?")
+    if not path_part or path_part.startswith(":memory:") or "mode=memory" in query:
+        return url
+    if path_part.startswith("/") or Path(path_part).is_absolute():
+        return url
+    base = Path("/tmp") if _is_serverless() else BACKEND_DIR
+    return _SQLITE_PREFIX + (base / path_part).as_posix() + sep + query
+
+
+def _ensure_sqlite_parent_dir(database_url: str) -> None:
+    """Create the folder of a file-based SQLite database if it does not exist yet (never touches the file)."""
+    try:
+        parsed = make_url(database_url)
+    except Exception:
+        return
+    db = parsed.database
+    if parsed.get_backend_name() != "sqlite" or not db or db.startswith(":memory:") or parsed.query.get("mode") == "memory":
+        return
+    Path(db).parent.mkdir(parents=True, exist_ok=True)
 
 
 def _resolve_database_url() -> str:
@@ -57,6 +96,7 @@ def get_engine() -> Engine:
     connect_args: dict = {}
     kwargs: dict = {"pool_pre_ping": True}
     if database_url.startswith("sqlite"):
+        _ensure_sqlite_parent_dir(database_url)
         connect_args["check_same_thread"] = False
     else:
         kwargs["poolclass"] = NullPool

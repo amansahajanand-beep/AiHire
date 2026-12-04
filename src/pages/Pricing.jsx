@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
+import { Check, ChevronDown, Crown, Gem, Rocket, Star, X } from 'lucide-react';
 import useDocumentMeta from '../hooks/useDocumentMeta';
-import { CARD, H2, PRIMARY_BG, PRIMARY_BTN, PageHero, WRAP } from './company/ui';
+import { CARD, PRIMARY_BG, PRIMARY_BTN, PageHero } from './company/ui';
 import { Faq, FinalCta, Reviews } from './Landing';
 import {
   ADVANCED,
   CORE_FEATURES,
+  CORE_FEATURE_DETAILS,
   DURATION,
   PLANS,
   PRICING_FAQS,
@@ -14,8 +16,51 @@ import {
   PRICING_SEO,
 } from './pricing/content';
 
+/**
+ * Smooth-scroll to a card by id, leaving room for the sticky header, then flash a ring around it so the
+ * destination is obvious even when it is already on screen (desktop shows all four plans in one row).
+ */
+function goToCard(event, id) {
+  const el = document.getElementById(id);
+  if (!el) return; // no target: let the link behave as a normal #hash link
+  event.preventDefault();
+  const header = document.querySelector('header');
+  const offset = (header ? header.getBoundingClientRect().height : 0) + 16;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - offset), behavior: reduce ? 'auto' : 'smooth' });
+  el.classList.add('ring-4', 'ring-indigo-300');
+  window.setTimeout(() => el.classList.remove('ring-4', 'ring-indigo-300'), 1800);
+}
+
+/**
+ * Get Started gate for paid plans. Signed-in visitors continue to `to`; signed-out visitors are sent to /register and
+ * come back to `returnTo` (the plan travels in its ?plan= query) once they sign up or sign in.
+ */
+export function useGetStarted() {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const getStarted = async (event, { to, returnTo }) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (await hasValidSession()) {
+        navigate(to);
+      } else {
+        setPostAuthTarget(returnTo);
+        navigate('/register');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return getStarted;
+}
+
 const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
-const PREMIUM_BADGE = 'rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white';
+// Icon tile shown before each plan name.
+const PLAN_ICONS = { free: Rocket, starter: Star, growth: Crown, enterprise: Gem };
+const PREMIUM_BADGE ='rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white';
 
 /* ----------------------------------------------------------- plan cards */
 
@@ -37,24 +82,69 @@ function DetailValue({ value }) {
   return value;
 }
 
+// Controlled row: the parent keeps which row is open, so opening one closes the others in its group.
+function CoreFeature({ id, label, included, items, open, onToggle }) {
+  if (!items.length) {
+    return (
+      <li className="flex items-center gap-2.5 py-2.5 text-[13px] font-semibold text-slate-900">
+        <Mark on={included} /> <span className="flex-1">{label}</span>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={id}
+        className="flex w-full items-center gap-2.5 py-2.5 text-left text-[13px] font-semibold text-slate-900 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+      >
+        <Mark on={included} />
+        <span className="flex-1">{label}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      <ul id={id} hidden={!open} className="mb-3 ml-[28px] list-disc space-y-1.5 pl-4 text-[12.5px] font-medium leading-snug text-slate-700 marker:text-indigo-400">
+        {items.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </li>
+  );
+}
+
 function PlanCard({ plan }) {
-  const [open, setOpen] = useState(false);
-  const advancedItems = plan.advanced.items.length === 4 ? ADVANCED.items : ADVANCED.items.slice(1);
+  const PlanIcon = PLAN_ICONS[plan.id];
+  const getStarted = useGetStarted();
+  const [coreOpen, setCoreOpen] = useState(null);
+  const [advOpen, setAdvOpen] = useState(null);
+  // Every plan lists the last three add-on features; 100-Point Evaluation is shown under Core features.
+  const advancedItems = ADVANCED.items.slice(1);
+  const advancedDetails = ADVANCED.details.slice(1);
   return (
     <article
-      className={`lp-card relative flex min-w-0 flex-col rounded-2xl bg-white p-5 sm:p-6 ${
+      id={`plan-${plan.id}`}
+      className={`lp-card relative flex min-w-0 scroll-mt-24 flex-col rounded-2xl bg-white p-5 sm:p-6 ${
         plan.popular
-          ? 'border-2 border-indigo-600 shadow-[0_18px_40px_-18px_rgba(79,70,229,0.55)]'
+          ? 'border-2 border-indigo-600 shadow-[0_22px_48px_-16px_rgba(79,70,229,0.6),0_0_0_4px_rgba(99,102,241,0.10)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_28px_56px_-16px_rgba(79,70,229,0.7),0_0_0_5px_rgba(99,102,241,0.16)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
           : 'border border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)]'
       }`}
     >
       {plan.popular && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-emerald-700 px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+        <span
+          className="absolute -top-[18px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-5 py-1.5 text-[14px] font-extrabold tracking-wide text-white shadow-[0_8px_20px_-6px_rgba(107,71,230,0.7)] ring-2 ring-white"
+          style={PRIMARY_BG}
+        >
           Most Popular
         </span>
       )}
 
-      <h3 className="text-[20px] font-bold tracking-[-0.01em] text-indigo-600">{plan.name}</h3>
+      <div className="flex items-center gap-2.5">
+        {PlanIcon && (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100" aria-hidden>
+            <PlanIcon className="h-[18px] w-[18px]" strokeWidth={2} />
+          </span>
+        )}
+        <p className="text-[20px] font-bold tracking-[-0.01em] text-indigo-600">{plan.name}</p>
+      </div>
       <p className="mt-2 flex sm:min-h-[3.6rem] flex-wrap content-start items-baseline gap-x-1.5 text-slate-900">
         {plan.priceLead && <span className="text-[13px] text-slate-700">{plan.priceLead}</span>}
         <span className="text-[34px] font-extrabold leading-none tracking-[-0.03em]">{plan.price}</span>
@@ -62,32 +152,43 @@ function PlanCard({ plan }) {
       </p>
       <p className="mt-2 sm:min-h-[2.5em] text-[12.5px] leading-snug text-slate-700">{plan.tagline}</p>
 
-      <Link to={plan.cta.to} className={`${PRIMARY_BTN} mt-4 w-full`} style={PRIMARY_BG}>
-        {plan.cta.label}
-      </Link>
+      {plan.cta.scrollTo ? (
+        // Starter / Growth: take the visitor to that plan's "Pay for Longer, Save More" card.
+        <a
+          href={`#${plan.cta.scrollTo}`}
+          onClick={(e) => goToCard(e, plan.cta.scrollTo)}
+          className={`${PRIMARY_BTN} mt-4 w-full`}
+          style={PRIMARY_BG}
+        >
+          {plan.cta.label}
+        </a>
+      ) : (
+        <Link
+          to={plan.cta.to}
+          onClick={plan.cta.requiresAuth ? (e) => getStarted(e, { to: plan.cta.continueTo || plan.cta.to, returnTo: `/pricing?plan=${plan.id}` }) : undefined}
+          className={`${PRIMARY_BTN} mt-4 w-full`}
+          style={PRIMARY_BG}
+        >
+          {plan.cta.label}
+        </Link>
+      )}
 
       <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700">Core features</p>
       <ul className="mt-2 divide-y divide-slate-100">
         {CORE_FEATURES.map((label, i) => (
-          <li key={label} className="flex items-center gap-2.5 py-2.5 text-[13px] font-semibold text-slate-900">
-            <Mark on={plan.core[i]} /> {label}
-          </li>
+          <CoreFeature
+            key={label}
+            id={`core-${plan.id}-${i}`} label={label} included={plan.core[i]} items={CORE_FEATURE_DETAILS[i]}
+            open={coreOpen === i}
+            onToggle={() => setCoreOpen((cur) => (cur === i ? null : i))}
+          />
         ))}
       </ul>
 
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls={`details-${plan.id}`}
-        className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 hover:bg-slate-50 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
-      >
-        Plan details
-        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
-      </button>
-      <dl id={`details-${plan.id}`} hidden={!open} className="mt-2 divide-y divide-slate-100 text-[12px]">
+      <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700">Plan details</p>
+      <dl className="mt-2 divide-y divide-slate-100 text-[12px]">
         {plan.details.map(([label, value]) => (
-          <div key={label} className="flex items-start justify-between gap-3 py-2">
+          <div key={label} className={`flex items-start justify-between gap-2 py-2 ${label === 'Integrations' ? 'xl:min-h-[53px]' : ''}`}>
             <dt className="text-slate-700">{label}</dt>
             <dd className="flex min-h-[1.25em] items-center justify-end text-right font-bold text-slate-900">
               <DetailValue value={value} />
@@ -105,15 +206,25 @@ function PlanCard({ plan }) {
       <div className="mt-auto pt-5">
         <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4">
           <div className="flex items-start justify-between gap-2">
-            <h4 className="text-[14px] font-bold leading-tight text-indigo-700">{ADVANCED.title}</h4>
+            <p className="text-[14px] font-bold leading-tight text-indigo-700">{ADVANCED.title}</p>
             <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
           </div>
-          {plan.advanced.price && <p className="mt-1 text-[12px] text-slate-700">{plan.advanced.price}</p>}
-          <ul className="mt-3 space-y-2.5">
+          {plan.advanced.price && (
+            <p className="mt-1 text-[12px] text-slate-700">
+              {plan.advanced.price.split(/(₹[0-9,]+)/).map((part, i) => (/^₹/.test(part) ? <strong key={i} className="font-extrabold text-slate-900">{part}</strong> : part))}
+            </p>
+          )}
+          <ul className="mt-2">
             {advancedItems.map((label, i) => (
-              <li key={label} className="flex items-start gap-2.5 text-[12.5px] font-semibold leading-snug text-slate-900">
-                <Mark on={plan.advanced.items[i]} /> {label}
-              </li>
+              <CoreFeature
+                key={label}
+                id={`adv-${plan.id}-${i}`}
+                label={label}
+                included={plan.advanced.items[i]}
+                items={advancedDetails[i]}
+                open={advOpen === i}
+                onToggle={() => setAdvOpen((cur) => (cur === i ? null : i))}
+              />
             ))}
           </ul>
         </div>
@@ -124,9 +235,8 @@ function PlanCard({ plan }) {
 
 function PlanCards() {
   return (
-    <section aria-labelledby="plans-heading" className={`${WRAP} mt-12 sm:mt-14`}>
-      <h2 id="plans-heading" className="sr-only">HireScop plans: Free, Starter, Growth and Enterprise</h2>
-      <div className="grid items-start gap-5 pt-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="HireScop plans" className="mx-auto mt-12 w-[92%] max-w-[1240px] sm:mt-14">
+      <div className="grid items-stretch gap-5 pt-6 sm:grid-cols-2 xl:grid-cols-4">
         {PLANS.map((plan) => <PlanCard key={plan.id} plan={plan} />)}
       </div>
     </section>
@@ -194,7 +304,8 @@ function DurationOption({ plan, option, selected, onSelect }) {
   );
 }
 
-function DurationCard({ plan }) {
+export function DurationCard({ plan, action }) {
+  const getStarted = useGetStarted();
   const [months, setMonths] = useState(12);
   const [advanced, setAdvanced] = useState(false);
   const option = DURATION.options.find((o) => o.months === months);
@@ -203,8 +314,11 @@ function DurationCard({ plan }) {
   const advancedItems = ADVANCED.items.slice(1);
 
   return (
-    <article className={`${CARD} flex min-w-0 flex-col p-5 sm:p-7`}>
-      <h3 className="text-[24px] font-bold tracking-[-0.02em] text-indigo-600">{plan.name}</h3>
+    <article id={`duration-${plan.id}`} className={`${CARD} flex min-w-0 scroll-mt-24 flex-col p-5 sm:p-7`}>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="text-[24px] font-bold tracking-[-0.02em] text-indigo-600">{plan.name}</h3>
+        {action}
+      </div>
       <p className="mt-0.5 text-[13px] text-slate-700">
         <strong className="font-bold text-slate-900">{inr(plan.monthly)}</strong> / month ·{' '}
         <strong className="font-bold text-slate-900">{plan.profiles}</strong> Profiles / month
@@ -270,33 +384,15 @@ function DurationCard({ plan }) {
         </p>
       </div>
 
-      <Link to="/register" className={`${PRIMARY_BTN} mt-5 w-full`} style={PRIMARY_BG}>
+      <Link
+        to="/register"
+        onClick={(e) => getStarted(e, { to: '/register', returnTo: `/pricing/starter?plan=${plan.id}` })}
+        className={`${PRIMARY_BTN} mt-5 w-full`}
+        style={PRIMARY_BG}
+      >
         {q.discount > 0 ? `Get ${months} months & Save ${inr(q.discount)}` : `Get ${months} months`}
       </Link>
     </article>
-  );
-}
-
-function DurationSection() {
-  const { note } = DURATION;
-  return (
-    <section aria-labelledby="duration-heading" className={`${WRAP} mt-20 sm:mt-24`}>
-      <div className="text-center">
-        <h2 id="duration-heading" className={H2}>{DURATION.h2}</h2>
-        <p className="mx-auto mt-4 max-w-[560px] text-[13.5px] leading-relaxed text-slate-700">{DURATION.body}</p>
-        <p className="mt-5 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-[13px] font-bold text-emerald-800">
-          {DURATION.highlight}
-        </p>
-      </div>
-      <div className="mx-auto mt-10 grid max-w-[1000px] items-start gap-5 md:grid-cols-2">
-        {DURATION.plans.map((plan) => <DurationCard key={plan.id} plan={plan} />)}
-      </div>
-      <p className="mx-auto mt-6 max-w-[760px] text-center text-[12px] leading-relaxed text-slate-700">
-        {note.before}
-        <span className="rounded border border-dashed border-amber-300 bg-amber-50 px-1 py-0.5 font-semibold text-amber-700">{note.placeholder}</span>
-        {note.after}
-      </p>
-    </section>
   );
 }
 
@@ -304,6 +400,17 @@ function DurationSection() {
 
 export default function Pricing() {
   useDocumentMeta(PRICING_SEO);
+
+  // Back from sign-up / sign-in with ?plan=starter|growth: bring that plan's card into view, then drop the param.
+  const [params, setParams] = useSearchParams();
+  const wantedPlan = params.get('plan');
+  useEffect(() => {
+    if (!wantedPlan) return;
+    if (PLANS.some((p) => p.id === wantedPlan && p.cta.requiresAuth)) {
+      window.setTimeout(() => goToCard({ preventDefault() {} }, 'plan-' + wantedPlan), 150);
+    }
+    setParams({}, { replace: true });
+  }, [wantedPlan, setParams]);
 
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -320,7 +427,6 @@ export default function Pricing() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <PageHero tag={PRICING_HERO.tag} title={PRICING_HERO.h1} accent={PRICING_HERO.accent} body={PRICING_HERO.body} />
       <PlanCards />
-      <DurationSection />
       <Reviews />
       <Faq items={PRICING_FAQS.items} heading={PRICING_FAQS.h2} id="pricing-faq" />
       <FinalCta />

@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import logo from '../../assets/logo.png';
 import { NAV } from '../../config/site';
+import { logout } from '../../api/auth';
+import { resetHiringData } from '../../store';
+import { useAppDispatch } from '../../store/hooks';
+import useAuthSession from '../../hooks/useAuthSession';
+import Avatar from '../ui/Avatar';
 
 const BASE_TOP_LINK =
   'bounce-link inline-flex items-center gap-1 text-[13px] md:text-[14px] font-semibold text-slate-900 whitespace-nowrap';
@@ -113,6 +118,15 @@ function MobileItem({ item, onNavigate, onHashClick }) {
 
 export default function PublicHeader() {
   const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const user = useAuthSession();
+  const signOut = () => {
+    logout();
+    resetHiringData(dispatch);
+    window.dispatchEvent(new Event('hireai:user-updated'));
+    navigate('/login');
+  };
   // The menu is "open for" the route it was opened on, so any navigation closes it without an effect.
   const routeKey = `${pathname}${hash}`;
   const [openFor, setOpenFor] = useState(null);
@@ -146,6 +160,31 @@ export default function PublicHeader() {
           )}
 
           <div className="flex items-center gap-2.5 sm:gap-3 lg:gap-4 shrink-0 lg:justify-self-end">
+            {user ? (
+            <>
+            <button
+              type="button"
+              onClick={signOut}
+              className="bounce-link hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-lg text-[14px] font-semibold text-slate-800 whitespace-nowrap transition-all duration-200 hover:bg-indigo-50/80 hover:text-indigo-700"
+            >
+              Sign Out
+            </button>
+            <Link
+              to="/settings"
+              aria-label="Account settings"
+              className="hidden sm:inline-flex rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+            >
+              <Avatar name={user?.name} src={user?.avatar} size="w-8 h-8" textClass="text-[11px]" />
+            </Link>
+            <Link
+              to="/dashboard"
+              className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap"
+            >
+              Dashboard <ArrowRight className="hidden min-[400px]:inline w-3.5 h-3.5" />
+            </Link>
+            </>
+            ) : (
+            <>
             <Link
               to="/login"
               className="bounce-link hidden min-[340px]:inline-flex items-center justify-center h-9 px-2 sm:px-3.5 rounded-lg text-[13px] sm:text-[14px] font-semibold text-slate-800 whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-[0_6px_16px_-8px_rgba(107,71,230,0.35)] active:translate-y-0 active:scale-[0.98]"
@@ -158,6 +197,8 @@ export default function PublicHeader() {
             >
               Get Started <ArrowRight className="hidden min-[400px]:inline w-3.5 h-3.5" />
             </Link>
+            </>
+            )}
             <button
               type="button"
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
@@ -174,13 +215,34 @@ export default function PublicHeader() {
           <nav className="lg:hidden border-t border-slate-200/70 bg-white max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
             <div className="w-[94%] mx-auto py-2">
               {NAV.map((item) => <MobileItem key={item.label} item={item} onNavigate={() => setMobileOpen(false)} onHashClick={handleHashClick} />)}
+              {user ? (
+                <>
+              <Link
+                to="/settings"
+                onClick={() => setMobileOpen(false)}
+                className="block sm:hidden px-1 py-3 text-[14px] font-semibold text-slate-800 border-b border-slate-100"
+              >
+                Account Settings
+              </Link>
+              <button
+                type="button"
+                onClick={() => { setMobileOpen(false); signOut(); }}
+                className="mt-1 inline-flex sm:hidden items-center justify-center w-full h-10 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 btn-3d btn-secondary-3d hover:text-indigo-700"
+              >
+                Sign Out
+              </button>
+                </>
+              ) : (
+                <>
               <Link
                 to="/login"
                 onClick={() => setMobileOpen(false)}
-                className="mt-1 inline-flex items-center justify-center w-full h-10 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 btn-3d btn-secondary-3d hover:text-indigo-700"
+                className="mt-1 inline-flex min-[340px]:hidden items-center justify-center w-full h-10 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 btn-3d btn-secondary-3d hover:text-indigo-700"
               >
                 Sign In
               </Link>
+                </>
+              )}
             </div>
           </nav>
         )}

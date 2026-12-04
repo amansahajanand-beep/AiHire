@@ -37,6 +37,10 @@ export default function useDocumentMeta({ title, description, path }) {
       setTag('meta[property="og:title"]', meta('property', 'og:title'), 'content', title),
       setTag('meta[property="og:description"]', meta('property', 'og:description'), 'content', description),
       setTag('meta[property="og:url"]', meta('property', 'og:url'), 'content', url),
+      // Twitter / X card: same page URL, title and description as the Open Graph tags.
+      setTag('meta[name="twitter:title"]', meta('name', 'twitter:title'), 'content', title),
+      setTag('meta[name="twitter:description"]', meta('name', 'twitter:description'), 'content', description),
+      setTag('meta[name="twitter:url"]', meta('name', 'twitter:url'), 'content', url),
     ];
     return () => {
       document.title = previousTitle;

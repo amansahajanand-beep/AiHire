@@ -85,7 +85,7 @@ export const COMPARE = {
     ['Identifying qualifications', 'Manually identify an applicant’s skills and experience', 'Relevant job candidate details are identified automatically by AI'],
     ['Matching candidates to jobs', 'Recruiters compare applicant’s qualifications with job requirements', 'Every applicants are scored and ranked according to a job'],
     ['Candidate ranking', 'Rankings are created manually, typically on a spreadsheet', 'Candidates receive a 0–100 match score and showing how well they match the role'],
-    ['Time and admin effort', 'More work is required with every new application', 'Batches of up to 10 to 100 applicants can be analysed in about a minute'],
+    ['Time and admin effort', 'More work is required with every new application', 'Batches of up to 10 to 100 applicants can be analysed'],
     ['Evaluation consistency', 'Results can differ between reviewers', 'Every candidate is evaluated against the same job criteria'],
     ['Human role', 'Recruiter handles evaluation and make hiring decisions', 'Recruiter reviews the results and makes every hiring decision'],
   ],

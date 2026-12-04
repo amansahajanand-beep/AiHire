@@ -55,7 +55,7 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 
 // The home page is rendered LAST because it overwrites dist/index.html, the shell every other route starts from.
-const ROUTES = ['/privacy-policy', '/terms-and-conditions', '/'];
+const ROUTES = ['/privacy-policy', '/terms-and-conditions', '/pricing', '/'];
 
 async function render(route) {
   const profile = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TEMP || process.env.TMPDIR || '/tmp'), 'prerender-'));
