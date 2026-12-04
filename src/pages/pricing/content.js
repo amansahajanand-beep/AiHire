@@ -149,11 +149,13 @@ export const DURATION = {
   body: 'Choose your plan length. The longer you pay for, the lower your price per profile.',
   highlight: 'Save up to 20% when you choose 12 Months',
   legend: 'Choose your Plan',
-  // months -> discount percent. 3 months has no discount in the design.
+  // Plan Duration choices (only these three). One subscription month is exactly 28 days, so a plan ends months x 28 days after the start date.
+  // Prices and discounts are unchanged: 3 months has no discount, 6 months 15%, 12 months 20%.
+  defaultOption: '12m',
   options: [
-    { months: 3, discount: 0 },
-    { months: 6, discount: 15 },
-    { months: 12, discount: 20, best: true },
+    { id: '3m', label: '3 Months', months: 3, discount: 0 },
+    { id: '6m', label: '6 Months', months: 6, discount: 15 },
+    { id: '12m', label: '12 Months', months: 12, discount: 20, best: true },
   ],
   // Duration plans exist for Starter and Growth only. `addOn` is the one-month Advanced Intelligence price.
   plans: [

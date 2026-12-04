@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
-import { Check, ChevronDown, Crown, Gem, Rocket, Star, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Crown, Gem, Rocket, Star, TrendingUp, UsersRound, X } from 'lucide-react';
 import useDocumentMeta from '../hooks/useDocumentMeta';
+import { formatPlanDate, isoDate, planEndDate } from '../utils/planDuration';
 import { CARD, PRIMARY_BG, PRIMARY_BTN, PageHero } from './company/ui';
 import { Faq, FinalCta, Reviews } from './Landing';
 import {
@@ -246,9 +247,11 @@ function PlanCards() {
 /* ------------------------------------------------------ duration + add-on */
 
 // Totals follow the pricing design: price = monthly x months, discount rounded to the rupee, per-month rounded.
-function quote(plan, months, discountPct, withAdvanced) {
+// A duration option is either `{ months }` or `{ days }` (28 Days); the 28-day option is priced as one month.
+function quote(plan, option, withAdvanced) {
+  const months = option.months ?? 1;
   const original = plan.monthly * months;
-  const discount = Math.round((original * discountPct) / 100);
+  const discount = Math.round((original * option.discount) / 100);
   const total = original - discount;
   const addOn = withAdvanced ? plan.addOn : 0;
   return {
@@ -263,8 +266,8 @@ function quote(plan, months, discountPct, withAdvanced) {
 }
 
 function DurationOption({ plan, option, selected, onSelect }) {
-  const q = quote(plan, option.months, option.discount, false);
-  const id = `${plan.id}-${option.months}`;
+  const q = quote(plan, option, false);
+  const id = `${plan.id}-${option.id}`;
   return (
     <label
       htmlFor={id}
@@ -283,13 +286,13 @@ function DurationOption({ plan, option, selected, onSelect }) {
       <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[15px] font-semibold text-slate-900">{option.months} months</span>
+            <span className="text-[15px] font-semibold text-slate-900">{option.label}</span>
             {option.discount > 0 && (
               <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">Save {option.discount}%</span>
             )}
             {option.best && <span className="rounded-md bg-emerald-700 px-1.5 py-0.5 text-[11px] font-bold text-white">Best value</span>}
           </span>
-          <span className="mt-0.5 block text-[12.5px] text-slate-700">{q.profiles.toLocaleString('en-IN')} Profiles</span>
+          <span className="mt-0.5 block text-[12.5px] text-slate-700"><strong className="font-bold">{q.profiles.toLocaleString('en-IN')}</strong> Profiles</span>
           {q.discount > 0 && (
             <span className="mt-1.5 inline-block rounded-md bg-emerald-100 px-2 py-0.5 text-[12px] font-bold text-emerald-800">You Save {inr(q.discount)}</span>
           )}
@@ -304,19 +307,35 @@ function DurationOption({ plan, option, selected, onSelect }) {
   );
 }
 
-export function DurationCard({ plan, action }) {
-  const getStarted = useGetStarted();
-  const [months, setMonths] = useState(12);
+// Outline icon shown before the plan title on the duration card (Starter and Growth).
+const DURATION_ICONS = { starter: UsersRound, growth: TrendingUp };
+
+export function DurationCard({ plan, action, initialDuration, onDurationChange }) {
+  const [durationId, setDurationId] = useState(
+    DURATION.options.some((o) => o.id === initialDuration) ? initialDuration : DURATION.defaultOption,
+  );
   const [advanced, setAdvanced] = useState(false);
-  const option = DURATION.options.find((o) => o.months === months);
-  const q = quote(plan, months, option.discount, advanced);
+  const option = DURATION.options.find((o) => o.id === durationId);
+  const chooseDuration = (id) => {
+    setDurationId(id);
+    onDurationChange?.(id);
+  };
+  // The plan starts when it is activated, so the base is the current date, not a fixed one. It is read on every render,
+  // so the end date follows the selected duration immediately.
+  const startsOn = new Date();
+  const endsOn = planEndDate(startsOn, option);
+  const q = quote(plan, option, advanced);
   const advancedId = `${plan.id}-advanced`;
   const advancedItems = ADVANCED.items.slice(1);
+  const DurationIcon = DURATION_ICONS[plan.id];
 
   return (
     <article id={`duration-${plan.id}`} className={`${CARD} flex min-w-0 scroll-mt-24 flex-col p-5 sm:p-7`}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-[24px] font-bold tracking-[-0.02em] text-indigo-600">{plan.name}</h3>
+        <h3 className="flex items-center gap-2 text-[24px] font-bold tracking-[-0.02em] text-indigo-600">
+          {DurationIcon && <DurationIcon className="h-[22px] w-[22px] shrink-0" strokeWidth={2} aria-hidden="true" />}
+          {plan.name}
+        </h3>
         {action}
       </div>
       <p className="mt-0.5 text-[13px] text-slate-700">
@@ -328,7 +347,7 @@ export function DurationCard({ plan, action }) {
         <legend className="text-[16px] font-bold text-slate-900">{DURATION.legend}</legend>
         <div className="mt-3 space-y-3">
           {DURATION.options.map((o) => (
-            <DurationOption key={o.months} plan={plan} option={o} selected={months === o.months} onSelect={() => setMonths(o.months)} />
+            <DurationOption key={o.id} plan={plan} option={o} selected={durationId === o.id} onSelect={() => chooseDuration(o.id)} />
           ))}
         </div>
       </fieldset>
@@ -360,9 +379,27 @@ export function DurationCard({ plan, action }) {
 
       <div className="mt-6 border-t border-slate-200 pt-4" aria-live="polite">
         <div className="flex items-baseline justify-between gap-3 text-[13px] text-slate-800">
-          <span>{plan.name} · {months} months</span>
+          <span>{plan.name} · {option.months} months</span>
           <span>{inr(q.original)}</span>
         </div>
+        <dl className="mt-2 space-y-1 text-[13px] text-slate-800">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt>Selected Plan</dt>
+            <dd className="font-bold text-slate-900">{plan.name}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt>Plan Duration</dt>
+            <dd className="font-bold text-slate-900">{option.label}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt>Subscription Start Date</dt>
+            <dd className="font-bold text-slate-900"><time dateTime={isoDate(startsOn)}>{formatPlanDate(startsOn)}</time></dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt>Ends On</dt>
+            <dd className="font-bold text-slate-900"><time dateTime={isoDate(endsOn)}>{formatPlanDate(endsOn)}</time></dd>
+          </div>
+        </dl>
         {q.discount > 0 && (
           <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-emerald-100 px-3.5 py-2.5 text-[13px] font-bold text-emerald-900">
             <span>Discount ({option.discount}%)</span>
@@ -376,7 +413,7 @@ export function DurationCard({ plan, action }) {
           </div>
         )}
         <div className="mt-3 flex items-baseline justify-between gap-3">
-          <span className="text-[17px] font-bold text-slate-900">Total</span>
+          <span className="text-[17px] font-bold text-slate-900">Total Amount</span>
           <span className="text-[19px] font-extrabold text-slate-900">{inr(q.payable)}</span>
         </div>
         <p className="mt-0.5 text-[12.5px] text-slate-700">
@@ -384,14 +421,17 @@ export function DurationCard({ plan, action }) {
         </p>
       </div>
 
-      <Link
-        to="/register"
-        onClick={(e) => getStarted(e, { to: '/register', returnTo: `/pricing/starter?plan=${plan.id}` })}
+      {/* Button only for now: it does not navigate anywhere. Wire the payment step to its onClick later. */}
+      <button
+        type="button"
         className={`${PRIMARY_BTN} mt-5 w-full`}
         style={PRIMARY_BG}
       >
-        {q.discount > 0 ? `Get ${months} months & Save ${inr(q.discount)}` : `Get ${months} months`}
-      </Link>
+        Proceed to Pay
+        <span className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-white text-[#6B47E6]" aria-hidden="true">
+          <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} />
+        </span>
+      </button>
     </article>
   );
 }

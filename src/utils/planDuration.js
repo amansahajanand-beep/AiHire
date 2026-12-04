@@ -1,0 +1,36 @@
+/*
+ * Plan end-date maths for the Starter / Growth duration picker. Pure functions, no hardcoded dates: the start date is
+ * always passed in (the subscription's start / activation date; the pricing UI uses "today").
+ *
+ * In HireScop's subscription system one month is exactly 28 days (not 30, not a calendar month), so
+ * 3 / 6 / 12 months = 84 / 168 / 336 days. Calendar-month arithmetic (setMonth) is deliberately not used.
+ */
+
+export const DAYS_PER_MONTH = 28;
+
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+export function addDays(start, days) {
+  const s = startOfDay(start);
+  return new Date(s.getFullYear(), s.getMonth(), s.getDate() + days);
+}
+
+/** Number of days a plan of `months` subscription months runs. */
+export const planDays = (months) => months * DAYS_PER_MONTH;
+
+/** End date for a duration option (`{ months }`): activation date + months x 28 days. */
+export function planEndDate(start, option) {
+  return addDays(start, planDays(option.months));
+}
+
+/** "04 March 2027" (DD Month YYYY). */
+export function formatPlanDate(date) {
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${day} ${date.toLocaleDateString('en-GB', { month: 'long' })} ${date.getFullYear()}`;
+}
+
+/** Machine-readable local date for <time dateTime>: "2027-01-05". */
+export function isoDate(date) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+}
