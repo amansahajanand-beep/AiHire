@@ -1,11 +1,11 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 
 import logo from '../../assets/logo.png';
 import { FOOTER_COLUMNS } from '../../config/site';
 
-const linkClass = 'bounce-link inline-flex items-center text-[13px] leading-snug font-medium text-slate-800 hover:text-indigo-700';
+const linkClass = 'bounce-link inline-flex items-center text-[13px] leading-snug font-medium text-slate-900 hover:text-indigo-700';
 
 // lucide-react no longer ships brand icons, so the social icons are inline SVGs.
 const fill = { viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true, className: 'w-4 h-4' };
@@ -80,7 +80,7 @@ function BrandBlock({ className = '' }) {
   );
 }
 
-function FooterSection({ col, open, onToggle, renderLink }) {
+function FooterSection({ col, open, onToggle, renderLink, desktop }) {
   const uid = useId();
   const buttonId = `${uid}-btn`;
   const panelId = `${uid}-panel`;
@@ -89,15 +89,29 @@ function FooterSection({ col, open, onToggle, renderLink }) {
   // A heading with no links under it has nothing to expand, so it stays a plain label (no dead button).
   if (col.items.length === 0) {
     return (
-      <div className="min-w-0 border-b border-slate-200/80">
+      <div className="min-w-0 border-b border-slate-200/80 lg:border-b-0">
         <p className={`${headingClass} flex min-h-12 items-center lg:min-h-11`}>{col.label}</p>
+      </div>
+    );
+  }
+
+  // Laptop and wider: plain heading with the links always shown (no dropdown).
+  if (desktop) {
+    return (
+      <div className="min-w-0">
+        <p className={`${headingClass} m-0 flex min-h-11 items-center`}>{col.label}</p>
+        <ul className="space-y-1 pb-3">
+          {col.items.map((item) => (
+            <li key={item.label}>{renderLink(item)}</li>
+          ))}
+        </ul>
       </div>
     );
   }
 
   return (
     <div className="min-w-0 border-b border-slate-200/80">
-      <h3 className="m-0">
+      <div className="m-0">
         <button
           type="button"
           id={buttonId}
@@ -112,7 +126,7 @@ function FooterSection({ col, open, onToggle, renderLink }) {
             className={`h-4 w-4 shrink-0 text-indigo-600 transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           />
         </button>
-      </h3>
+      </div>
       {/* grid-rows 0fr -> 1fr animates height without measuring; inert keeps collapsed links out of the tab order. */}
       <div
         id={panelId}
@@ -133,8 +147,25 @@ function FooterSection({ col, open, onToggle, renderLink }) {
   );
 }
 
+const DESKTOP_QUERY = '(min-width: 1024px)';
+
+// True on laptop-sized screens and up (Tailwind lg); the footer dropdowns only exist below that.
+function useIsDesktop() {
+  const get = () => typeof window !== 'undefined' && window.matchMedia(DESKTOP_QUERY).matches;
+  const [desktop, setDesktop] = useState(get);
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_QUERY);
+    const onChange = () => setDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return desktop;
+}
+
 export default function PublicFooter() {
   const { pathname, hash } = useLocation();
+  const desktop = useIsDesktop();
   // Sections open and close independently. Company is the one with live links, so it starts open.
   const [openSections, setOpenSections] = useState(() => new Set(['Company']));
   const toggle = (label) =>
@@ -168,11 +199,11 @@ export default function PublicFooter() {
     );
 
   return (
-    <footer className="overflow-x-clip">
-      <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto mt-14 pt-10 pb-8 border-t border-slate-200/80">
+    <footer className="mt-10 overflow-x-clip border-t border-slate-200 bg-white backdrop-blur-md">
+      <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-8 pb-6">
         <BrandBlock className="text-left" />
 
-        {/* Accordion on every screen size: stacked on phones, two columns on tablets, five across on large screens. */}
+        {/* Dropdowns below laptop width (stacked on phones, two columns on tablets); on laptops all five columns are open. */}
         {FOOTER_COLUMNS.length > 0 && (
           <nav
             aria-label="Footer"
@@ -185,6 +216,7 @@ export default function PublicFooter() {
                 open={openSections.has(col.label)}
                 onToggle={() => toggle(col.label)}
                 renderLink={renderLink}
+                desktop={desktop}
               />
             ))}
           </nav>

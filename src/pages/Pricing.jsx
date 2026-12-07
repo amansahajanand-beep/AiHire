@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
-import { ArrowRight, Check, ChevronDown, Crown, Gem, Rocket, Star, TrendingUp, UsersRound, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Crown, Gem, Rocket, Star, TrendingUp, UsersRound, X } from 'lucide-react';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import { formatPlanDate, isoDate, planEndDate } from '../utils/planDuration';
 import { CARD, PRIMARY_BG, PRIMARY_BTN, PageHero } from './company/ui';
 import { Faq, FinalCta, Reviews } from './Landing';
+import PlanSelect from './pricing/PlanSelect';
 import {
   ADVANCED,
   CORE_FEATURES,
@@ -16,6 +18,7 @@ import {
   PRICING_HERO,
   PRICING_SEO,
 } from './pricing/content';
+import { BREADCRUMB_JSON_LD, FAQ_JSON_LD, PRODUCT_JSON_LD } from './pricing/schema';
 
 /**
  * Smooth-scroll to a card by id, leaving room for the sticky header, then flash a ring around it so the
@@ -40,13 +43,14 @@ function goToCard(event, id) {
 export function useGetStarted() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const getStarted = async (event, { to, returnTo }) => {
+  const getStarted = async (event, { to, returnTo, onSignedIn }) => {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
     try {
       if (await hasValidSession()) {
-        navigate(to);
+        if (onSignedIn) onSignedIn();
+        else navigate(to);
       } else {
         setPostAuthTarget(returnTo);
         navigate('/register');
@@ -112,7 +116,7 @@ function CoreFeature({ id, label, included, items, open, onToggle }) {
   );
 }
 
-function PlanCard({ plan }) {
+function PlanCard({ plan, onPick }) {
   const PlanIcon = PLAN_ICONS[plan.id];
   const getStarted = useGetStarted();
   const [coreOpen, setCoreOpen] = useState(null);
@@ -166,7 +170,7 @@ function PlanCard({ plan }) {
       ) : (
         <Link
           to={plan.cta.to}
-          onClick={plan.cta.requiresAuth ? (e) => getStarted(e, { to: plan.cta.continueTo || plan.cta.to, returnTo: `/pricing?plan=${plan.id}` }) : undefined}
+          onClick={plan.cta.requiresAuth ? (e) => getStarted(e, { to: plan.cta.continueTo || plan.cta.to, returnTo: `/pricing?plan=${plan.id}`, onSignedIn: () => onPick(plan.id) }) : undefined}
           className={`${PRIMARY_BTN} mt-4 w-full`}
           style={PRIMARY_BG}
         >
@@ -234,11 +238,11 @@ function PlanCard({ plan }) {
   );
 }
 
-function PlanCards() {
+function PlanCards({ onPick }) {
   return (
-    <section aria-label="HireScop plans" className="mx-auto mt-12 w-[92%] max-w-[1240px] sm:mt-14">
+    <section aria-label="HireScop plans" className="mx-auto mt-2 w-[92%] max-w-[1240px] sm:mt-4">
       <div className="grid items-stretch gap-5 pt-6 sm:grid-cols-2 xl:grid-cols-4">
-        {PLANS.map((plan) => <PlanCard key={plan.id} plan={plan} />)}
+        {PLANS.map((plan) => <PlanCard key={plan.id} plan={plan} onPick={onPick} />)}
       </div>
     </section>
   );
@@ -299,7 +303,7 @@ function DurationOption({ plan, option, selected, onSelect }) {
         </span>
         <span className="ml-auto text-right">
           {q.discount > 0 && <span className="block text-[12px] text-slate-600 line-through">{inr(q.original)}</span>}
-          <span className="block text-[20px] font-extrabold leading-tight text-slate-900">{inr(q.total)}</span>
+          <span className={`block text-[20px] font-extrabold leading-tight ${selected ? 'text-indigo-600' : 'text-slate-900'}`}>{inr(q.total)}</span>
           {q.discount > 0 && <span className="block text-[12px] font-bold text-emerald-800">Only {inr(q.perMonth)} / month</span>}
         </span>
       </span>
@@ -309,6 +313,45 @@ function DurationOption({ plan, option, selected, onSelect }) {
 
 // Outline icon shown before the plan title on the duration card (Starter and Growth).
 const DURATION_ICONS = { starter: UsersRound, growth: TrendingUp };
+
+/** Proceed to Pay button, secure-checkout line and terms text. The button is display-only for now. */
+function PayBlock() {
+  return (
+    <>
+      {/* Button only for now: it does not navigate anywhere. Wire the payment step to its onClick later. */}
+      <button
+        type="button"
+        className={`${PRIMARY_BTN} group mt-5 w-full !gap-1.5 !font-mono !text-[14px] !font-semibold antialiased !will-change-auto hover:![transform:translateY(-2px)] active:![transform:translateY(2px)]`}
+        style={PRIMARY_BG}
+      >
+        Proceed to Pay
+        <ChevronRight className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" strokeWidth={3} aria-hidden="true" />
+      </button>
+
+      <p className="mt-4 flex items-center justify-center gap-2 font-mono text-[12px] font-medium leading-snug text-indigo-700">
+        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true">
+          <Check className="h-3 w-3" strokeWidth={3.5} />
+        </span>
+        Secure checkout. Your payment details are encrypted.
+      </p>
+      <p className="mt-3 text-center text-[11.5px] leading-relaxed text-slate-500">
+        By clicking Proceed to Pay, you accept HireScop&rsquo;s{' '}
+        <Link to="/terms-and-conditions" className="font-normal text-slate-500 underline decoration-slate-300 underline-offset-2 transition-colors hover:text-indigo-600">Terms &amp; Condition</Link>{' '}
+        and confirm you have read our{' '}
+        <Link to="/privacy-policy" className="font-normal text-slate-500 underline decoration-slate-300 underline-offset-2 transition-colors hover:text-indigo-600">Privacy Policy</Link>.
+      </p>
+    </>
+  );
+}
+
+function ThanksBanner() {
+  return (
+    <p className="mt-4 flex items-center gap-2 rounded-lg bg-amber-100/70 px-3 py-2.5 text-[12px] font-medium text-slate-900 sm:text-[11.5px]">
+      <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-500" aria-hidden="true" />
+      <span className="text-balance sm:whitespace-nowrap">Thanks for choosing HireScop. Start your <span className="whitespace-nowrap">Hiring Journey!</span></span>
+    </p>
+  );
+}
 
 export function DurationCard({ plan, action, initialDuration, onDurationChange }) {
   const [durationId, setDurationId] = useState(
@@ -331,13 +374,15 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
 
   return (
     <article id={`duration-${plan.id}`} className={`${CARD} flex min-w-0 scroll-mt-24 flex-col p-5 sm:p-7`}>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-[24px] font-bold tracking-[-0.02em] text-indigo-600">
-          {DurationIcon && <DurationIcon className="h-[22px] w-[22px] shrink-0" strokeWidth={2} aria-hidden="true" />}
-          {plan.name}
-        </h3>
-        {action}
-      </div>
+      {(
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="flex items-center gap-2 text-[24px] font-bold tracking-[-0.02em] text-indigo-600">
+            {DurationIcon && <DurationIcon className="h-[22px] w-[22px] shrink-0" strokeWidth={2} aria-hidden="true" />}
+            {plan.name}
+          </h3>
+          {action}
+        </div>
+      )}
       <p className="mt-0.5 text-[13px] text-slate-700">
         <strong className="font-bold text-slate-900">{inr(plan.monthly)}</strong> / month ·{' '}
         <strong className="font-bold text-slate-900">{plan.profiles}</strong> Profiles / month
@@ -384,19 +429,19 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
         </div>
         <dl className="mt-2 space-y-1 text-[13px] text-slate-800">
           <div className="flex items-baseline justify-between gap-3">
-            <dt>Selected Plan</dt>
+            <dt className="font-bold">Selected Plan</dt>
             <dd className="font-bold text-slate-900">{plan.name}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt>Plan Duration</dt>
+            <dt className="font-bold">Plan Duration</dt>
             <dd className="font-bold text-slate-900">{option.label}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt>Subscription Start Date</dt>
+            <dt className="font-bold">Subscription Start Date</dt>
             <dd className="font-bold text-slate-900"><time dateTime={isoDate(startsOn)}>{formatPlanDate(startsOn)}</time></dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <dt>Ends On</dt>
+            <dt className="font-bold">Ends On</dt>
             <dd className="font-bold text-slate-900"><time dateTime={isoDate(endsOn)}>{formatPlanDate(endsOn)}</time></dd>
           </div>
         </dl>
@@ -421,18 +466,246 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
         </p>
       </div>
 
-      {/* Button only for now: it does not navigate anywhere. Wire the payment step to its onClick later. */}
-      <button
-        type="button"
-        className={`${PRIMARY_BTN} mt-5 w-full`}
-        style={PRIMARY_BG}
-      >
-        Proceed to Pay
-        <span className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-white text-[#6B47E6]" aria-hidden="true">
-          <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} />
-        </span>
-      </button>
+      <PayBlock />
+      <ThanksBanner />
     </article>
+  );
+}
+
+/* ------------------------------------------------------ plan popup */
+
+// Plan facts listed under "What's included" in the popup (taken from the plan data, nothing invented).
+const INCLUDED_DETAILS = ['Users', 'Create jobs', 'AI Agents', 'CVs analyzed in single scanning', 'Resume format', 'Space storage', 'Integrations'];
+
+function SummaryRow({ label, children, strong }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-[13.5px] text-slate-700">
+      <dt className={strong ? 'font-bold' : ''}>{label}</dt>
+      <dd className="text-right font-bold text-slate-900">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * Two-column checkout inside the popup: plan + duration choices on the left, order summary and what's included on the
+ * right (stacked on phones). Same quote() maths, add-on and date helpers as the rest of the page.
+ */
+function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange }) {
+  const [durationId, setDurationId] = useState(
+    DURATION.options.some((o) => o.id === initialDuration) ? initialDuration : DURATION.defaultOption,
+  );
+  const [advanced, setAdvanced] = useState(false);
+  const option = DURATION.options.find((o) => o.id === durationId);
+  const chooseDuration = (id) => {
+    setDurationId(id);
+    onDurationChange?.(id);
+  };
+  const startsOn = new Date();
+  const endsOn = planEndDate(startsOn, option);
+  const q = quote(plan, option, advanced);
+  const info = PLANS.find((x) => x.id === plan.id);
+  const advancedId = `${plan.id}-popup-advanced`;
+  const advancedItems = ADVANCED.items.slice(1);
+  const included = [
+    ...CORE_FEATURES.filter((_, i) => info.core[i]),
+    ...info.details
+      .filter(([label, value]) => INCLUDED_DETAILS.includes(label) && value !== null)
+      .map(([label, value]) => (value === true ? label : `${label}: ${value}`)),
+  ];
+
+  return (
+    <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:grid-rows-[auto_1fr]">
+      <section className="min-w-0 p-5 sm:p-7 lg:col-start-1 lg:row-start-1">
+        <div className="flex items-start justify-between gap-3 pr-10 lg:pr-0">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-[22px] font-bold tracking-[-0.02em] text-slate-900 sm:text-[24px]">
+              Choose Your <span className="text-indigo-600">Plan</span>
+            </h2>
+            <p className="mt-1 text-[12.5px] text-slate-700">
+              <strong className="font-bold text-slate-900">{inr(plan.monthly)}</strong> / month ·{' '}
+              <strong className="font-bold text-slate-900">{plan.profiles}</strong> Profiles / month
+            </p>
+          </div>
+          {picker}
+        </div>
+
+        <fieldset className="mt-5 min-w-0">
+          <legend className="sr-only">{DURATION.legend}</legend>
+          <div className="space-y-3">
+            {DURATION.options.map((o) => (
+              <DurationOption key={o.id} plan={plan} option={o} selected={durationId === o.id} onSelect={() => chooseDuration(o.id)} />
+            ))}
+          </div>
+        </fieldset>
+
+        <label
+          htmlFor={advancedId}
+          className={`mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-indigo-300 ${
+            advanced ? 'border-indigo-400 bg-indigo-50' : 'border-indigo-100 bg-indigo-50/60 hover:border-indigo-300'
+          }`}
+        >
+          <input id={advancedId} type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-indigo-600" />
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[15px] font-bold text-indigo-700">Add {ADVANCED.title}</span>
+              <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+            </span>
+            <span className="mt-1 block text-[12.5px] text-slate-700">
+              +<strong className="font-bold text-slate-900">{inr(plan.addOn)}</strong> for 1 month. Renew whenever you need it.
+            </span>
+            <span className="mt-2.5 block space-y-1.5">
+              {advancedItems.map((label) => (
+                <span key={label} className="flex items-center gap-2.5 text-[12.5px] font-semibold text-slate-900">
+                  <Mark on /> {label}
+                </span>
+              ))}
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <aside className="min-w-0 border-t border-indigo-100/70 bg-indigo-50/40 p-5 sm:p-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-t-0" aria-live="polite">
+        <h3 className="text-[12.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Order Summary</h3>
+        <div className="mt-3 rounded-2xl border border-indigo-100 bg-white/70 p-4 sm:p-5">
+          <p className="text-[15px] font-semibold text-slate-700">
+            <strong className="font-extrabold text-slate-900">{q.profiles.toLocaleString('en-IN')}</strong> Profiles
+          </p>
+          <p className="mt-0.5 text-[12.5px] text-slate-600">{plan.name} · {option.months} months</p>
+          <dl className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+            <SummaryRow label="Selected Plan" strong>{plan.name}</SummaryRow>
+            <SummaryRow label="Plan Duration" strong>{option.label}</SummaryRow>
+            <SummaryRow label="Subscription Start Date" strong><time dateTime={isoDate(startsOn)}>{formatPlanDate(startsOn)}</time></SummaryRow>
+            <SummaryRow label="Ends On" strong><time dateTime={isoDate(endsOn)}>{formatPlanDate(endsOn)}</time></SummaryRow>
+          </dl>
+          <dl className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+            <SummaryRow label="Original Price">
+              <span className={q.discount > 0 ? 'text-slate-600 line-through' : ''}>{inr(q.original)}</span>
+            </SummaryRow>
+            {q.discount > 0 && (
+              <div className="flex items-baseline justify-between gap-3 text-[13.5px] font-bold text-emerald-700">
+                <dt>You Save ({option.discount}%)</dt>
+                <dd>−{inr(q.discount)}</dd>
+              </div>
+            )}
+            {advanced && (
+              <div className="flex items-baseline justify-between gap-3 text-[13.5px] font-bold text-indigo-700">
+                <dt>{ADVANCED.title} (1 month)</dt>
+                <dd>+{inr(q.addOn)}</dd>
+              </div>
+            )}
+          </dl>
+          <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-3">
+            <span className="text-[17px] font-bold text-slate-900">Total Amount</span>
+            <span className="text-[24px] font-extrabold tracking-[-0.02em] text-slate-900">{inr(q.payable)}</span>
+          </div>
+        </div>
+
+        <h3 className="mt-6 text-[12.5px] font-bold uppercase tracking-[0.12em] text-slate-500">What&rsquo;s included</h3>
+        <ul className="mt-3 space-y-2">
+          {included.map((label) => (
+            <li key={label} className="flex items-start gap-2.5 text-[13px] leading-snug text-slate-800">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" strokeWidth={2.5} aria-hidden="true" />
+              {label}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-[12px] leading-relaxed text-slate-600">
+          ₹{plan.extraProfile} each for Extra profiles after your limit is over for {plan.name}
+        </p>
+        <ThanksBanner />
+      </aside>
+
+      <div className="px-5 pb-6 sm:px-7 lg:col-start-1 lg:row-start-2 lg:self-start">
+        <PayBlock />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Get Started" on Starter / Growth opens this popup (no navigation): pick the plan from the dropdown, pick 3 / 6 / 12
+ * months, see the order summary. Prices, discounts and end dates are the ones used everywhere else on the page.
+ */
+function PlanPickerModal({ initialPlan, onClose }) {
+  const [planId, setPlanId] = useState(initialPlan);
+  const [durationId, setDurationId] = useState(null);
+  const panelRef = useRef(null);
+  const closeRef = useRef(null);
+  const titleId = useId();
+  const duration = DURATION.plans.find((p) => p.id === planId);
+  // Switching plans remounts the checkout (each plan starts fresh), which would drop keyboard focus: put it back on the dropdown.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    panelRef.current?.querySelector('button[aria-label="Choose plan"]')?.focus();
+  }, [planId]);
+  const changePlan = (id) => {
+    if (id !== planId) refocus.current = true;
+    setPlanId(id);
+  };
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    const onKey = (e) => {
+      // The plan dropdown handles its own Escape (it calls preventDefault); only close the popup when it did not.
+      if (e.defaultPrevented) return;
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const nodes = panelRef.current?.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (!nodes || nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-[2px] sm:items-center sm:p-6"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative max-h-[92vh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(79,70,229,0.45)] lg:max-w-[1000px]"
+      >
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 lg:bg-white/80"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <PlanCheckout
+          key={duration.id}
+          plan={duration}
+          titleId={titleId}
+          picker={<PlanSelect plans={DURATION.plans} value={planId} onChange={changePlan} />}
+          initialDuration={durationId}
+          onDurationChange={setDurationId}
+        />
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -441,32 +714,29 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
 export default function Pricing() {
   useDocumentMeta(PRICING_SEO);
 
-  // Back from sign-up / sign-in with ?plan=starter|growth: bring that plan's card into view, then drop the param.
+  // Plan popup (Starter / Growth). Back from sign-up / sign-in with ?plan=starter|growth: reopen it on that plan
+  // (only for a valid session, so the sign-in gate cannot be skipped by typing the URL), then drop the param.
+  const [pickerPlan, setPickerPlan] = useState(null);
   const [params, setParams] = useSearchParams();
   const wantedPlan = params.get('plan');
   useEffect(() => {
     if (!wantedPlan) return;
     if (PLANS.some((p) => p.id === wantedPlan && p.cta.requiresAuth)) {
-      window.setTimeout(() => goToCard({ preventDefault() {} }, 'plan-' + wantedPlan), 150);
+      hasValidSession().then((ok) => {
+        if (ok) setPickerPlan(wantedPlan);
+      });
     }
     setParams({}, { replace: true });
   }, [wantedPlan, setParams]);
 
-  const faqJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: PRICING_FAQS.items.map((f) => ({
-      '@type': 'Question',
-      name: f.q.replace(/^\d+\.\s*/, ''),
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
-    })),
-  };
-
   return (
     <div className="min-w-0 max-w-full overflow-x-clip pb-4">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      {[PRODUCT_JSON_LD, BREADCRUMB_JSON_LD, FAQ_JSON_LD].map((schema) => (
+        <script key={schema['@type']} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      ))}
       <PageHero tag={PRICING_HERO.tag} title={PRICING_HERO.h1} accent={PRICING_HERO.accent} body={PRICING_HERO.body} />
-      <PlanCards />
+      <PlanCards onPick={setPickerPlan} />
+      {pickerPlan && <PlanPickerModal initialPlan={pickerPlan} onClose={() => setPickerPlan(null)} />}
       <Reviews />
       <Faq items={PRICING_FAQS.items} heading={PRICING_FAQS.h2} id="pricing-faq" />
       <FinalCta />

@@ -6,8 +6,21 @@ import {
 import { login } from '../api/auth';
 import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
+import useDocumentMeta from '../hooks/useDocumentMeta';
+import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
+import useNoindex from '../hooks/useNoindex';
+
+const LOGIN_SEO = {
+  title: 'Log In to HireScop | AI Recruitment Platform',
+  description: 'Log in to your HireScop account to screen resumes, review candidate reports and manage your recruitment activities with ease.',
+  path: '/login',
+};
 
 export default function Login() {
+  useDocumentMeta(LOGIN_SEO);
+  useWithoutHeadTags('script[type="application/ld+json"]');
+  useWithoutHeadTags('meta[name="keywords"]');
+  useNoindex();
   const navigate = useNavigate();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
@@ -111,8 +124,8 @@ export default function Login() {
         <div className="px-6 sm:px-8 pb-6 flex items-center justify-between text-[11px] text-slate-500">
           <span>© {new Date().getFullYear()} HireScop</span>
           <span className="flex items-center gap-4">
-            <span>Privacy</span>
-            <span>Terms</span>
+            <Link to="/privacy-policy" className="hover:text-indigo-700 hover:underline underline-offset-2">Privacy</Link>
+            <Link to="/terms-and-conditions" className="hover:text-indigo-700 hover:underline underline-offset-2">Terms</Link>
           </span>
         </div>
       </div>

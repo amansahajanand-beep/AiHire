@@ -6,8 +6,21 @@ import {
 import { register } from '../api/auth';
 import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
+import useDocumentMeta from '../hooks/useDocumentMeta';
+import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
+import useNoindex from '../hooks/useNoindex';
+
+const REGISTER_SEO = {
+  title: 'Sign Up for HireScop | Create Your Account',
+  description: 'Create your HireScop account to analyse resumes, evaluate candidates and simplify your recruitment process with AI.',
+  path: '/register',
+};
 
 export default function Register() {
+  useDocumentMeta(REGISTER_SEO);
+  useWithoutHeadTags('script[type="application/ld+json"]');
+  useWithoutHeadTags('meta[name="keywords"]');
+  useNoindex();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -152,8 +165,8 @@ export default function Register() {
         <div className="px-6 sm:px-8 pb-6 flex items-center justify-between text-[11px] text-slate-500">
           <span>© {new Date().getFullYear()} HireScop</span>
           <span className="flex items-center gap-4">
-            <span>Privacy</span>
-            <span>Terms</span>
+            <Link to="/privacy-policy" className="hover:text-indigo-700 hover:underline underline-offset-2">Privacy</Link>
+            <Link to="/terms-and-conditions" className="hover:text-indigo-700 hover:underline underline-offset-2">Terms</Link>
           </span>
         </div>
       </div>

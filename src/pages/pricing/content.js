@@ -159,8 +159,8 @@ export const DURATION = {
   ],
   // Duration plans exist for Starter and Growth only. `addOn` is the one-month Advanced Intelligence price.
   plans: [
-    { id: 'starter', name: 'Starter', monthly: 999, profiles: 100, addOn: 299 },
-    { id: 'growth', name: 'Growth', monthly: 1999, profiles: 300, addOn: 199 },
+    { id: 'starter', name: 'Starter', monthly: 999, profiles: 100, addOn: 299, extraProfile: 15 },
+    { id: 'growth', name: 'Growth', monthly: 1999, profiles: 300, addOn: 199, extraProfile: 10 },
   ],
   note: {
     before: 'Prices in ₹. [',

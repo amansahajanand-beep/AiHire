@@ -23,10 +23,12 @@ export function planEndDate(start, option) {
   return addDays(start, planDays(option.months));
 }
 
-/** "04 March 2027" (DD Month YYYY). */
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "04 Dec 2026" (DD Mon YYYY). A fixed list is used because some locales spell September "Sept". */
 export function formatPlanDate(date) {
   const day = String(date.getDate()).padStart(2, '0');
-  return `${day} ${date.toLocaleDateString('en-GB', { month: 'long' })} ${date.getFullYear()}`;
+  return `${day} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 /** Machine-readable local date for <time dateTime>: "2027-01-05". */

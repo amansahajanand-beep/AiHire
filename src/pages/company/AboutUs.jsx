@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, BarChart3, Compass, FileSearch, Files, Hand, Layers, Target, UserCheck, Zap } from 'lucide-react';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
+import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
 import { CARD, CtaBand, H2, PRIMARY_BG, PRIMARY_BTN, PageHero, WRAP } from './ui';
 
 const DOES = [
@@ -37,12 +38,13 @@ function Card({ icon: Icon, title, body }) {
 
 export default function AboutUs() {
   useDocumentMeta({
-    title: 'About HireScop | AI Recruitment Software',
+    title: 'About Us | HireScop',
     description:
-      'Learn about HireScop, the AI recruitment software that analyses candidates, scores them from 0 to 100 and ranks them, while recruiters stay in control of every hiring decision.',
+      'Meet HireScop, the AI recruitment software that scores and ranks candidates 0 to 100. Learn our mission and how recruiters stay in control of hiring.',
     path: '/about-us',
   });
-
+  useWithoutHeadTags('script[type="application/ld+json"]');
+  useWithoutHeadTags('meta[name="keywords"]');
   return (
     <div className="min-w-0 max-w-full pb-4 overflow-x-clip">
       <PageHero
@@ -62,7 +64,7 @@ export default function AboutUs() {
       </PageHero>
 
       {/* company introduction */}
-      <section className={`${WRAP} mt-20 sm:mt-24`}>
+      <section className={`${WRAP} mt-12 sm:mt-16`}>
         <div className="grid md:grid-cols-2 gap-8 md:gap-14 items-center">
           <div>
             <h2 className={H2}>Who We Are</h2>
@@ -96,7 +98,7 @@ export default function AboutUs() {
       </section>
 
       {/* what hirescop does */}
-      <section className={`${WRAP} mt-20 sm:mt-24`}>
+      <section className={`${WRAP} mt-12 sm:mt-16`}>
         <h2 className={`${H2} text-center`}>What HireScop Does</h2>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {DOES.map((d) => <Card key={d.title} {...d} />)}
@@ -104,7 +106,7 @@ export default function AboutUs() {
       </section>
 
       {/* mission and vision */}
-      <section className={`${WRAP} mt-20 sm:mt-24`}>
+      <section className={`${WRAP} mt-12 sm:mt-16`}>
         <div className="grid gap-4 md:grid-cols-2">
           <div className={`${CARD} p-6 sm:p-8`}>
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-indigo-700">Our mission</span>
@@ -130,7 +132,7 @@ export default function AboutUs() {
       </section>
 
       {/* how it simplifies recruitment */}
-      <section className={`${WRAP} mt-20 sm:mt-24`}>
+      <section className={`${WRAP} mt-12 sm:mt-16`}>
         <h2 className={`${H2} text-center max-w-[700px] mx-auto`}>How HireScop Simplifies AI-Powered Recruitment</h2>
         <ol className="mt-10 grid gap-4 md:grid-cols-3">
           {STEPS.map((s, i) => (
@@ -149,7 +151,7 @@ export default function AboutUs() {
       </section>
 
       {/* benefits */}
-      <section className={`${WRAP} mt-20 sm:mt-24`}>
+      <section className={`${WRAP} mt-12 sm:mt-16`}>
         <h2 className={`${H2} text-center`}>Key Platform Benefits</h2>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {BENEFITS.map((b) => <Card key={b.title} {...b} />)}

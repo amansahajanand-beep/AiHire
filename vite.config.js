@@ -10,9 +10,18 @@ export default defineConfig(({ mode, command }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    preview: {
+      // Hostnames (besides localhost) that may reach `vite preview`, e.g. a Cloudflare tunnel.
+      allowedHosts: ['nose-alcohol-miscellaneous-bags.trycloudflare.com'],
+    },
     server: {
-      // Hostnames (besides localhost) that may reach the dev server, e.g. an ngrok tunnel.
-      allowedHosts: ['pluck-bullish-attire.ngrok-free.dev'],
+      // Hostnames (besides localhost) that may reach the dev server, e.g. an ngrok or Cloudflare tunnel.
+      allowedHosts: [
+        'pluck-bullish-attire.ngrok-free.dev',
+        'celebrity-somebody-tire-cfr.trycloudflare.com',
+        'designated-jazz-disclosure-gary.trycloudflare.com',
+        'deutsche-tool-impressive-linda.trycloudflare.com',
+      ],
       proxy: {
         // Proxy all /api/* calls to the backend (VITE_API_BASE_URL)
         '/api': {

@@ -2,12 +2,34 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <!-- Google Tag Manager -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WFZDQFR9"></script>
+  <!-- Google Tag Manager: same container as before, but not loaded during the first paint. It starts on the visitor's
+       first interaction (scroll, tap, key, mouse move) or at the latest 5 s after the page has loaded. Third-party tags it
+       starts (e.g. Clarity) therefore stay off the critical path. Lower DELAY_MS if analytics must see very short visits. -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
+    (function () {
+      var DELAY_MS = 5000;
+      var started = false;
+      var events = ['scroll', 'pointerdown', 'keydown', 'touchstart', 'mousemove'];
+      // The build's prerender step opens the page in headless Chrome; it must neither fire analytics nor bake the tag
+      // scripts into the saved HTML (they would then load immediately for every visitor).
+      var prerendering = /HireScopPrerender/.test(navigator.userAgent);
+      function load() {
+        if (started || prerendering) return;
+        started = true;
+        events.forEach(function (e) { window.removeEventListener(e, load); });
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-WFZDQFR9';
+        document.head.appendChild(s);
+      }
+      events.forEach(function (e) { window.addEventListener(e, load, { once: true, passive: true }); });
+      function afterLoad() { setTimeout(load, DELAY_MS); }
+      if (document.readyState === 'complete') afterLoad();
+      else window.addEventListener('load', afterLoad);
+    })();
   </script>
 
   <!-- Google Site Verification -->
@@ -20,13 +42,22 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- The font stylesheet no longer blocks the first paint: it is fetched with high priority and applied when it arrives
+       (text shows in the fallback font first; font-display: swap is already in the URL). -->
   <link
+    rel="preload" as="style"
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-    rel="stylesheet" />
+    onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet" />
+  </noscript>
 
   <!-- SEO -->
   <title>AI Recruitment Software | HireScop</title>
   <meta name="description" content="Discover smarter hiring with HireScop, an AI recruitment software and AI hiring platform for AI-powered talent acquisition and AI candidate assessment." />
+  <meta name="keywords" content="AI recruitment, AI hiring platform, AI powered talent acquisition, AI ATS, AI recruitment software, AI hiring, AI candidate assessment" />
   <link rel="canonical" href="https://hirescop.com" />
   <meta name="robots" content="follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large" />
   <meta name="theme-color" content="#6B47E6" />
@@ -50,6 +81,40 @@
   <meta name="twitter:description" content="Discover smarter hiring with HireScop, an AI recruitment software and AI hiring platform for AI-powered talent acquisition and AI candidate assessment." />
   <meta name="twitter:image" content="https://hirescop.com/images/meet-hirescop-ai-recruitment-software.webp" />
   <meta name="twitter:image:alt" content="HireScop: AI Recruitment Software" />
+
+  <!-- Structured data (Organization, WebSite, SoftwareApplication) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "name": "HireScop",
+        "url": "https://hirescop.com",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://hirescop.com/src/assets/logo.png"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "url": "https://hirescop.com",
+        "name": "HireScop",
+        "description": "AI recruitment software and AI hiring platform for AI-powered talent acquisition and AI candidate assessment.",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "HireScop",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "url": "https://hirescop.com",
+        "image": "https://hirescop.com/images/meet-hirescop-ai-recruitment-software.webp",
+        "description": "HireScop is an AI recruitment software that analyzes candidates, compares their qualifications with job requirements, and ranks them using match scores from 0 to 100."
+      }
+    ]
+  }
+  </script>
 
   <!-- Pricing Page Scroll -->
   <script>

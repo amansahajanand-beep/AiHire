@@ -10,13 +10,13 @@ export const HERO = {
 export const STRUGGLING = {
   h2: 'Struggling to Find the Right Candidates for Your Open Positions?',
   body:
-    "Finding the right candidate out of hundreds of applications can be time consuming and difficult to analyse and select good-quality applicants' CVs. HireScop - AI recruitment enables you to easily assess an applicant’s suitability for a role and generate an order of priority for your shortlist. Reduce the amount of time spent on routine HR functions so you can focus on engaging with quality candidates.",
+    "Finding the right candidate out of hundreds of applications can be time consuming and difficult to analyse and select good-quality applicants' CVs.\nHireScop - AI recruitment enables you to easily assess an applicant’s suitability for a role and generate an order of priority for your shortlist.\nReduce the amount of time spent on routine HR functions so you can focus on engaging with quality candidates.",
 };
 
 export const MEET = {
-  h2: 'HireScop: AI Recruitment Software',
+  h2: 'Meet HireScop: Your AI Hiring and Talent Acquisition Assistant',
   body:
-    'HireScop is an AI recruitment software. It looks at applicants, highlights key skills and then assesses whether these are suitable for a particular role. Each applicant is given a compatibility score between 0-100 and is then added to a ranking. HireScop enables users to identify and summarise candidates, refine roles and develop interview questions all on one system. HireScop makes AI-powered talent acquisition simpler while keeping recruiters in control of every hiring decision.',
+    'HireScop is an AI recruitment software. It looks at applicants, highlights key skills and then assesses whether these are suitable for a particular role.\nEach applicant is given a compatibility score between 0-100 and is then added to a ranking.\nHireScop enables users to identify and summarise candidates, refine roles and develop interview questions all on one system.\nHireScop makes AI-powered talent acquisition simpler while keeping recruiters in control of every hiring decision.',
 };
 
 export const STEPS = {

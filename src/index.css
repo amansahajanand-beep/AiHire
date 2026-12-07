@@ -1,8 +1,27 @@
 @import "tailwindcss";
 
+/* Metric-matched stand-ins for the web fonts: until Inter / JetBrains Mono arrive, text is laid out with the same
+   widths and line heights, so the swap does not move anything (no layout shift). */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("Liberation Mono");
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* "1a. V1" design system: violet primary, neutral greys, near-black ink. The existing indigo/slate
      utility classes across the app resolve to these values, so every page picks the design up. */
@@ -46,7 +65,7 @@
 }
 
 body {
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
   background-color: #F2F2F5;
   color: #0E0E17;
   margin: 0;
@@ -199,6 +218,11 @@ table:not(.lp-table) thead th {
 .btn-primary-3d:hover { box-shadow: 0 6px 0 #4527b8, 0 20px 30px -10px rgba(107, 71, 230, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
 .btn-primary-3d:active { box-shadow: 0 1px 0 #4527b8, 0 6px 12px -6px rgba(107, 71, 230, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
 
+/* Gradient CTA buttons (home page). Set --btn-rim (bottom edge) and --btn-glow (soft shadow) inline per button. */
+.btn-grad-3d { box-shadow: 0 4px 0 var(--btn-rim), 0 14px 24px -10px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.btn-grad-3d:hover { box-shadow: 0 6px 0 var(--btn-rim), 0 20px 30px -10px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28); filter: brightness(1.07) saturate(1.05); }
+.btn-grad-3d:active { box-shadow: 0 1px 0 var(--btn-rim), 0 6px 12px -6px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+
 .btn-dark-3d { box-shadow: 0 4px 0 #000, 0 12px 22px -10px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
 .btn-dark-3d:hover { box-shadow: 0 6px 0 #000, 0 18px 28px -10px rgba(18, 18, 28, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
 .btn-dark-3d:active { box-shadow: 0 1px 0 #000, 0 5px 10px -6px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
@@ -233,4 +257,23 @@ table:not(.lp-table) thead th {
   .btn-3d, .btn-3d::after { transition: none; }
   .btn-3d:hover, .btn-3d:active { transform: none; }
   .bounce-link:hover { animation: none; }
+}
+
+/* Homepage content is shown slightly larger (proportional zoom); --hz lets viewport-based sizes stay in step. */
+.home-zoom {
+  --hz: 1.06;
+  zoom: var(--hz);
+}
+@media (min-width: 1024px) {
+  .home-zoom {
+    --hz: 1.1;
+  }
+}
+
+/* Avoid one-word last lines on the homepage: balanced headings, tidier paragraph endings. */
+.home-zoom :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+.home-zoom :is(p, blockquote, li) {
+  text-wrap: pretty;
 }

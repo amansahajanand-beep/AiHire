@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
+import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
 import { CONTACT, CONTACT_ENDPOINT } from '../../config/site';
 import { CARD, PRIMARY_BG, PRIMARY_BTN, PageHero, WRAP } from './ui';
 
@@ -62,11 +63,12 @@ const EMPTY = { name: '', email: '', subject: '', message: '' };
 
 export default function ContactUs() {
   useDocumentMeta({
-    title: 'Contact HireScop | AI Recruitment Software',
-    description: 'Get in touch with the HireScop team. Send us a message with your question about AI recruitment software and we will get back to you.',
+    title: 'Contact Us | HireScop',
+    description: 'Contact HireScop for questions about AI recruitment software, plans, or a product demo. Send us a message and our team will get back to you soon.',
     path: '/contact-us',
   });
-
+  useWithoutHeadTags('script[type="application/ld+json"]');
+  useWithoutHeadTags('meta[name="keywords"]');
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: 'idle', message: '' });
@@ -126,7 +128,7 @@ export default function ContactUs() {
         body="Have a question about HireScop or AI recruitment software? Send us a message and the team will get back to you."
       />
 
-      <section className={`${WRAP} mt-12 sm:mt-14`}>
+      <section className={`${WRAP} mt-8 sm:mt-10`}>
         <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] items-start">
           <div className={`${CARD} p-5 sm:p-8`}>
             <h2 className="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] text-slate-900">Send us a message</h2>

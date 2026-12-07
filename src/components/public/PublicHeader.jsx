@@ -145,7 +145,7 @@ export default function PublicHeader() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur-md">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200 bg-white backdrop-blur-md">
         <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto h-16 flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3 md:gap-4 min-w-0">
           <Link to="/" className="flex items-center shrink-0 lg:justify-self-start" aria-label="HireScop home">
             <img src={logo} alt="HireScop" width="190" height="58" className="h-7 sm:h-9 lg:h-10 w-auto max-w-[130px] sm:max-w-[190px] object-contain" />

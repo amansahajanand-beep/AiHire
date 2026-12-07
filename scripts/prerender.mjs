@@ -65,7 +65,7 @@ async function render(route) {
       browser,
       [
         '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars', '--window-size=1440,900',
-        `--user-data-dir=${profile}`, '--virtual-time-budget=6000', '--dump-dom', `http://127.0.0.1:${port}${route}`,
+        `--user-data-dir=${profile}`, '--virtual-time-budget=6000', '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 HireScopPrerender', '--dump-dom', `http://127.0.0.1:${port}${route}`,
       ],
       { stdio: ['ignore', 'pipe', 'pipe'] },
     );
@@ -86,7 +86,20 @@ async function render(route) {
     if (run.error) console.warn(String(run.error));
     return;
   }
-  html = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, ''); // the rendered page replaces the JS-off fallback
+  // The rendered page replaces the JS-off fallback in <body>; the <head> <noscript> (font stylesheet) stays.
+  html = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, (block) => (block.includes('<h1') ? '' : block));
+  // The page turns the font <link rel="preload"> into a stylesheet once it loads; saved like that it would block the
+  // first paint again, so put the preload form back (the inline onload swaps it, as in index.html).
+  html = html
+    .split(/(<noscript>[\s\S]*?<\/noscript>)/) // leave the <noscript> fallback untouched
+    .map((part) => (part.startsWith('<noscript>') ? part : part.replace(/<link[^>]*href="(https:\/\/fonts\.googleapis\.com\/css2[^"]*)"[^>]*>/g, (m, href) =>
+      m.includes('rel="stylesheet"') && !m.includes('media=')
+        ? `<link rel="preload" as="style" href="${href}" onload="this.onload=null;this.rel='stylesheet'">`
+        : m)))
+    .join('');
+  // Safety net: never save tag-manager / analytics scripts that were injected while rendering (they would load at once).
+  html = html.replace(/<script[^>]*src="https?:\/\/[^"]*(googletagmanager\.com|clarity\.ms)[^"]*"[^>]*><\/script>/g, '');
+  html = html.replace(/<video[\s\S]*?<\/video>/g, ''); // the hero video is added by the page after load; never bake it into the HTML (it would be downloaded immediately)
   if (!/^<!doctype/i.test(html)) html = `<!doctype html>\n${html}`;
   // "/" -> dist/index.html, "/privacy-policy" -> dist/privacy-policy/index.html (served before the SPA rewrite)
   const file = route === '/' ? indexPath : path.join(dist, route, 'index.html');
