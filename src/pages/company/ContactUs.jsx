@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
 import { ROUTE_TITLES } from '../../config/routeTitles';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
-import { CONTACT, CONTACT_ENDPOINT } from '../../config/site';
+import { CONTACT_ENDPOINT } from '../../config/site';
 import { CARD, PRIMARY_BG, PRIMARY_BTN, PageHero, WRAP } from './ui';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -37,26 +37,6 @@ function Field({ id, label, error, hint, children }) {
         <p className="mt-1.5 text-[11.5px] text-slate-500">{hint}</p>
       ) : null}
     </div>
-  );
-}
-
-function InfoRow({ icon: Icon, label, value }) {
-  return (
-    <li className="flex items-start gap-3">
-      <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
-        <Icon className="w-4 h-4" aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[12px] text-slate-700">{label}</p>
-        {value ? (
-          <p className="text-[13.5px] font-semibold text-slate-900 break-words">{value}</p>
-        ) : (
-          <p className="text-[13px] font-medium text-amber-700 bg-amber-50 border border-dashed border-amber-300 rounded-md px-2 py-0.5 inline-block mt-0.5">
-            [Placeholder: add {label.toLowerCase()}]
-          </p>
-        )}
-      </div>
-    </li>
   );
 }
 
@@ -130,7 +110,7 @@ export default function ContactUs() {
       />
 
       <section className={`${WRAP} mt-8 sm:mt-10`}>
-        <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] items-start">
+        <div className="mx-auto max-w-[720px]">
           <div className={`${CARD} p-5 sm:p-8`}>
             <h2 className="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] text-slate-900">Send us a message</h2>
             <p className="mt-1.5 text-[12.5px] text-slate-700">All fields are required.</p>
@@ -167,25 +147,6 @@ export default function ContactUs() {
             </form>
           </div>
 
-          <aside className="space-y-4">
-            <div className={`${CARD} p-5 sm:p-6`}>
-              <h2 className="text-[16px] font-bold text-slate-900">Contact information</h2>
-              <ul className="mt-5 space-y-5">
-                <InfoRow icon={Mail} label="Email" value={CONTACT.email} />
-                <InfoRow icon={Phone} label="Phone" value={CONTACT.phone} />
-                <InfoRow icon={MapPin} label="Address" value={CONTACT.address} />
-              </ul>
-            </div>
-            <div className={`${CARD} p-5 sm:p-6`} style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #F7F5FE 100%)' }}>
-              <div className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-indigo-700" aria-hidden />
-                <h2 className="text-[14px] font-bold text-slate-900">What happens next</h2>
-              </div>
-              <p className="mt-2.5 text-[12.5px] leading-relaxed text-slate-800">
-                Once you send your message, the HireScop team will read it and reply to the email address you provide.
-              </p>
-            </div>
-          </aside>
         </div>
       </section>
     </div>

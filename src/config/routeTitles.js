@@ -19,9 +19,19 @@ export const ROUTE_TITLES = {
   [TERMS.path]: TERMS.metaTitle,
 };
 
+export const NOT_FOUND_TITLE = 'Oops! Page Not Found | HireScop';
+
+// The signed-in app pages (they keep the default title). Keep in step with the <Route>s in App.jsx: a path that is neither
+// here nor above is the 404 page and gets NOT_FOUND_TITLE.
+const APP_PATHS = [
+  /^\/(dashboard|candidates|jobs|jobs\/create|resume-screening|ai-analysis|automation|hiring-activity|settings)$/,
+  /^\/(candidates|jobs)\/[^/]+$/,
+];
+
 export function titleForPath(pathname) {
   const key = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return ROUTE_TITLES[key] ?? DEFAULT_TITLE;
+  if (ROUTE_TITLES[key]) return ROUTE_TITLES[key];
+  return APP_PATHS.some((re) => re.test(key)) ? DEFAULT_TITLE : NOT_FOUND_TITLE;
 }
 
 /**

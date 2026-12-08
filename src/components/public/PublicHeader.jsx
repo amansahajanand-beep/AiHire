@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import logo from '../../assets/logo.png';
@@ -132,6 +132,27 @@ export default function PublicHeader() {
   const [openFor, setOpenFor] = useState(null);
   const mobileOpen = openFor === routeKey;
   const setMobileOpen = (next) => setOpenFor((cur) => ((typeof next === 'function' ? next(cur === routeKey) : next) ? routeKey : null));
+  const menuRef = useRef(null);
+  const toggleRef = useRef(null);
+  // While the mobile menu is open: a press outside it (and outside its toggle button) or the Escape key closes it.
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onPointerDown = (ev) => {
+      if (menuRef.current?.contains(ev.target) || toggleRef.current?.contains(ev.target)) return;
+      setOpenFor(null);
+    };
+    const onKeyDown = (ev) => {
+      if (ev.key !== 'Escape') return;
+      setOpenFor(null);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
   const handleHashClick = (to) => {
     if (!to?.startsWith('/#')) return;
     const targetHash = to.slice(1);
@@ -200,6 +221,7 @@ export default function PublicHeader() {
             </>
             )}
             <button
+              ref={toggleRef}
               type="button"
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
@@ -212,7 +234,7 @@ export default function PublicHeader() {
         </div>
 
         {mobileOpen && (
-          <nav className="lg:hidden border-t border-slate-200/70 bg-white max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
+          <nav ref={menuRef} className="lg:hidden border-t border-slate-200/70 bg-white max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
             <div className="w-[94%] mx-auto py-2">
               {NAV.map((item) => <MobileItem key={item.label} item={item} onNavigate={() => setMobileOpen(false)} onHashClick={handleHashClick} />)}
               {user ? (
