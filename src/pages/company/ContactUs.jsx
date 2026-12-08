@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { ROUTE_TITLES } from '../../config/routeTitles';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
 import { CONTACT, CONTACT_ENDPOINT } from '../../config/site';
@@ -63,7 +64,7 @@ const EMPTY = { name: '', email: '', subject: '', message: '' };
 
 export default function ContactUs() {
   useDocumentMeta({
-    title: 'Contact Us | HireScop',
+    title: ROUTE_TITLES['/contact-us'],
     description: 'Contact HireScop for questions about AI recruitment software, plans, or a product demo. Send us a message and our team will get back to you soon.',
     path: '/contact-us',
   });

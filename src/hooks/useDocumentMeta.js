@@ -23,14 +23,13 @@ const meta = (key, name) => () => {
 };
 
 /**
- * Sets the page <title>, meta description, canonical URL and the matching Open Graph tags while a page is
- * mounted, and puts the previous values back when it unmounts (so the home page keeps its own).
+ * Sets the meta description, canonical URL and the matching Open Graph tags while a page is
+ * mounted, and puts the previous values back when it unmounts. The tab <title> itself is set by <RouteTitle>
+ * (src/config/routeTitles.js), earlier, so it is not touched here.
  */
 export default function useDocumentMeta({ title, description, path }) {
   useEffect(() => {
     const url = `${SITE_URL}${path}`;
-    const previousTitle = document.title;
-    document.title = title;
     const undo = [
       setTag('meta[name="description"]', meta('name', 'description'), 'content', description),
       setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', url),
@@ -43,7 +42,6 @@ export default function useDocumentMeta({ title, description, path }) {
       setTag('meta[name="twitter:url"]', meta('name', 'twitter:url'), 'content', url),
     ];
     return () => {
-      document.title = previousTitle;
       undo.forEach((fn) => fn());
     };
   }, [title, description, path]);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import { PageHero, WRAP } from './company/ui';
 import { DurationCard } from './Pricing';
@@ -7,7 +8,7 @@ import { DURATION } from './pricing/content';
 import PlanSelect from './pricing/PlanSelect';
 
 const SEO = {
-  title: 'HireScop Starter & Growth Plans: Pay for Longer, Save More',
+  title: ROUTE_TITLES['/pricing/starter'],
   description: 'Choose Starter or Growth and pick 3, 6 or 12 months. Save up to 20% on longer plans.',
 };
 

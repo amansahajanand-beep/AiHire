@@ -14,6 +14,10 @@ import { PRIVACY, TERMS } from './pages/legal/content';
 
 // Signed-in app pages (dashboard, charts, PDF reports) and rarely-visited pages load on demand, so the home page
 // does not download or run their code (recharts, jsPDF, ...).
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const AboutUs = lazy(() => import('./pages/company/AboutUs'));
+const ContactUs = lazy(() => import('./pages/company/ContactUs'));
 const AppLayout = lazy(() => import('./components/layout/AppLayout'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Candidates = lazy(() => import('./pages/Candidates'));
@@ -26,10 +30,6 @@ const AIAnalysisProgress = lazy(() => import('./pages/AIAnalysisProgress'));
 const AutomationSolutions = lazy(() => import('./pages/AutomationSolutions'));
 const HiringActivity = lazy(() => import('./pages/HiringActivity'));
 const Settings = lazy(() => import('./pages/Settings'));
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
-const AboutUs = lazy(() => import('./pages/company/AboutUs'));
-const ContactUs = lazy(() => import('./pages/company/ContactUs'));
 
 export default function App() {
   return (

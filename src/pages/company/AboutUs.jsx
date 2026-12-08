@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, BarChart3, Compass, FileSearch, Files, Hand, Layers, Target, UserCheck, Zap } from 'lucide-react';
+import { ROUTE_TITLES } from '../../config/routeTitles';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
 import { CARD, CtaBand, H2, PRIMARY_BG, PRIMARY_BTN, PageHero, WRAP } from './ui';
@@ -38,7 +39,7 @@ function Card({ icon: Icon, title, body }) {
 
 export default function AboutUs() {
   useDocumentMeta({
-    title: 'About Us | HireScop',
+    title: ROUTE_TITLES['/about-us'],
     description:
       'Meet HireScop, the AI recruitment software that scores and ranks candidates 0 to 100. Learn our mission and how recruiters stay in control of hiring.',
     path: '/about-us',

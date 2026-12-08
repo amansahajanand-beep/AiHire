@@ -6,12 +6,13 @@ import {
 import { register } from '../api/auth';
 import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
+import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
 import useNoindex from '../hooks/useNoindex';
 
 const REGISTER_SEO = {
-  title: 'Sign Up for HireScop | Create Your Account',
+  title: ROUTE_TITLES['/register'],
   description: 'Create your HireScop account to analyse resumes, evaluate candidates and simplify your recruitment process with AI.',
   path: '/register',
 };

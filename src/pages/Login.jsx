@@ -6,12 +6,13 @@ import {
 import { login } from '../api/auth';
 import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
+import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
 import useNoindex from '../hooks/useNoindex';
 
 const LOGIN_SEO = {
-  title: 'Log In to HireScop | AI Recruitment Platform',
+  title: ROUTE_TITLES['/login'],
   description: 'Log in to your HireScop account to screen resumes, review candidate reports and manage your recruitment activities with ease.',
   path: '/login',
 };

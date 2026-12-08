@@ -41,9 +41,7 @@ const HEAD_TAGS = [
 
 function useHead(doc, url) {
   useEffect(() => {
-    const previousTitle = document.title;
     const restore = [];
-    document.title = doc.metaTitle;
     HEAD_TAGS.forEach(([selector, attr, value]) => {
       const el = document.head.querySelector(selector);
       if (!el) return;
@@ -51,7 +49,6 @@ function useHead(doc, url) {
       el.setAttribute(attr, value(doc, url));
     });
     return () => {
-      document.title = previousTitle;
       restore.forEach(([el, attr, old]) => el.setAttribute(attr, old));
     };
   }, [doc, url]);
