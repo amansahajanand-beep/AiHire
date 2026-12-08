@@ -186,9 +186,9 @@ export default function Settings() {
   const inputClass =
     'w-full h-10 px-3 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.03)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400';
   const outlineBtn =
-    'inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50 shadow-[0_1px_2px_rgba(18,18,28,0.04)] disabled:opacity-60';
+    'btn-3d btn-secondary-3d inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60';
   const primaryBtn =
-    'inline-flex items-center justify-center h-9 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[13px] font-semibold shadow-[0_1px_2px_rgba(107,71,230,0.45),inset_0_1px_0_rgba(255,255,255,0.2)]';
+    'btn-3d btn-primary-3d inline-flex items-center justify-center h-9 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[13px] font-semibold';
 
   const displayName = account?.name || profile.name;
   const role = account?.role || 'Admin';
@@ -488,8 +488,8 @@ export default function Settings() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button className="h-9 px-3.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium hover:bg-white/15">Manage payment</button>
-                  <button className="h-9 px-3.5 rounded-xl bg-white text-slate-900 text-xs font-semibold hover:bg-slate-100">Upgrade plan</button>
+                  <button className="btn-3d h-9 px-3.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium hover:bg-white/15">Manage payment</button>
+                  <button className="btn-3d btn-light-3d h-9 px-3.5 rounded-xl bg-white text-slate-900 text-xs font-semibold hover:bg-slate-100">Upgrade plan</button>
                 </div>
               </section>
 

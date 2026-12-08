@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /candidates
+Disallow: /jobs
+Disallow: /resume-screening
+Disallow: /ai-analysis
+Disallow: /automation
+Disallow: /hiring-activity
+Disallow: /settings
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: https://hirescop.com/sitemap.xml

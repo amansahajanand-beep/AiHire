@@ -4,7 +4,7 @@ import { ArrowLeft, Check, MapPin, Plus, Save, Send, Sparkles } from 'lucide-rea
 import Card from '../components/ui/Card';
 import { useAppDispatch } from '../store/hooks';
 import LoadingState from '../components/ui/LoadingState';
-import { getJob } from '../api/jobs';
+import { generateJobDescription, getJob } from '../api/jobs';
 import { createJobThunk, updateJobThunk } from '../store/slices/jobsSlice';
 import { invalidateHiringData } from '../store';
 
@@ -86,6 +86,40 @@ export default function CreateJob() {
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiDone, setAiDone] = useState(false);
+
+  const handleGenerate = async () => {
+    if (aiPrompt.trim().length < 5) {
+      setAiError('Describe the role in a few words, e.g. "Senior React developer, remote, 5 years".');
+      return;
+    }
+    setGenerating(true);
+    setAiError('');
+    setAiDone(false);
+    try {
+      const jd = await generateJobDescription(aiPrompt.trim());
+      setForm({
+        title: jd.title || '',
+        department: jd.department || '',
+        location: jd.location || '',
+        type: EMPLOYMENT_TYPES.includes(jd.employmentType) ? jd.employmentType : 'Full-time',
+        experience: jd.experience || '',
+        description: jd.description || '',
+        skills: jd.skills || '',
+        responsibilities: jd.responsibilities || '',
+        qualifications: jd.qualifications || '',
+      });
+      setAiDone(true);
+    } catch (err) {
+      setAiError(err.message || 'Could not generate the job description');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const handleSave = async (action) => {
     setSaving(true);
     setError('');
@@ -159,9 +193,9 @@ export default function CreateJob() {
   if (isEdit && loadingJob) return <LoadingState message="Loading job..." />;
 
   const outlineBtn =
-    'inline-flex items-center gap-2 px-3.5 h-9 bg-white border border-slate-200 rounded-xl text-[13px] font-medium text-slate-800 hover:bg-slate-50 shadow-[0_1px_2px_rgba(18,18,28,0.04)] disabled:opacity-50';
+    'btn-3d btn-secondary-3d inline-flex items-center gap-2 px-3.5 h-9 bg-white border border-slate-200 rounded-xl text-[13px] font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50';
   const primaryBtn =
-    'inline-flex items-center gap-2 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-semibold shadow-[0_1px_2px_rgba(107,71,230,0.45),inset_0_1px_0_rgba(255,255,255,0.2)] disabled:opacity-50';
+    'btn-3d btn-primary-3d inline-flex items-center gap-2 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-semibold disabled:opacity-50';
 
   return (
     <div className="w-full space-y-6">
@@ -202,6 +236,41 @@ export default function CreateJob() {
       {error && (
         <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
           {error}
+        </div>
+      )}
+
+      {!isEdit && (
+        <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/80 to-white p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-lg bg-white border border-indigo-100 flex items-center justify-center shrink-0">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">Write it with AI</h2>
+              <p className="text-[11.5px] text-slate-500 mt-0.5">
+                Describe the role and AI drafts the full job posting. Review it below, then publish.
+              </p>
+              <textarea
+                aria-label="Describe the job"
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                rows={3}
+                maxLength={2000}
+                disabled={generating}
+                placeholder="e.g. Senior React developer for a fintech startup, remote in India, 5+ years, needs TypeScript and AWS"
+                className={`${textareaClass} mt-3`}
+              />
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={handleGenerate} disabled={generating || saving} className={primaryBtn}>
+                  <Sparkles className="w-3.5 h-3.5" /> {generating ? 'Generating...' : aiDone ? 'Regenerate' : 'Generate job description'}
+                </button>
+                {aiDone && !generating && (
+                  <span className="text-[11.5px] text-emerald-700">Draft filled in below. Edit anything, then publish.</span>
+                )}
+                {aiError && <span className="text-[11.5px] text-red-600">{aiError}</span>}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

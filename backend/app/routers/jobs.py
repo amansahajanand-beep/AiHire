@@ -10,7 +10,14 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.job_linking import is_real_profile, repair_profile_job_codes
 from app.models import Job, ScreenedProfile, User
-from app.schemas import JobCreate, JobOut, JobRequirementOut, JobUpdate
+from app.schemas import (
+    JobCreate,
+    JobGenerateOut,
+    JobGenerateRequest,
+    JobOut,
+    JobRequirementOut,
+    JobUpdate,
+)
 from app.screening_profiles import parse_score_value
 
 router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
@@ -80,6 +87,62 @@ def _index_job_safely(db: Session, job: Job) -> None:
     except Exception:  # noqa: BLE001
         db.rollback()
         logging.getLogger("hireai.rag").warning("Job indexing failed for %s", job.id, exc_info=True)
+
+
+_EMPLOYMENT_TYPES = {"full-time": "Full-time", "part-time": "Part-time", "contract": "Contract", "internship": "Internship"}
+
+_JD_SYSTEM = (
+    "You are an expert recruiter and technical writer. From the hiring manager's short brief, write a complete, "
+    "realistic, professional job posting. Never invent a company name, salary or benefits that were not given. "
+    "If the brief omits a detail (department, location, experience), infer a sensible value or leave it empty. "
+    "Return a JSON object with exactly these string keys: "
+    "title (concise job title), department, location, "
+    "employmentType (one of: Full-time, Part-time, Contract, Internship), "
+    "experience (short, e.g. '5+ years'), "
+    "skills (6-10 key required skills, comma-separated, no bullets), "
+    "responsibilities (6-8 lines, each starting with '- ', separated by newlines), "
+    "qualifications (5-7 lines, each starting with '- ', separated by newlines), "
+    "description (2-3 short paragraphs: the role, the team/impact, and the ideal candidate; plain text, no markdown)."
+)
+
+
+@router.post("/generate", response_model=JobGenerateOut)
+def generate_job_description(
+    payload: JobGenerateRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Draft a full job posting from a short prompt. Nothing is saved; the client reviews, edits and publishes."""
+    from app.rag import gemini
+
+    if not get_settings().gemini_api_key.strip():
+        raise HTTPException(status_code=503, detail="AI job generation is not configured")
+    try:
+        data = gemini.generate_json(
+            f"Hiring brief:\n{payload.prompt.strip()}", system=_JD_SYSTEM, label="jd", temperature=0.6
+        )
+    except gemini.GeminiError:
+        logging.getLogger("hireai.rag").warning("Job description generation failed", exc_info=True)
+        raise HTTPException(status_code=502, detail="AI could not generate the job description. Please try again.")
+
+    def text(key: str) -> str:
+        value = data.get(key)
+        if isinstance(value, list):
+            value = "\n".join(f"- {str(x).lstrip('-• ').strip()}" for x in value if str(x).strip())
+        return str(value or "").strip()
+
+    skills = data.get("skills")
+    skills_text = ", ".join(str(x).strip() for x in skills if str(x).strip()) if isinstance(skills, list) else text("skills")
+    return JobGenerateOut(
+        title=text("title")[:255],
+        department=text("department"),
+        location=text("location"),
+        employmentType=_EMPLOYMENT_TYPES.get(text("employmentType").lower(), "Full-time"),
+        experience=text("experience"),
+        skills=skills_text,
+        responsibilities=text("responsibilities"),
+        qualifications=text("qualifications"),
+        description=text("description"),
+    )
 
 
 @router.post("", response_model=JobOut, status_code=status.HTTP_201_CREATED)

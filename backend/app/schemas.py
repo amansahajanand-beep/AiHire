@@ -113,6 +113,22 @@ class JobCreate(BaseModel):
         return self.employmentType or self.type or "Full-time"
 
 
+class JobGenerateRequest(BaseModel):
+    prompt: str = Field(min_length=5, max_length=2000)
+
+
+class JobGenerateOut(BaseModel):
+    title: str = ""
+    department: str = ""
+    location: str = ""
+    employmentType: str = "Full-time"
+    experience: str = ""
+    skills: str = ""
+    responsibilities: str = ""
+    qualifications: str = ""
+    description: str = ""
+
+
 class JobUpdate(BaseModel):
     title: str | None = None
     department: str | None = None

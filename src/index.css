@@ -1,8 +1,27 @@
 @import "tailwindcss";
 
+/* Metric-matched stand-ins for the web fonts: until Inter / JetBrains Mono arrive, text is laid out with the same
+   widths and line heights, so the swap does not move anything (no layout shift). */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("Liberation Mono");
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* "1a. V1" design system: violet primary, neutral greys, near-black ink. The existing indigo/slate
      utility classes across the app resolve to these values, so every page picks the design up. */
@@ -22,12 +41,12 @@
   --color-slate-100: #F3F3F6;
   --color-slate-200: #E7E7EC;
   --color-slate-300: #D3D3DB;
-  --color-slate-400: #9A9AA8;
-  --color-slate-500: #6E6E7E;
-  --color-slate-600: #545463;
-  --color-slate-700: #3D3D4B;
-  --color-slate-800: #24242F;
-  --color-slate-900: #12121C;
+  --color-slate-400: #787889;
+  --color-slate-500: #545466;
+  --color-slate-600: #3E3E4E;
+  --color-slate-700: #2A2A38;
+  --color-slate-800: #1A1A26;
+  --color-slate-900: #0E0E17;
 
   --color-sidebar: #12121C;
   --color-sidebar-hover: #24242F;
@@ -46,9 +65,9 @@
 }
 
 body {
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
   background-color: #F2F2F5;
-  color: #12121C;
+  color: #0E0E17;
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -73,12 +92,12 @@ body {
 }
 
 /* Tables: small sentence-case column labels on a faint header band, hairline row dividers. */
-table thead th {
+table:not(.lp-table) thead th {
   text-transform: none;
   letter-spacing: 0;
   font-size: 0.72rem;
   font-weight: 500;
-  color: #6E6E7E;
+  color: #545466;
   background: #FAFAFB;
 }
 
@@ -96,7 +115,7 @@ table thead th {
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9A9AA8;
+  color: #787889;
 }
 
 .homepage-reveal .home-reveal {
@@ -145,4 +164,116 @@ table thead th {
   .lp-card:hover .lp-icon {
     transform: none;
   }
+}
+
+
+/* "How it works" step previews: entrance animations that replay each time a step becomes active. */
+@keyframes hs-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes hs-pop { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes hs-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hs-ring { from { stroke-dasharray: 0 188.5; } to { stroke-dasharray: var(--arc) 188.5; } }
+@keyframes hs-scan { 0% { top: 0; opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { top: calc(100% - 40px); opacity: 0; } }
+.hs-scan { animation: hs-scan 1.9s ease-in-out 0.5s both; }
+.hs-up { animation: hs-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hs-pop { animation: hs-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hs-grow { transform-origin: left; animation: hs-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hs-ring { animation: hs-ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .hs-up, .hs-pop, .hs-grow, .hs-ring, .hs-scan { animation: none; }
+  .hs-ring { stroke-dasharray: var(--arc) 188.5; }
+}
+
+
+/* ---- Pressable 3D buttons (CTAs across the site) ---- */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+  will-change: transform;
+}
+.btn-3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.38) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+.btn-3d:hover { transform: translateY(-2px) scale(1.015); }
+.btn-3d:hover::after { transform: translateX(130%); }
+.btn-3d:active { transform: translateY(2px) scale(0.98); }
+.btn-3d:disabled,
+.btn-3d:disabled:hover,
+.btn-3d[aria-disabled="true"],
+.btn-3d[aria-disabled="true"]:hover {
+  transform: none;
+  box-shadow: none;
+}
+.btn-3d:disabled::after,
+.btn-3d[aria-disabled="true"]::after { display: none; }
+.btn-3d:focus-visible { outline: 3px solid rgba(107, 71, 230, 0.45); outline-offset: 3px; }
+
+.btn-primary-3d { box-shadow: 0 4px 0 #4527b8, 0 14px 24px -10px rgba(107, 71, 230, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.btn-primary-3d:hover { box-shadow: 0 6px 0 #4527b8, 0 20px 30px -10px rgba(107, 71, 230, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.btn-primary-3d:active { box-shadow: 0 1px 0 #4527b8, 0 6px 12px -6px rgba(107, 71, 230, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+
+/* Gradient CTA buttons (home page). Set --btn-rim (bottom edge) and --btn-glow (soft shadow) inline per button. */
+.btn-grad-3d { box-shadow: 0 4px 0 var(--btn-rim), 0 14px 24px -10px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.btn-grad-3d:hover { box-shadow: 0 6px 0 var(--btn-rim), 0 20px 30px -10px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28); filter: brightness(1.07) saturate(1.05); }
+.btn-grad-3d:active { box-shadow: 0 1px 0 var(--btn-rim), 0 6px 12px -6px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+
+.btn-dark-3d { box-shadow: 0 4px 0 #000, 0 12px 22px -10px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+.btn-dark-3d:hover { box-shadow: 0 6px 0 #000, 0 18px 28px -10px rgba(18, 18, 28, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+.btn-dark-3d:active { box-shadow: 0 1px 0 #000, 0 5px 10px -6px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+
+.btn-light-3d { box-shadow: 0 4px 0 #b4a9ee, 0 14px 24px -10px rgba(0, 0, 0, 0.5); }
+.btn-light-3d:hover { box-shadow: 0 6px 0 #b4a9ee, 0 20px 30px -10px rgba(0, 0, 0, 0.55); }
+.btn-light-3d:active { box-shadow: 0 1px 0 #b4a9ee, 0 5px 10px -6px rgba(0, 0, 0, 0.5); }
+
+.btn-secondary-3d { box-shadow: 0 3px 0 #d9d9e3, 0 8px 18px -10px rgba(18, 18, 28, 0.2); }
+.btn-secondary-3d:hover { box-shadow: 0 5px 0 #c9c9d6, 0 14px 24px -10px rgba(18, 18, 28, 0.28); }
+.btn-secondary-3d:active { box-shadow: 0 1px 0 #d9d9e3, 0 4px 10px -6px rgba(18, 18, 28, 0.18); }
+
+.btn-danger-3d { box-shadow: 0 4px 0 #991b1b, 0 12px 22px -10px rgba(220, 38, 38, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.btn-danger-3d:hover { box-shadow: 0 6px 0 #991b1b, 0 18px 28px -10px rgba(220, 38, 38, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.btn-danger-3d:active { box-shadow: 0 1px 0 #991b1b, 0 5px 10px -6px rgba(220, 38, 38, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+
+/* ---- Bouncy menu / footer links ---- */
+@keyframes hs-bounce {
+  0% { transform: translateY(0); }
+  30% { transform: translateY(-4px); }
+  55% { transform: translateY(0); }
+  75% { transform: translateY(-2px); }
+  100% { transform: translateY(0); }
+}
+.bounce-link {
+  transition: color 0.18s ease, transform 0.18s ease;
+  will-change: transform;
+}
+.bounce-link:hover { animation: hs-bounce 0.52s cubic-bezier(0.28, 0.84, 0.42, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-3d, .btn-3d::after { transition: none; }
+  .btn-3d:hover, .btn-3d:active { transform: none; }
+  .bounce-link:hover { animation: none; }
+}
+
+/* Homepage content is shown slightly larger (proportional zoom); --hz lets viewport-based sizes stay in step. */
+.home-zoom {
+  --hz: 1.06;
+  zoom: var(--hz);
+}
+@media (min-width: 1024px) {
+  .home-zoom {
+    --hz: 1.1;
+  }
+}
+
+/* Avoid one-word last lines on the homepage: balanced headings, tidier paragraph endings. */
+.home-zoom :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+.home-zoom :is(p, blockquote, li) {
+  text-wrap: pretty;
 }

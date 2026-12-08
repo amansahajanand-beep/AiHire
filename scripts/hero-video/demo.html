@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>HireScop hero demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; }
+  body {
+    font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, Arial, sans-serif;
+    color: #0f172a;
+    background: #0a0720;
+    position: relative;
+  }
+  .abs { position: absolute; }
+  /* ---------- stage ---------- */
+  #bg { left: 0; top: 0; width: 1280px; height: 720px;
+    background:
+      radial-gradient(ellipse 760px 420px at 20% 8%, rgba(124,92,255,0.40), transparent 70%),
+      radial-gradient(ellipse 700px 420px at 88% 96%, rgba(56,110,255,0.30), transparent 70%),
+      linear-gradient(180deg, #0d0a2b 0%, #090618 100%); }
+  #grid { left: 0; top: 0; width: 1280px; height: 720px;
+    background:
+      linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px) 0 0 / 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 30%, transparent 85%); }
+  .orb { border-radius: 50%; filter: blur(60px); }
+  #persp { left: 0; top: 0; width: 1280px; height: 720px; perspective: 1600px; }
+  #cam { left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+  #wrap { left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 640px 360px; }
+
+  /* ---------- window ---------- */
+  #win { left: 40px; top: 28px; width: 1200px; height: 600px; border-radius: 22px; background: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 40px 90px -20px rgba(0,0,0,0.65), 0 0 120px -10px rgba(124,92,255,0.45);
+    overflow: hidden; }
+  #bar { left: 0; top: 0; width: 1200px; height: 42px; border-bottom: 1px solid #eef0f4; background: #f8fafc; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; top: 16px; }
+  #url { left: 470px; top: 10px; width: 260px; height: 22px; border-radius: 7px; background: #eef1f6;
+    font: 11px 'Consolas', monospace; color: #64748b; text-align: center; line-height: 22px; }
+  #side { left: 0; top: 42px; width: 180px; height: 558px; border-right: 1px solid #eef0f4; background: #fafbfc; }
+  .navitem { left: 14px; width: 152px; height: 34px; border-radius: 10px; font-size: 13px; color: #64748b; padding: 8px 12px; }
+  .navitem.active { background: #fff; border: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; padding: 7px 11px; box-shadow: 0 1px 2px rgba(18,18,28,0.05); }
+  #main { left: 180px; top: 42px; width: 720px; height: 558px; }
+  #detail { left: 900px; top: 42px; width: 300px; height: 558px; border-left: 1px solid #eef0f4; }
+  h1.t { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { font: 11px 'Consolas', monospace; color: #94a3b8; }
+  #zone { left: 28px; top: 84px; width: 664px; height: 56px; border-radius: 14px; font-size: 13px; line-height: 54px; text-align: center; font-weight: 600; }
+  .row { left: 28px; width: 664px; height: 54px; border: 1px solid #e8ebf0; border-radius: 13px; background: #fff; }
+  .rank { left: 16px; top: 19px; font: 11px 'Consolas', monospace; color: #94a3b8; }
+  .av { left: 44px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: #eef0ff; color: #4338ca; font-size: 10px; font-weight: 700; text-align: center; line-height: 28px; }
+  .nm { left: 86px; top: 17px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .fl { left: 86px; top: 17px; font-size: 14px; color: #475569; white-space: nowrap; }
+  .size { right: 18px; top: 19px; font: 11px 'Consolas', monospace; color: #94a3b8; }
+  .pgw { left: 340px; top: 25px; width: 190px; height: 5px; border-radius: 4px; background: #eef0f4; overflow: hidden; }
+  .pg { left: 0; top: 0; height: 5px; border-radius: 4px; background: linear-gradient(90deg,#7B5CF0,#5b8def); }
+  .st { left: 340px; top: 34px; font-size: 10.5px; color: #64748b; }
+  .sc { left: 322px; top: 15px; width: 52px; font-size: 16px; font-weight: 700; }
+  .sbw { left: 380px; top: 25px; width: 96px; height: 5px; border-radius: 4px; background: #eef0f4; overflow: hidden; }
+  .sb { left: 0; top: 0; height: 5px; border-radius: 4px; }
+  .pill { left: 490px; top: 15px; width: 160px; height: 24px; border-radius: 7px; font-size: 11px; line-height: 24px; padding-left: 10px; white-space: nowrap; overflow: hidden; }
+  .g { color: #047857; } .a { color: #b45309; } .r { color: #dc2626; }
+  .bg-g { background: #059669; } .bg-a { background: #d97706; } .bg-r { background: #ef4444; }
+  .pl-g { background: #ecfdf5; color: #047857; } .pl-b { background: #eff6ff; color: #1d4ed8; } .pl-a { background: #fffbeb; color: #b45309; }
+
+  .lbl { font-size: 11.5px; font-weight: 600; color: #1e293b; }
+  .fld { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; padding: 10px 12px; font-size: 13px; color: #0f172a; overflow: hidden;
+    box-shadow: 0 1px 2px rgba(18,18,28,0.03); line-height: 1.5; }
+  .fld.ta { font-size: 12.5px; padding: 9px 12px; }
+  .ph { color: #94a3b8; }
+  .chipk { display: inline-block; background: #eef0ff; color: #4338ca; border-radius: 7px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; margin-right: 6px; }
+  #pub { left: 530px; top: 16px; width: 162px; height: 38px; border-radius: 11px; color: #fff; font-size: 13px; font-weight: 600; text-align: center; line-height: 38px;
+    background: linear-gradient(180deg,#7B5CF0,#6B47E6); box-shadow: 0 10px 22px -8px rgba(107,71,230,0.7); }
+  .ck { left: 20px; width: 260px; height: 26px; font-size: 12px; color: #475569; line-height: 26px; padding-left: 28px; }
+  .ckb { left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #cbd5e1; font-size: 11px; line-height: 15px; text-align: center; color: #fff; }
+  /* ---------- overlays inside the camera ---------- */
+  #cur { width: 22px; height: 22px; z-index: 50; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45)); }
+  .rip { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(124,92,255,0.9); z-index: 45; }
+  #toast { left: 930px; top: 392px; width: 276px; height: 64px; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0;
+    box-shadow: 0 22px 44px -16px rgba(18,18,28,0.55), 0 0 40px -6px rgba(16,185,129,0.45); z-index: 40; }
+  .spark { font-size: 15px; color: #a78bfa; z-index: 44; }
+
+  /* ---------- screen-space UI ---------- */
+  #steps { left: 0; top: 648px; width: 1280px; height: 44px; text-align: center; }
+  #pill { left: 300px; top: 0; width: 680px; height: 44px; border-radius: 22px; background: rgba(14,10,40,0.9);
+    border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 10px 30px -8px rgba(0,0,0,0.6); }
+  .chip { top: 5px; height: 32px; border-radius: 16px; font-size: 13px; font-weight: 600; line-height: 32px; text-align: center; color: rgba(255,255,255,0.55); }
+  .chip b { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,0.14); font-size: 10px; line-height: 18px; margin-right: 7px; }
+  #hl { top: 5px; height: 32px; border-radius: 16px; background: linear-gradient(180deg, #8467F5 0%, #6B47E6 100%); box-shadow: 0 6px 18px -4px rgba(107,71,230,0.9); }
+</style>
+</head>
+<body>
+<div id="bg" class="abs"></div>
+<div id="grid" class="abs"></div>
+<div id="o1" class="abs orb" style="width:300px;height:300px;background:rgba(124,92,255,0.35)"></div>
+<div id="o2" class="abs orb" style="width:260px;height:260px;background:rgba(56,130,255,0.28)"></div>
+
+<div id="persp" class="abs"><div id="wrap" class="abs"><div id="cam" class="abs">
+  <div id="win" class="abs">
+    <div id="bar" class="abs">
+      <div class="dot abs" style="left:18px;background:#ff6159"></div><div class="dot abs" style="left:36px;background:#febc2e"></div><div class="dot abs" style="left:54px;background:#28c840"></div>
+      <div id="url" class="abs">app.hirescop.com/resume-screening</div>
+    </div>
+    <div id="side" class="abs"></div>
+    <div id="main" class="abs">
+      <div id="m0" class="abs" style="left:0;top:0;width:720px;height:558px"></div>
+      <div id="m1" class="abs" style="left:0;top:0;width:720px;height:558px">
+        <h1 class="t abs" style="left:28px;top:22px">Full Stack Developer</h1>
+        <div class="sub abs" style="left:28px;top:52px">JOB-A10486 · Resume screening</div>
+        <div id="zone" class="abs"></div>
+      </div>
+    </div>
+    <div id="detail" class="abs">
+      <div id="d0" class="abs" style="left:0;top:0;width:300px;height:558px"></div>
+      <div id="d1" class="abs" style="left:0;top:0;width:300px;height:558px">
+      <div id="empty" class="abs" style="left:0;top:250px;width:300px;text-align:center;font-size:12px;color:#94a3b8">Select a candidate to see the report</div>
+      <div id="dcard" class="abs" style="left:0;top:0;width:300px;height:558px">
+        <div class="av abs" style="left:20px;top:22px;width:34px;height:34px;line-height:34px;font-size:12px">MK</div>
+        <div class="abs" style="left:64px;top:22px;font-size:14px;font-weight:700">Monu Kumar Yadav</div>
+        <div class="abs" style="left:64px;top:42px;font-size:11px;color:#64748b">Full Stack Developer</div>
+        <div class="abs" style="left:20px;top:84px;width:260px;height:128px;border:1px solid #e2e8f0;border-radius:16px"></div>
+        <svg class="abs" style="left:34px;top:96px;width:104px;height:104px" viewBox="0 0 104 104">
+          <circle cx="52" cy="52" r="42" fill="none" stroke="#ECE7FF" stroke-width="9"/>
+          <circle id="arc" cx="52" cy="52" r="42" fill="none" stroke="#6B47E6" stroke-width="9" stroke-linecap="round" transform="rotate(-90 52 52)" stroke-dasharray="0 264"/>
+        </svg>
+        <div id="dscore" class="abs" style="left:34px;top:134px;width:104px;text-align:center;font-size:24px;font-weight:700">0%</div>
+        <div class="abs" style="left:156px;top:128px;font-size:11px;color:#64748b">Match Score</div>
+        <div class="abs" style="left:156px;top:148px;font-size:14px;font-weight:700;color:#047857">Recommended</div>
+        <div class="abs" style="left:20px;top:228px;width:260px;height:124px;border:1px solid #dcd6ff;background:#f4f1ff;border-radius:16px"></div>
+        <div class="abs" style="left:36px;top:244px;font-size:12px;font-weight:600;color:#4338ca">✦ AI Candidate Summary</div>
+        <div id="l1" class="abs" style="left:36px;top:280px;height:7px;border-radius:5px;background:#cfc6fb"></div>
+        <div id="l2" class="abs" style="left:36px;top:300px;height:7px;border-radius:5px;background:#cfc6fb"></div>
+        <div id="l3" class="abs" style="left:36px;top:320px;height:7px;border-radius:5px;background:#cfc6fb"></div>
+        <div id="b1" class="abs" style="left:20px;top:480px;width:126px;height:40px;border-radius:11px;background:#12121C;color:#fff;font-size:13px;font-weight:600;text-align:center;line-height:40px">Shortlist</div>
+        <div class="abs" style="left:154px;top:480px;width:126px;height:40px;border-radius:11px;border:1px solid #e2e8f0;color:#1e293b;font-size:13px;font-weight:600;text-align:center;line-height:38px">Review</div>
+      </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="abs">
+    <div class="abs" style="left:14px;top:15px;width:34px;height:34px;border-radius:10px;background:#ecfdf5;color:#059669;font-size:18px;text-align:center;line-height:34px">✓</div>
+    <div class="abs" style="left:60px;top:13px;font-size:14px;font-weight:700">Candidate shortlisted</div>
+    <div class="abs" style="left:60px;top:35px;font-size:11px;color:#64748b">Monu Kumar Yadav · just now</div>
+  </div>
+  <div id="toast0" class="abs" style="left:930px;top:392px;width:276px;height:64px;border-radius:16px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 22px 44px -16px rgba(18,18,28,0.55),0 0 40px -6px rgba(16,185,129,0.45);z-index:40">
+    <div class="abs" style="left:14px;top:15px;width:34px;height:34px;border-radius:10px;background:#ecfdf5;color:#059669;font-size:18px;text-align:center;line-height:34px">✓</div>
+    <div class="abs" style="left:60px;top:13px;font-size:14px;font-weight:700">Job published</div>
+    <div class="abs" style="left:60px;top:35px;font-size:11px;color:#64748b">Full Stack Developer · JOB-A10486</div>
+  </div>
+  <div id="rip0" class="abs rip"></div>
+  <div id="rip" class="abs rip"></div>
+  <svg id="cur" class="abs" viewBox="0 0 22 22"><path d="M3 2l14 7-6 2-2 6z" fill="#12121C" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div></div></div>
+
+<div id="steps" class="abs"><div id="pill" class="abs"></div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, x) => a + (b - a) * x;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const out = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const smooth = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
+const back = (x) => { x = clamp(x); const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const typed = (str, t, a, b) => str.slice(0, Math.floor(str.length * seg(t, a, b)));
+
+const C = [
+  { name: 'Monu Kumar Yadav', ini: 'MK', file: 'Monu_Kumar_Resume.pdf', size: '184 KB', score: 78, tone: 'g', rec: 'Recommended', pl: 'pl-g', order: 1 },
+  { name: 'Ashish Jaiswal', ini: 'AJ', file: 'Ashish_Jaiswal_CV.pdf', size: '212 KB', score: 76, tone: 'g', rec: 'Recommended', pl: 'pl-g', order: 3 },
+  { name: 'Shreyas K S', ini: 'SK', file: 'Shreyas_KS_Resume.pdf', size: '167 KB', score: 75, tone: 'g', rec: 'Recommended', pl: 'pl-g', order: 5 },
+  { name: 'Sandeep Kumar', ini: 'SK', file: 'Sandeep_Kumar.pdf', size: '240 KB', score: 70, tone: 'g', rec: 'Consider after interview', pl: 'pl-b', order: 0 },
+  { name: 'Sharad Yadav', ini: 'SY', file: 'Sharad_Yadav_CV.pdf', size: '198 KB', score: 67, tone: 'a', rec: 'Consider after interview', pl: 'pl-b', order: 4 },
+  { name: 'Kottana Indra Kiran', ini: 'KI', file: 'Kiran_Resume_2026.pdf', size: '155 KB', score: 59, tone: 'r', rec: 'Below 60: Not recommended', pl: 'pl-a', order: 2 },
+];
+const ROW0 = 162, ROWH = 62;
+
+// ------------------------------------------------------------ timeline (seconds)
+// scene 0: create job            scene 1: upload -> analyse -> rank -> decide
+const T_PUB = 3.9;
+const S = 5.0;                                  // scene 1 starts
+const T_ADD = S + 0.2, T_ADD_GAP = 0.1;
+const T_ANALYZE = S + 1.2, T_PER = 0.28, PG = 0.8;
+const T_RANK = T_ANALYZE + 2.4, T_DETAIL = T_RANK + 1.2, T_CLICK = T_DETAIL + 1.9, T_END = T_CLICK + 1.1;
+
+// ------------------------------------------------------------ sidebar
+const NAVS = ['Dashboard', 'Candidates', 'Jobs', 'Resume Screening', 'Automation', 'Hiring Activity'];
+const navEls = {};
+NAVS.forEach((n, i) => {
+  const d = document.createElement('div');
+  d.className = 'navitem abs';
+  d.style.top = 14 + i * 40 + 'px';
+  d.textContent = n;
+  $('side').appendChild(d);
+  navEls[n] = d;
+});
+function setNav(name) {
+  Object.entries(navEls).forEach(([n, d]) => {
+    d.className = 'navitem abs' + (n === name ? ' active' : '');
+  });
+}
+
+// ------------------------------------------------------------ scene 0: create job form
+const FIELDS = {
+  title: { label: 'Job Title *', x: 28, y: 96, w: 664, h: 38, ph: 'e.g. Senior Frontend Developer', text: 'Full Stack Developer', a: 0.5, b: 1.1 },
+  dept: { label: 'Department', x: 28, y: 168, w: 322, h: 38, ph: 'e.g. Engineering', text: 'Engineering', a: 1.1, b: 1.3 },
+  loc: { label: 'Location', x: 370, y: 168, w: 322, h: 38, ph: 'e.g. Remote, NY', text: 'Remote, India', a: 1.15, b: 1.45 },
+  exp: { label: 'Experience Required', x: 28, y: 240, w: 322, h: 38, ph: 'e.g. 5+ years', text: '3+ years', a: 1.5, b: 1.7 },
+  skills: { label: 'Required Skills', x: 370, y: 240, w: 322, h: 38, ph: 'e.g. React, TypeScript, Node.js', text: '', a: 1.7, b: 2.2 },
+  resp: { label: 'Responsibilities', x: 28, y: 312, w: 322, h: 112, ph: 'List key responsibilities...', ta: true,
+          text: 'Build and ship web features end to end\nOwn APIs, database design and releases', a: 2.2, b: 2.8 },
+  qual: { label: 'Qualifications', x: 370, y: 312, w: 322, h: 112, ph: 'List required qualifications...', ta: true,
+          text: 'B.Tech / BE in Computer Science\n3+ years with React and Node.js', a: 2.3, b: 2.8 },
+  desc: { label: 'Job Description', x: 28, y: 464, w: 664, h: 66, ph: "Describe the role, team, and what you're looking for...", ta: true,
+          text: 'We are hiring a Full Stack Developer to build our hiring platform. You will work across React, Node.js and PostgreSQL with a small, fast-moving team.', a: 2.8, b: 3.35 },
+};
+const m0 = $('m0');
+m0.innerHTML = '<h1 class="t abs" style="left:28px;top:22px">Create Job</h1><div id="pub" class="abs">&#10148;&nbsp; Publish Job</div>';
+Object.entries(FIELDS).forEach(([k, f]) => {
+  const l = document.createElement('div'); l.className = 'lbl abs'; l.style.cssText = `left:${f.x}px;top:${f.y - 19}px`; l.textContent = f.label; m0.appendChild(l);
+  const d = document.createElement('div'); d.id = 'f_' + k; d.className = 'fld abs' + (f.ta ? ' ta' : '');
+  d.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px`; m0.appendChild(d); f.el = d;
+});
+const CHIPS = ['React', 'Node.js', 'TypeScript', 'PostgreSQL'];
+
+// readiness checklist (right column)
+const CHECK = [
+  ['Job title', 1.1], ['Department & location', 1.5], ['Experience required', 1.75], ['At least 3 required skills', 2.0],
+  ['Responsibilities & qualifications', 2.85], ['Description over 200 characters', 3.4],
+];
+const d0 = $('d0');
+d0.innerHTML = `<div class="abs" style="left:20px;top:24px;width:260px;height:236px;border:1px solid #e2e8f0;border-radius:16px"></div>
+  <div class="abs" style="left:36px;top:38px;font-size:13px;font-weight:700">Job readiness</div>
+  <div id="ckn" class="abs" style="right:36px;top:40px;font-size:11px;font-weight:600;color:#6B47E6">0/6</div>
+  <div class="abs" style="left:36px;top:66px;width:228px;height:5px;border-radius:4px;background:#eef0f4"><div id="ckp" class="abs" style="left:0;top:0;height:5px;border-radius:4px;background:linear-gradient(90deg,#7B5CF0,#5b8def);width:0"></div></div>`;
+const ckEls = CHECK.map(([label], i) => {
+  const r = document.createElement('div'); r.className = 'ck abs'; r.style.left = '16px'; r.style.top = 86 + i * 27 + 'px';
+  r.innerHTML = `<div class="ckb abs">&#10003;</div>${label}`; d0.appendChild(r); return r;
+});
+
+// ------------------------------------------------------------ scene 1: rows
+const rows = C.map((c, i) => {
+  const el = document.createElement('div');
+  el.className = 'row abs';
+  el.innerHTML = `
+    <div class="rank abs">0${i + 1}</div><div class="av abs">${c.ini}</div>
+    <div class="fl abs">${c.file}</div><div class="nm abs">${c.name}</div><div class="size abs">${c.size}</div>
+    <div class="pgw abs"><div class="pg abs"></div></div><div class="st abs"></div>
+    <div class="sc abs ${c.tone}"></div><div class="sbw abs"><div class="sb abs bg-${c.tone}"></div></div>
+    <div class="pill abs ${c.pl}">${c.rec}</div>`;
+  $('m1').appendChild(el);
+  const q = (s) => el.querySelector(s);
+  return { el, c, rank: q('.rank'), fl: q('.fl'), nm: q('.nm'), size: q('.size'), pgw: q('.pgw'), pg: q('.pg'), st: q('.st'),
+           sc: q('.sc'), sbw: q('.sbw'), sb: q('.sb'), pill: q('.pill') };
+});
+
+// ------------------------------------------------------------ step pill
+const STEP_LABELS = ['Create job', 'Upload', 'Analyse', 'Rank', 'Decide'];
+const CHIP_W = 130, GAP = 6;
+const hl = document.createElement('div'); hl.id = 'hl'; hl.className = 'abs'; hl.style.width = CHIP_W - 4 + 'px'; $('pill').appendChild(hl);
+const chips = STEP_LABELS.map((l, i) => {
+  const d = document.createElement('div'); d.className = 'chip abs';
+  d.style.left = 3 + i * (CHIP_W + GAP) + 'px'; d.style.width = CHIP_W + 'px'; d.innerHTML = `<b>${i + 1}</b>${l}`;
+  $('pill').appendChild(d); return d;
+});
+const BOUNDS = [0, S - 0.35, T_ANALYZE, T_RANK, T_DETAIL];
+const stepAt = (t) => { let k = 0; BOUNDS.forEach((b, i) => { if (t >= b) k = i; }); return k; };
+
+// ------------------------------------------------------------ camera + cursor
+const CAM = [
+  [0.0, 1.00, 640, 360], [0.8, 1.14, 480, 330], [3.2, 1.14, 480, 330], [3.55, 1.22, 700, 300], [4.5, 1.22, 700, 300],
+  [5.4, 1.00, 640, 360], [T_ANALYZE - 0.1, 1.00, 640, 360], [T_ANALYZE + 0.6, 1.20, 560, 285], [T_RANK - 0.3, 1.20, 560, 285],
+  [T_RANK + 0.4, 1.00, 640, 360], [T_DETAIL, 1.00, 640, 360], [T_DETAIL + 0.8, 1.45, 1010, 250], [T_DETAIL + 1.35, 1.45, 1010, 300],
+  [T_CLICK - 0.25, 1.32, 1010, 420], [T_END - 0.3, 1.32, 1010, 420], [T_END, 1.00, 640, 360],
+];
+function camAt(t) {
+  for (let i = 0; i < CAM.length - 1; i++) {
+    const a = CAM[i], b = CAM[i + 1];
+    if (t <= b[0]) { const p = smooth(seg(t, a[0], b[0])); return [lerp(a[1], b[1], p), lerp(a[2], b[2], p), lerp(a[3], b[3], p)]; }
+  }
+  const l = CAM[CAM.length - 1]; return [l[1], l[2], l[3]];
+}
+const PUB_XY = [831, 105], SHORT_XY = [1023, 572];
+const CUR = [
+  [0.3, 1000, 430], [0.75, 560, 185], [1.2, 420, 257], [1.65, 420, 329], [2.15, 420, 420], [2.8, 560, 540], [3.1, 560, 566],
+  [3.8, PUB_XY[0], PUB_XY[1]], [S + 0.7, 700, 165], [T_RANK + 0.9, 700, 165], [T_DETAIL - 0.05, 580, 262], [T_DETAIL + 1.0, 580, 262],
+  [T_CLICK - 0.05, SHORT_XY[0], SHORT_XY[1]],
+];
+function curAt(t) {
+  if (t <= CUR[0][0]) return [CUR[0][1], CUR[0][2]];
+  for (let i = 0; i < CUR.length - 1; i++) {
+    const a = CUR[i], b = CUR[i + 1];
+    if (t <= b[0]) { const p = smooth(seg(t, a[0], b[0])); return [lerp(a[1], b[1], p), lerp(a[2], b[2], p)]; }
+  }
+  const l = CUR[CUR.length - 1]; return [l[1], l[2]];
+}
+
+// sparkles on shortlist
+const SP = Array.from({ length: 10 }, (_, k) => {
+  const d = document.createElement('div'); d.className = 'abs spark'; d.innerHTML = k % 2 ? '&#10022;' : '&#10023;'; $('cam').appendChild(d);
+  return { d, ang: (k / 10) * Math.PI * 2 + 0.3, dist: 60 + (k % 3) * 22 };
+});
+
+function ripple(id, xy, t0, t) {
+  const rp = seg(t, t0, t0 + 0.55);
+  const el = $(id);
+  el.style.left = xy[0] - 20 + 'px'; el.style.top = xy[1] - 20 + 'px';
+  el.style.opacity = rp > 0 && rp < 1 ? 1 - rp : 0; el.style.transform = `scale(${0.3 + rp * 1.6})`;
+}
+
+function renderScene0(t) {
+  Object.entries(FIELDS).forEach(([k, f]) => {
+    const active = t >= f.a && t < f.b + 0.12;
+    f.el.style.borderColor = active ? '#7B5CF0' : '#e2e8f0';
+    f.el.style.boxShadow = active ? '0 0 0 3px rgba(123,92,240,0.16)' : '0 1px 2px rgba(18,18,28,0.03)';
+    const caret = active && Math.floor(t * 4) % 2 === 0 ? '<span style="color:#7B5CF0">|</span>' : '';
+    if (k === 'skills') {
+      const n = CHIPS.filter((_, i) => t >= 1.7 + i * 0.15).length;
+      f.el.innerHTML = n ? CHIPS.slice(0, n).map((c) => `<span class="chipk">${c}</span>`).join('') : `<span class="ph">${f.ph}</span>`;
+      return;
+    }
+    const txt = typed(f.text, t, f.a, f.b);
+    const body = txt.replace(/\n/g, '<br>');
+    f.el.innerHTML = txt ? body + caret : (active ? caret : `<span class="ph">${f.ph}</span>`);
+  });
+  // checklist
+  const done = CHECK.filter(([, ct]) => t >= ct).length;
+  ckEls.forEach((el, i) => {
+    const on = t >= CHECK[i][1];
+    const b = el.firstChild;
+    b.style.background = on ? '#10b981' : 'transparent'; b.style.borderColor = on ? '#10b981' : '#cbd5e1';
+    b.style.transform = `scale(${on ? lerp(1.35, 1, out(seg(t, CHECK[i][1], CHECK[i][1] + 0.25))) : 1})`;
+    el.style.color = on ? '#0f172a' : '#64748b';
+  });
+  $('ckn').textContent = done + '/6';
+  $('ckp').style.width = (done / 6) * 228 + 'px';
+  // publish
+  const press = seg(t, T_PUB - 0.05, T_PUB + 0.06) * (1 - seg(t, T_PUB + 0.06, T_PUB + 0.22));
+  const pub = $('pub'); const dn = t >= T_PUB + 0.06;
+  pub.style.transform = `scale(${1 - 0.07 * press})`;
+  pub.innerHTML = dn ? '&#10003;&nbsp; Published' : '&#10148;&nbsp; Publish Job';
+  pub.style.background = dn ? 'linear-gradient(180deg,#10b981,#059669)' : 'linear-gradient(180deg,#7B5CF0,#6B47E6)';
+  const tp = back(seg(t, T_PUB + 0.2, T_PUB + 0.65));
+  $('toast0').style.opacity = clamp(tp * 1.5) * (1 - seg(t, S - 0.3, S + 0.1));
+  $('toast0').style.transform = `translateY(${(1 - tp) * 22}px) scale(${lerp(0.9, 1, clamp(tp))})`;
+  ripple('rip0', PUB_XY, T_PUB, t);
+}
+
+function renderScene1(t) {
+  const zone = $('zone');
+  const doneCount = rows.filter((r) => t > T_ANALYZE + r.c.order * T_PER + PG).length;
+  let z;
+  if (t < T_ANALYZE) z = ['2px dashed #c4b8fb', '#f7f5ff', '#5b3fd0', 'Drop resumes here — PDF or DOCX'];
+  else if (t < T_RANK - 0.15) z = ['1px solid #dcd6ff', '#f4f1ff', '#4338ca', `✦  AI is analysing ${rows.length} resumes…  ${doneCount}/${rows.length}`];
+  else z = ['1px solid #bbf7d0', '#ecfdf5', '#047857', '●  Analysis complete — 6 candidates ranked'];
+  zone.style.border = z[0]; zone.style.background = z[1]; zone.style.color = z[2]; zone.textContent = z[3];
+
+  rows.forEach((r, i) => {
+    const c = r.c;
+    const moveP = back(seg(t, T_RANK, T_RANK + 0.75));
+    const y = ROW0 + lerp(c.order, i, moveP) * ROWH;
+    const e0 = T_ADD + c.order * T_ADD_GAP;
+    const inR = back(seg(t, e0, e0 + 0.45));
+    r.el.style.top = y + (1 - inR) * -34 + 'px';
+    r.el.style.opacity = clamp(inR * 1.6);
+    const a0 = T_ANALYZE + c.order * T_PER;
+    const pgP = out(seg(t, a0, a0 + PG));
+    const showRes = seg(t, T_RANK - 0.05, T_RANK + 0.45);
+    r.fl.style.opacity = 1 - showRes; r.nm.style.opacity = showRes; r.rank.style.opacity = showRes;
+    r.size.style.opacity = t < T_ANALYZE ? 1 : 0;
+    const inA = t >= a0 && showRes < 1;
+    r.pgw.style.opacity = inA ? 1 - showRes : 0; r.st.style.opacity = inA ? 1 - showRes : 0;
+    r.pg.style.width = pgP * 100 + '%';
+    r.st.textContent = pgP < 0.34 ? 'Parsing resume…' : pgP < 0.7 ? 'Matching requirements…' : pgP < 1 ? 'Scoring…' : 'Scored ✓';
+    const resP = out(seg(t, T_RANK + 0.2 + i * 0.07, T_RANK + 0.85 + i * 0.07));
+    r.sc.style.opacity = resP; r.sbw.style.opacity = resP; r.pill.style.opacity = resP;
+    r.sc.textContent = Math.round(c.score * resP) + '%'; r.sb.style.width = c.score * resP + '%';
+    if (i === 0) {
+      const sel = out(seg(t, T_DETAIL - 0.15, T_DETAIL + 0.25));
+      r.el.style.background = sel > 0.4 ? '#f8f7ff' : '#fff';
+      r.el.style.borderColor = sel > 0.4 ? '#a794f7' : '#e8ebf0';
+      r.el.style.boxShadow = `0 0 0 ${3 * sel}px rgba(124,92,255,${0.14 * sel}), 0 10px 26px -12px rgba(107,71,230,${0.5 * sel})`;
+    }
+  });
+
+  const dP = out(seg(t, T_DETAIL, T_DETAIL + 0.5));
+  $('empty').style.opacity = 1 - dP; $('dcard').style.opacity = dP; $('dcard').style.transform = `translateX(${(1 - dP) * 28}px)`;
+  const ringP = out(seg(t, T_DETAIL + 0.25, T_DETAIL + 1.2));
+  $('arc').setAttribute('stroke-dasharray', `${264 * 0.78 * ringP} 264`);
+  $('dscore').textContent = Math.round(78 * ringP) + '%';
+  [['l1', 228], ['l2', 186], ['l3', 140]].forEach(([id, w], k) => { $(id).style.width = w * out(seg(t, T_DETAIL + 0.9 + k * 0.2, T_DETAIL + 1.5 + k * 0.2)) + 'px'; });
+
+  ripple('rip', SHORT_XY, T_CLICK, t);
+  const press = seg(t, T_CLICK - 0.05, T_CLICK + 0.06) * (1 - seg(t, T_CLICK + 0.06, T_CLICK + 0.22));
+  const done = t >= T_CLICK + 0.06;
+  $('b1').style.transform = `scale(${1 - 0.07 * press})`;
+  $('b1').textContent = done ? '✓  Shortlisted' : 'Shortlist';
+  $('b1').style.background = done ? 'linear-gradient(180deg,#10b981,#059669)' : '#12121C';
+  $('b1').style.boxShadow = done ? '0 10px 24px -8px rgba(16,185,129,0.7)' : 'none';
+  const outP = smooth(seg(t, T_END - 0.45, T_END));
+  const tP = back(seg(t, T_CLICK + 0.2, T_CLICK + 0.7));
+  $('toast').style.opacity = clamp(tP * 1.5) * (1 - outP); $('toast').style.transform = `translateY(${(1 - tP) * 22}px) scale(${lerp(0.9, 1, clamp(tP))})`;
+  SP.forEach(({ d, ang, dist }) => {
+    const p = seg(t, T_CLICK + 0.05, T_CLICK + 0.85); const e = out(p);
+    d.style.left = SHORT_XY[0] + Math.cos(ang) * dist * e - 6 + 'px'; d.style.top = SHORT_XY[1] + Math.sin(ang) * dist * e - 8 + 'px';
+    d.style.opacity = p > 0 && p < 1 ? 1 - p : 0; d.style.transform = `scale(${0.6 + e * 0.8})`;
+  });
+}
+
+function render(t) {
+  $('o1').style.left = 140 + Math.sin(t * 0.7) * 60 + 'px'; $('o1').style.top = 40 + Math.cos(t * 0.6) * 40 + 'px';
+  $('o2').style.left = 880 + Math.cos(t * 0.5) * 70 + 'px'; $('o2').style.top = 420 + Math.sin(t * 0.8) * 50 + 'px';
+
+  const [sc, fx, fy] = camAt(t);
+  $('cam').style.transform = `translate(${640 - fx * sc}px, ${360 - fy * sc}px) scale(${sc})`;
+  const inP = out(seg(t, 0, 0.9));
+  const outP = smooth(seg(t, T_END - 0.45, T_END));
+  $('wrap').style.opacity = inP * (1 - outP);
+  $('wrap').style.transform = `translateY(${(1 - inP) * 34 + outP * -10}px) scale(${lerp(0.93, 1, inP)}) rotateX(${(1 - inP) * 9}deg)`;
+  $('steps').style.opacity = out(seg(t, 0.4, 1.0)) * (1 - outP);
+
+  // scene crossfade
+  const x = smooth(seg(t, S - 0.4, S + 0.1));
+  $('m0').style.opacity = 1 - x; $('d0').style.opacity = 1 - x;
+  $('m0').style.transform = `translateX(${-34 * x}px)`; $('d0').style.transform = `translateX(${-34 * x}px)`;
+  $('m1').style.opacity = x; $('d1').style.opacity = x;
+  $('m1').style.transform = `translateX(${34 * (1 - x)}px)`; $('d1').style.transform = `translateX(${34 * (1 - x)}px)`;
+  $('m0').style.visibility = x >= 1 ? 'hidden' : 'visible'; $('d0').style.visibility = x >= 1 ? 'hidden' : 'visible';
+  $('m1').style.visibility = x <= 0 ? 'hidden' : 'visible'; $('d1').style.visibility = x <= 0 ? 'hidden' : 'visible';
+  setNav(x < 0.5 ? 'Jobs' : 'Resume Screening');
+  $('url').textContent = x < 0.5 ? 'app.hirescop.com/jobs/create' : 'app.hirescop.com/resume-screening';
+
+  renderScene0(t);
+  renderScene1(t);
+
+  // cursor
+  const [cx, cy] = curAt(t);
+  $('cur').style.left = cx - 3 + 'px'; $('cur').style.top = cy - 2 + 'px';
+  $('cur').style.opacity = seg(t, 0.2, 0.7) * (1 - seg(t, T_END - 0.7, T_END - 0.3));
+
+  // step pill
+  const si = stepAt(t);
+  const prevX = 3 + Math.max(0, si - 1) * (CHIP_W + GAP), tgt = 3 + si * (CHIP_W + GAP);
+  hl.style.left = (si === 0 ? 3 : lerp(prevX, tgt, out((t - BOUNDS[si]) / 0.35))) + 'px';
+  chips.forEach((ch, i) => { ch.style.color = i === si ? '#fff' : 'rgba(255,255,255,0.55)'; });
+}
+
+const q = new URLSearchParams(location.search);
+render(parseFloat(q.get('t') || '0'));
+</script>
+</body>
+</html>

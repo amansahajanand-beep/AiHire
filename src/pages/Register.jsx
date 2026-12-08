@@ -4,9 +4,24 @@ import {
   Eye, EyeOff, Upload, FileSearch, Zap, UserCheck, Mail, Lock, User, Building2, MapPin, Globe, Sparkles,
 } from 'lucide-react';
 import { register } from '../api/auth';
+import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
+import { ROUTE_TITLES } from '../config/routeTitles';
+import useDocumentMeta from '../hooks/useDocumentMeta';
+import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
+import useNoindex from '../hooks/useNoindex';
+
+const REGISTER_SEO = {
+  title: ROUTE_TITLES['/register'],
+  description: 'Create your HireScop account to analyse resumes, evaluate candidates and simplify your recruitment process with AI.',
+  path: '/register',
+};
 
 export default function Register() {
+  useDocumentMeta(REGISTER_SEO);
+  useWithoutHeadTags('script[type="application/ld+json"]');
+  useWithoutHeadTags('meta[name="keywords"]');
+  useNoindex();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -38,7 +53,7 @@ export default function Register() {
     setLoading(true);
     try {
       await register(form);
-      navigate('/dashboard');
+      navigate(resolvePostAuthPath(null, '/pricing'), { replace: true });
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally {
@@ -133,7 +148,7 @@ export default function Register() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 rounded-xl text-white text-[13px] font-semibold disabled:opacity-60 transition-opacity hover:opacity-95 shadow-[0_10px_22px_-8px_rgba(107,71,230,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] mt-1"
+                className="btn-3d btn-primary-3d w-full h-11 rounded-xl text-white text-[13px] font-semibold disabled:opacity-60 mt-1"
                 style={{ background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
               >
                 {loading ? 'Creating account...' : 'Create Account'}
@@ -151,8 +166,8 @@ export default function Register() {
         <div className="px-6 sm:px-8 pb-6 flex items-center justify-between text-[11px] text-slate-500">
           <span>© {new Date().getFullYear()} HireScop</span>
           <span className="flex items-center gap-4">
-            <span>Privacy</span>
-            <span>Terms</span>
+            <Link to="/privacy-policy" className="hover:text-indigo-700 hover:underline underline-offset-2">Privacy</Link>
+            <Link to="/terms-and-conditions" className="hover:text-indigo-700 hover:underline underline-offset-2">Terms</Link>
           </span>
         </div>
       </div>
