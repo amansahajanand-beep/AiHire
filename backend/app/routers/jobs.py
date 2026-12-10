@@ -3,6 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app import plans
 from app.auth import generate_job_code
 from app.cache import invalidate_client
 from app.config import get_settings
@@ -151,6 +152,7 @@ def create_job(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    plans.check_job_allowed(db, current_user)
     job_code = generate_job_code()
     while db.query(Job).filter(Job.job_code == job_code).first():
         job_code = generate_job_code()

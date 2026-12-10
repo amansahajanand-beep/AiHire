@@ -5,20 +5,24 @@ import { formatFileSize } from '../../utils/helpers';
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const MAX_TOTAL_SIZE = 20 * 1024 * 1024;
 
-const isPdf = (f) => f.name.toLowerCase().endsWith('.pdf') && (!f.type || f.type === 'application/pdf');
+const DEFAULT_EXTENSIONS = ['.pdf'];
 
 /**
  * Keeps real File objects so they can be uploaded to the FastAPI backend.
- * Only valid PDFs are accepted: max `maxFiles` files, `maxFileSize` per file, `maxTotalSize` overall.
+ * Accepts the plan's `allowedExtensions` (PDF by default): max `maxFiles` files, `maxFileSize` per file,
+ * `maxTotalSize` overall.
  */
 export default function FileUploadZone({
   files,
   onFilesChange,
+  allowedExtensions = DEFAULT_EXTENSIONS,
   maxFiles = 10,
   maxFileSize = MAX_FILE_SIZE,
   maxTotalSize = MAX_TOTAL_SIZE,
 }) {
   const [errors, setErrors] = useState([]);
+  const formatLabel = allowedExtensions.map((e) => e.replace('.', '').toUpperCase()).join(' / ');
+  const isAllowed = (f) => allowedExtensions.some((ext) => f.name.toLowerCase().endsWith(ext));
 
   const handleDrop = (e) => {
     e.preventDefault();
@@ -36,8 +40,8 @@ export default function FileUploadZone({
     let totalSize = files.reduce((sum, f) => sum + f.size, 0);
 
     newFiles.forEach((f) => {
-      if (!isPdf(f)) {
-        problems.push(`"${f.name}" is not a PDF. Only PDF files are allowed.`);
+      if (!isAllowed(f)) {
+        problems.push(`"${f.name}" is not allowed on your plan. Accepted formats: ${formatLabel}.`);
       } else if (f.size > maxFileSize) {
         problems.push(`"${f.name}" is ${formatFileSize(f.size)}. Each file must be ${formatFileSize(maxFileSize)} or smaller.`);
       } else if (files.length + accepted.length >= maxFiles) {
@@ -74,7 +78,7 @@ export default function FileUploadZone({
         <input
           type="file"
           multiple
-          accept=".pdf,application/pdf"
+          accept={allowedExtensions.join(',')}
           onChange={handleSelect}
           className="hidden"
           id="file-upload"
@@ -89,7 +93,7 @@ export default function FileUploadZone({
             or <span className="font-semibold text-indigo-600">click to browse</span> from your computer
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {['PDF only', `max ${maxFiles} files`, `${formatFileSize(maxFileSize)} per file`, `${formatFileSize(maxTotalSize)} total`].map((chip) => (
+            {[`${formatLabel} only`, `max ${maxFiles} files`, `${formatFileSize(maxFileSize)} per file`, `${formatFileSize(maxTotalSize)} total`].map((chip) => (
               <span key={chip} className="px-2.5 h-6 inline-flex items-center rounded-md border border-slate-200 bg-white text-[10.5px] font-mono text-slate-600">{chip}</span>
             ))}
           </div>

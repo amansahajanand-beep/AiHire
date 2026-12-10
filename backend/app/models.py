@@ -25,7 +25,7 @@ class User(Base):
     country: Mapped[str | None] = mapped_column(String(120), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     avatar: Mapped[str | None] = mapped_column(Text, nullable=True)  # small resized image as a data URL
-    plan: Mapped[str] = mapped_column(String(60), default="Pro", server_default="Pro")
+    plan: Mapped[str] = mapped_column(String(60), default="Free", server_default="Free")
     plan_status: Mapped[str] = mapped_column(String(30), default="Active", server_default="Active")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 

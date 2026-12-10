@@ -1,35 +1,75 @@
-"""Supabase Storage helper for resume uploads (bucket: Resume)."""
+"""DigitalOcean Spaces (S3-compatible) storage helper for resume uploads."""
 
 from __future__ import annotations
 
 import re
 import uuid
-from urllib.parse import quote
-from typing import Any
+from functools import lru_cache
+from urllib.parse import urlsplit, unquote
 
-import httpx
+import boto3
+from botocore.client import Config
+from botocore.exceptions import BotoCoreError, ClientError
 
 from app.config import get_settings
 from app.cache import signed_url_get, signed_url_set
+
+# SigV4 presigned URLs are valid for at most 7 days. They are re-minted on every read (refresh_resume_url).
+_MAX_PRESIGN_SECONDS = 60 * 60 * 24 * 7
 
 
 class StorageError(RuntimeError):
     pass
 
 
-def _headers(content_type: str | None = None) -> dict[str, str]:
-    settings = get_settings()
-    if not settings.supabase_url or not settings.supabase_service_role_key:
+@lru_cache
+def _resolve() -> tuple[str, str, str]:
+    """(endpoint, region, bucket). SPACES_ENDPOINT may be the regional URL or the Space's own URL
+    (https://<space>.<region>.digitaloceanspaces.com); the region and Space name are read from it when needed."""
+    s = get_settings()
+    bucket = s.spaces_bucket.strip()
+    region = s.spaces_region.strip() or "blr1"
+    raw = s.spaces_endpoint.strip()
+    if not raw:
+        return f"https://{region}.digitaloceanspaces.com", region, bucket
+
+    parts = urlsplit(raw if "//" in raw else f"https://{raw}")
+    labels = (parts.hostname or "").split(".")
+    if labels[-2:] == ["digitaloceanspaces", "com"] and len(labels) >= 3:
+        region = labels[-3]
+        if len(labels) >= 4:  # the Space name is part of the host: remember it, then strip it
+            bucket = bucket or labels[0]
+            labels = labels[-3:]
+    return f"{parts.scheme or 'https'}://{'.'.join(labels)}", region, bucket
+
+
+def _bucket() -> str:
+    return _resolve()[2]
+
+
+@lru_cache
+def _client():
+    s = get_settings()
+    endpoint, region, bucket = _resolve()
+    if not (s.spaces_key and s.spaces_secret and bucket):
         raise StorageError(
-            "Supabase storage is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in backend/.env"
+            "Resume storage is not configured. Set SPACES_KEY, SPACES_SECRET and SPACES_ENDPOINT "
+            "(or SPACES_BUCKET + SPACES_REGION) in backend/.env"
         )
-    headers = {
-        "Authorization": f"Bearer {settings.supabase_service_role_key}",
-        "apikey": settings.supabase_service_role_key,
-    }
-    if content_type:
-        headers["Content-Type"] = content_type
-    return headers
+    return boto3.client(
+        "s3",
+        region_name=region,
+        endpoint_url=endpoint,
+        aws_access_key_id=s.spaces_key,
+        aws_secret_access_key=s.spaces_secret,
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "virtual"},
+            connect_timeout=10,
+            read_timeout=60,
+            retries={"max_attempts": 3, "mode": "standard"},
+        ),
+    )
 
 
 def _safe_filename(filename: str) -> str:
@@ -47,9 +87,8 @@ def normalize_object_path(object_path: str | None) -> str | None:
     """
     Turn stored paths/URLs into a bucket-relative object key.
 
-    Handles common mistakes:
-    - leading bucket name duplicated as a folder (Resume/file.pdf)
-    - full storage URLs pasted into file_path / resume_url
+    Handles: a duplicated bucket-name folder (bucket/file.pdf) and full URLs pasted into file_path / resume_url
+    (presigned Spaces URLs carry the key in their path).
     """
     if not object_path:
         return None
@@ -57,138 +96,15 @@ def normalize_object_path(object_path: str | None) -> str | None:
     if not path:
         return None
 
-    settings = get_settings()
-    bucket = (settings.supabase_resume_bucket or "Resume").strip("/")
-
-    # Full URL → extract object key after /object/{public|sign|authenticated}/{bucket}/
     if path.startswith("http"):
-        marker = f"/storage/v1/object/"
-        idx = path.find(marker)
-        if idx >= 0:
-            rest = path[idx + len(marker) :]
-            # rest = public|sign|authenticated / bucket / key...
-            parts = rest.split("/", 2)
-            if len(parts) >= 3:
-                path = parts[2].split("?", 1)[0]
-            else:
-                return path  # unknown shape; keep original URL for caller
-        else:
-            return path
+        path = unquote(urlsplit(path).path)
 
     path = path.lstrip("/")
-    # Strip duplicated bucket prefix: Resume/foo.pdf → foo.pdf
+    bucket = _bucket().strip("/")
     prefix = f"{bucket}/"
-    while path.startswith(prefix):
-        path = path[len(prefix) :]
+    while bucket and path.startswith(prefix):
+        path = path[len(prefix):]
     return path or None
-
-
-def upload_resume_bytes(
-    *,
-    content: bytes,
-    filename: str,
-    client_id: str,
-    job_code: str,
-    candidate_id: str,
-    content_type: str | None = None,
-) -> dict[str, str]:
-    """
-    Upload resume to the Resume bucket.
-    Returns {file_path, resume_url, bucket}.
-
-    The Resume bucket is private, so resume_url is always a signed URL
-    (not /object/public/..., which returns NoSuchBucket for private buckets).
-    """
-    settings = get_settings()
-    bucket = settings.supabase_resume_bucket
-    object_path = build_object_path(client_id, job_code, candidate_id, filename)
-    mime = content_type or _guess_mime(filename)
-
-    url = f"{settings.supabase_url.rstrip('/')}/storage/v1/object/{bucket}/{object_path}"
-    headers = _headers(mime)
-    headers["x-upsert"] = "true"
-
-    with httpx.Client(timeout=60.0) as client:
-        resp = client.post(url, headers=headers, content=content)
-        if resp.status_code >= 400:
-            raise StorageError(f"Resume upload failed ({resp.status_code}): {resp.text[:500]}")
-
-    resume_url = create_signed_url(object_path, expires_in=60 * 60 * 24 * 365)
-    if not resume_url:
-        raise StorageError("Resume uploaded but signed URL could not be created")
-    return {
-        "bucket": bucket,
-        "file_path": object_path,
-        "resume_url": resume_url,
-    }
-
-
-def public_object_url(object_path: str) -> str:
-    """Build a public object URL. Only works if the bucket is marked public in Supabase."""
-    settings = get_settings()
-    bucket = settings.supabase_resume_bucket
-    key = normalize_object_path(object_path) or object_path
-    return f"{settings.supabase_url.rstrip('/')}/storage/v1/object/public/{bucket}/{key}"
-
-
-def create_signed_url(object_path: str, expires_in: int = 60 * 60 * 24 * 7) -> str | None:
-    settings = get_settings()
-    if not settings.supabase_url or not settings.supabase_service_role_key:
-        return None
-    bucket = settings.supabase_resume_bucket
-    key = normalize_object_path(object_path)
-    if not key:
-        return None
-    url = f"{settings.supabase_url.rstrip('/')}/storage/v1/object/sign/{bucket}/{key}"
-    try:
-        with httpx.Client(timeout=30.0) as client:
-            resp = client.post(url, headers=_headers("application/json"), json={"expiresIn": expires_in})
-            if resp.status_code >= 400:
-                return None
-            data: Any = resp.json()
-            signed = data.get("signedURL") or data.get("signedUrl") or data.get("url")
-            if not signed:
-                return None
-            if str(signed).startswith("http"):
-                return str(signed)
-            return f"{settings.supabase_url.rstrip('/')}/storage/v1{signed}"
-    except Exception:
-        return None
-
-
-def refresh_resume_url(file_path: str | None, current_url: str | None = None) -> str | None:
-    """
-    Prefer a fresh signed URL. Never fall back to /object/public/ for this private bucket —
-    that endpoint returns a misleading NoSuchBucket error.
-    """
-    candidates: list[str] = []
-    if file_path:
-        candidates.append(str(file_path))
-    if current_url:
-        candidates.append(str(current_url))
-
-    for raw in candidates:
-        key = normalize_object_path(raw)
-        if not key:
-            continue
-        # If normalize left a full http URL (unknown shape), return it as-is only if signed
-        if key.startswith("http"):
-            if "/object/sign/" in key:
-                return key
-            # Try to re-sign from a broken public URL path if we can extract it
-            continue
-        cached = signed_url_get(key)
-        if cached:
-            return cached
-        signed = create_signed_url(key)
-        if signed:
-            signed_url_set(key, signed)
-            return signed
-
-    # Keep an existing signed URL if we could not mint a new one
-    if current_url and "/object/sign/" in str(current_url):
-        return current_url
-    return None
 
 
 def _guess_mime(filename: str) -> str:
@@ -202,19 +118,79 @@ def _guess_mime(filename: str) -> str:
     return "application/octet-stream"
 
 
+def upload_resume_bytes(
+    *,
+    content: bytes,
+    filename: str,
+    client_id: str,
+    job_code: str,
+    candidate_id: str,
+    content_type: str | None = None,
+) -> dict[str, str]:
+    """
+    Upload a resume to the private Space.
+    Returns {file_path, resume_url, bucket}; resume_url is a presigned (expiring) link.
+    """
+    bucket = _bucket()
+    object_path = build_object_path(client_id, job_code, candidate_id, filename)
+    try:
+        _client().put_object(
+            Bucket=bucket,
+            Key=object_path,
+            Body=content,
+            ContentType=content_type or _guess_mime(filename),
+            ACL="private",
+        )
+    except (ClientError, BotoCoreError) as exc:
+        raise StorageError(f"Resume upload failed: {exc}") from exc
+
+    resume_url = create_signed_url(object_path)
+    if not resume_url:
+        raise StorageError("Resume uploaded but a download link could not be created")
+    return {"bucket": bucket, "file_path": object_path, "resume_url": resume_url}
+
+
+def create_signed_url(object_path: str, expires_in: int = _MAX_PRESIGN_SECONDS) -> str | None:
+    key = normalize_object_path(object_path)
+    if not key:
+        return None
+    try:
+        return _client().generate_presigned_url(
+            "get_object",
+            Params={"Bucket": _bucket(), "Key": key},
+            ExpiresIn=min(expires_in, _MAX_PRESIGN_SECONDS),
+        )
+    except Exception:  # noqa: BLE001 — a missing config or client error just means "no link"
+        return None
+
+
+def refresh_resume_url(file_path: str | None, current_url: str | None = None) -> str | None:
+    """A fresh presigned URL for the stored resume (cached briefly), or None if it can't be built."""
+    for raw in (file_path, current_url):
+        key = normalize_object_path(raw)
+        if not key:
+            continue
+        cached = signed_url_get(key)
+        if cached:
+            return cached
+        signed = create_signed_url(key)
+        if signed:
+            signed_url_set(key, signed)
+            return signed
+    return None
+
+
 def new_upload_id() -> str:
     return str(uuid.uuid4())
 
 
 def download_resume_bytes(file_path: str) -> bytes:
-    """Fetch a stored resume from the private Resume bucket (used by the screening worker)."""
-    settings = get_settings()
+    """Fetch a stored resume from the Space (used by the screening worker)."""
     key = normalize_object_path(file_path)
-    if not key or key.startswith("http"):
+    if not key:
         raise StorageError(f"Unusable resume path: {file_path!r}")
-    url = f"{settings.supabase_url.rstrip('/')}/storage/v1/object/{settings.supabase_resume_bucket}/{quote(key)}"
-    with httpx.Client(timeout=60.0) as client:
-        resp = client.get(url, headers=_headers())
-    if resp.status_code >= 400:
-        raise StorageError(f"Resume download failed ({resp.status_code}): {resp.text[:300]}")
-    return resp.content
+    try:
+        obj = _client().get_object(Bucket=_bucket(), Key=key)
+        return obj["Body"].read()
+    except (ClientError, BotoCoreError) as exc:
+        raise StorageError(f"Resume download failed: {exc}") from exc

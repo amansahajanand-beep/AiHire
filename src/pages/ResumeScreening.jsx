@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronsUpDown, Megaphone, Sparkles, Info } from 'lucide-react';
 import useClickOutside from '../hooks/useClickOutside';
 import FileUploadZone from '../components/ui/FileUploadZone';
 import { uploadResumesForScreening } from '../api/resume';
+import { fetchPlan } from '../api/auth';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchJobs } from '../store/slices/jobsSlice';
 import { invalidateHiringData } from '../store';
 import { formatFileSize } from '../utils/helpers';
 
-const MAX_FILES = 10;
-const MAX_TOTAL_MB = 20;
+const FALLBACK_MAX_FILES = 10; // used until the plan loads
+const MAX_FILE_MB = 2; // matches FileUploadZone's per-file cap; the total cap scales with the plan's file limit
 
 // Rich job picker: same value / options / onChange contract as the previous dropdown.
 function JobSelect({ value, jobs, onChange }) {
@@ -83,6 +84,23 @@ export default function ResumeScreening() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const [planInfo, setPlanInfo] = useState(null);
+
+  const loadPlan = useCallback(() => {
+    fetchPlan().then(setPlanInfo).catch(() => {});
+  }, []);
+  useEffect(() => {
+    loadPlan();
+  }, [loadPlan]);
+
+  const limits = planInfo?.limits;
+  const remaining = planInfo?.usage?.profiles_remaining;
+  // Never allow more files than the plan's per-upload cap or what is left of this month's allowance.
+  const MAX_FILES = Math.max(
+    0,
+    Math.min(limits?.files_per_upload ?? FALLBACK_MAX_FILES, remaining ?? Infinity)
+  );
+  const MAX_TOTAL_MB = Math.max(1, MAX_FILES) * MAX_FILE_MB;
 
   const jobOptions = (jobs || [])
     .filter((j) => j.status === 'Published' || j.status === 'Draft')
@@ -117,6 +135,7 @@ export default function ResumeScreening() {
         files: realFiles,
       });
       setResult(response);
+      loadPlan();
       invalidateHiringData(dispatch);
       navigate('/ai-analysis', {
         state: {
@@ -183,7 +202,28 @@ export default function ResumeScreening() {
               <span className="font-mono text-[10px] font-semibold text-indigo-600 bg-indigo-50 rounded-md px-1.5 py-1">02</span>
               <span>Upload Resumes <span className="font-normal text-slate-500">(Max {MAX_FILES})</span></span>
             </h2>
-            <FileUploadZone files={files} onFilesChange={setFiles} maxFiles={MAX_FILES} />
+            {planInfo && (
+              <p className="-mt-2 mb-4 text-[12px] text-slate-500">
+                {planInfo.plan} plan ·{' '}
+                {limits.monthly_profiles == null
+                  ? 'unlimited profiles'
+                  : `${planInfo.usage.profiles_this_month} of ${limits.monthly_profiles} profiles used this month`}
+              </p>
+            )}
+            {remaining === 0 ? (
+              <div className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
+                You have used all {limits.monthly_profiles} profiles on your {planInfo.plan} plan this month.{' '}
+                <Link to="/pricing" className="font-semibold underline">Upgrade your plan</Link> or wait for the monthly reset.
+              </div>
+            ) : (
+              <FileUploadZone
+                files={files}
+                onFilesChange={setFiles}
+                maxFiles={MAX_FILES}
+                maxTotalSize={MAX_TOTAL_MB * 1024 * 1024}
+                allowedExtensions={limits?.allowed_extensions}
+              />
+            )}
           </section>
 
           {error && (
@@ -206,10 +246,11 @@ export default function ResumeScreening() {
                 <span className="text-[26px] font-bold tracking-tight tabular-nums text-slate-900 leading-none">{files.length}</span>
                 <span className="text-sm text-slate-400">/ {MAX_FILES}</span>
               </p>
-              <div className="mt-3 grid grid-cols-10 gap-1">
-                {Array.from({ length: MAX_FILES }).map((_, i) => (
-                  <span key={i} className={`h-1.5 rounded-full ${i < files.length ? 'bg-indigo-600' : 'bg-slate-200'}`} />
-                ))}
+              <div className="mt-3 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-indigo-600 transition-all"
+                  style={{ width: `${MAX_FILES ? Math.min(100, (files.length / MAX_FILES) * 100) : 0}%` }}
+                />
               </div>
               <dl className="mt-5 space-y-3 text-xs">
                 <div className="flex items-center justify-between gap-4">
