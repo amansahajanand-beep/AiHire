@@ -13,10 +13,12 @@ class Settings(BaseSettings):
         "http://localhost:5173,http://127.0.0.1:5173,"
         "https://ai-hire-theta.vercel.app,https://ai-hire-9or8.vercel.app"
     )
-    max_resume_uploads: int = 5
-    supabase_url: str = "https://othkmsnxujuoqajrkrap.supabase.co"
-    supabase_service_role_key: str = ""
-    supabase_resume_bucket: str = "Resume"
+    # DigitalOcean Spaces (S3-compatible) for resume files. Keep the Space private.
+    spaces_key: str = ""
+    spaces_secret: str = ""
+    spaces_bucket: str = ""
+    spaces_region: str = "blr1"
+    spaces_endpoint: str = ""  # default: https://<region>.digitaloceanspaces.com
     # RAG screening: resumes are scored by vector similarity (Gemini embeddings + pgvector).
     gemini_api_key: str = ""
     gemini_embed_model: str = "gemini-embedding-001"

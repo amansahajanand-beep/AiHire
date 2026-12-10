@@ -27,6 +27,11 @@ export async function fetchMe() {
   return apiGet('/api/auth/me');
 }
 
+/** Plan, limits and usage: { plan, limits: { monthly_profiles, files_per_upload, max_jobs, allowed_extensions }, usage } */
+export async function fetchPlan() {
+  return apiGet('/api/auth/plan');
+}
+
 export function logout() {
   clearAuthSession();
 }

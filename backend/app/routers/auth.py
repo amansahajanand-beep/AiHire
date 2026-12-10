@@ -1,6 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app import plans
 from app.auth import (
     create_access_token,
     create_password_reset_token,
@@ -71,6 +72,12 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
     return UserOut.model_validate(current_user)
+
+
+@router.get("/plan")
+def my_plan(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The user's plan, its limits and current usage (drives the upload screen)."""
+    return plans.usage_summary(db, current_user)
 
 
 @router.post("/forgot-password")

@@ -78,7 +78,7 @@ class UserOut(BaseModel):
     country: str | None = None
     phone: str | None = None
     avatar: str | None = None
-    plan: str = "Pro"
+    plan: str = "Free"
     plan_status: str = "Active"
     created_at: datetime
 

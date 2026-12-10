@@ -10,7 +10,7 @@ from pydantic import RootModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app import job_queue
+from app import job_queue, plans
 from app.cache import cached_model, invalidate_client
 from app.config import get_settings
 from app.database import get_db
@@ -1020,11 +1020,7 @@ async def upload_resumes_for_screening(
     if not files:
         raise HTTPException(status_code=400, detail="At least one resume is required")
 
-    if len(files) > settings.max_resume_uploads:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Maximum {settings.max_resume_uploads} resumes allowed per upload",
-        )
+    plans.check_upload_allowed(db, current_user, [f.filename or "resume.pdf" for f in files])
 
     uploaded_meta: list[dict] = []
     multipart_files = []
