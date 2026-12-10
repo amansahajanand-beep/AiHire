@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
+import { checkSession, hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
 import { testPurchase } from '../api/billing';
 import { fetchMe } from '../api/auth';
 import { setAuthSession } from '../api/config';
@@ -40,8 +40,10 @@ function goToCard(event, id) {
   window.setTimeout(() => el.classList.remove('ring-4', 'ring-indigo-300'), 1800);
 }
 
+const SESSION_NOTICE_EVENT = 'hirescop:session-unconfirmed';
+
 /**
- * Get Started gate for paid plans. Signed-in visitors continue to `to`; signed-out visitors are sent to /register and
+ * Get Started gate for paid plans. Signed-in visitors continue to `to`; signed-out visitors are sent to /login and
  * come back to `returnTo` (the plan travels in its ?plan= query) once they sign up or sign in.
  */
 export function useGetStarted() {
@@ -52,12 +54,17 @@ export function useGetStarted() {
     if (busy) return;
     setBusy(true);
     try {
-      if (await hasValidSession()) {
+      const status = await checkSession();
+      if (status === 'valid') {
         if (onSignedIn) onSignedIn();
         else navigate(to);
-      } else {
+      } else if (status === 'invalid') {
         setPostAuthTarget(returnTo);
-        navigate('/register');
+        navigate('/login');
+      } else {
+        // The server did not confirm the session (timeout / error). Never treat that as signed in, and do not bounce
+        // someone who may well be signed in to the login page either: tell them and let them retry.
+        window.dispatchEvent(new CustomEvent(SESSION_NOTICE_EVENT));
       }
     } finally {
       setBusy(false);
@@ -613,7 +620,8 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
   const q = quote(plan, option, advanced);
   const info = PLANS.find((x) => x.id === plan.id);
   const advancedId = `${plan.id}-popup-advanced`;
-  const advancedItems = ADVANCED.items.slice(1);
+  // Popup only: on Starter, 100-Point Evaluation is part of the add-on and is listed last (Growth already includes it).
+  const advancedItems = [...ADVANCED.items.slice(1), ...(plan.id === 'starter' ? [ADVANCED.items[0]] : [])];
   const included = [
     ...CORE_FEATURES.filter((_, i) => info.core[i]),
     ...info.details
@@ -637,7 +645,8 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
           {picker}
         </div>
 
-        <fieldset className="mt-5 min-w-0">
+        {/* mt-[3.25rem]: leaves room for the open plan dropdown, so it never covers the first duration price */}
+        <fieldset className="mt-[3.25rem] min-w-0">
           <legend className="sr-only">{DURATION.legend}</legend>
           <div className="space-y-3">
             {DURATION.options.map((o) => (
@@ -826,6 +835,21 @@ export default function Pricing() {
   // Plan popup (Starter / Growth). Back from sign-up / sign-in with ?plan=starter|growth: reopen it on that plan
   // (only for a valid session, so the sign-in gate cannot be skipped by typing the URL), then drop the param.
   const [pickerPlan, setPickerPlan] = useState(null);
+  // Shown when the server could not confirm the session (timeout / server error) instead of guessing either way.
+  const [sessionNotice, setSessionNotice] = useState(false);
+  useEffect(() => {
+    let timer;
+    const show = () => {
+      setSessionNotice(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setSessionNotice(false), 7000);
+    };
+    window.addEventListener(SESSION_NOTICE_EVENT, show);
+    return () => {
+      window.removeEventListener(SESSION_NOTICE_EVENT, show);
+      window.clearTimeout(timer);
+    };
+  }, []);
   const cardsRef = useRef(null);
   const [params, setParams] = useSearchParams();
   const wantedPlan = params.get('plan');
@@ -848,6 +872,14 @@ export default function Pricing() {
       <StickyPlanBar onPick={setPickerPlan} cardsRef={cardsRef} />
       <PlanCards onPick={setPickerPlan} cardsRef={cardsRef} />
       {pickerPlan && <PlanPickerModal initialPlan={pickerPlan} onClose={() => setPickerPlan(null)} />}
+      {sessionNotice && (
+        <div
+          role="alert"
+          className="fixed bottom-6 left-1/2 z-[70] w-[min(92vw,26rem)] -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-3 text-center text-[13px] font-medium text-white shadow-[0_12px_32px_-8px_rgba(18,18,28,0.5)]"
+        >
+          We couldn&rsquo;t confirm your session right now. Please check your connection and try again.
+        </div>
+      )}
       <Reviews />
       <Faq items={PRICING_FAQS.items} heading={PRICING_FAQS.h2} id="pricing-faq" />
       <FinalCta />

@@ -63,7 +63,7 @@ export const PLANS = [
     price: '₹999',
     per: '/ month',
     tagline: 'For Individuals & Small Teams',
-    cta: { label: 'Get Started', to: '/register', continueTo: '/pricing/starter', requiresAuth: true },
+    cta: { label: 'Get Started', to: '/login', continueTo: '/pricing/starter', requiresAuth: true },
     core: [true, true, true, false],
     details: [
       ['Profile screenings per month', '100'],
@@ -90,7 +90,7 @@ export const PLANS = [
     per: '/ month',
     tagline: 'For Recruiters & Growing Agencies',
     popular: true,
-    cta: { label: 'Get Started', to: '/register', continueTo: '/pricing/starter?plan=growth', requiresAuth: true },
+    cta: { label: 'Get Started', to: '/login', continueTo: '/pricing/starter?plan=growth', requiresAuth: true },
     core: [true, true, true, true],
     details: [
       ['Profile screenings per month', '300'],
