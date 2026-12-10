@@ -59,6 +59,12 @@ export default function Login() {
             <h1 className="text-[28px] font-bold tracking-tight text-slate-900 leading-tight">Welcome back</h1>
             <p className="text-[13px] text-slate-500 mt-1.5 mb-7">Sign in to your account</p>
 
+            {/* Shown only when another screen navigates here with `state.notice` (e.g. after a completed email verification). */}
+            {location.state?.notice && (
+              <p role="status" data-login-notice className="mb-4 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+                {location.state.notice}
+              </p>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Email address</label>

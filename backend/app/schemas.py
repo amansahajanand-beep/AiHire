@@ -80,9 +80,26 @@ class UserOut(BaseModel):
     avatar: str | None = None
     plan: str = "Free"
     plan_status: str = "Active"
+    tour_completed: bool = True
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class RegisterResponse(BaseModel):
+    """Sign-up creates an unverified account: no access token is issued until the email link is opened."""
+
+    message: str
+    email: EmailStr
+    email_sent: bool
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
 
 
 class AuthResponse(BaseModel):
@@ -237,6 +254,16 @@ class UploadResponse(BaseModel):
     job_code: str
     uploaded: list[dict[str, Any]]
     status: str
+
+
+class ScreeningUsage(BaseModel):
+    plan: str
+    limit: int | None  # None = no monthly cap (Enterprise)
+    used: int  # profiles whose AI screening completed this cycle
+    pending: int  # resumes still being screened (reserved against the allowance)
+    remaining: int | None
+    period_start: datetime
+    period_end: datetime
 
 
 class DashboardTotals(BaseModel):

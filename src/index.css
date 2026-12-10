@@ -112,10 +112,11 @@ table:not(.lp-table) thead th {
 /* Micro labels (eyebrows, section captions) use the mono face. */
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #787889;
+  color: #1e293b;
 }
 
 .homepage-reveal .home-reveal {
@@ -222,6 +223,11 @@ table:not(.lp-table) thead th {
 .btn-grad-3d { box-shadow: 0 4px 0 var(--btn-rim), 0 14px 24px -10px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
 .btn-grad-3d:hover { box-shadow: 0 6px 0 var(--btn-rim), 0 20px 30px -10px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28); filter: brightness(1.07) saturate(1.05); }
 .btn-grad-3d:active { box-shadow: 0 1px 0 var(--btn-rim), 0 6px 12px -6px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+
+.see-plans-btn { position: relative; overflow: hidden; }
+.see-plans-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%); transform: translateX(-120%); animation: see-plans-shine 3.4s ease-in-out infinite; pointer-events: none; }
+@keyframes see-plans-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .see-plans-btn::after { animation: none; } }
 
 .btn-dark-3d { box-shadow: 0 4px 0 #000, 0 12px 22px -10px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
 .btn-dark-3d:hover { box-shadow: 0 6px 0 #000, 0 18px 28px -10px rgba(18, 18, 28, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16); }

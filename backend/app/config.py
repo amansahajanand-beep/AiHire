@@ -1,6 +1,10 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Always backend/.env, whatever directory the server is started from (a relative ".env" would follow the terminal's cwd).
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 
 
 class Settings(BaseSettings):
@@ -19,6 +23,8 @@ class Settings(BaseSettings):
     spaces_bucket: str = ""
     spaces_region: str = "blr1"
     spaces_endpoint: str = ""  # default: https://<region>.digitaloceanspaces.com
+    # Local testing only: lets POST /api/billing/test-purchase activate a plan and issue an invoice without a payment.
+    allow_test_purchases: bool = False
     # RAG screening: resumes are scored by vector similarity (Gemini embeddings + pgvector).
     gemini_api_key: str = ""
     gemini_embed_model: str = "gemini-embedding-001"
@@ -46,8 +52,15 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = ""
     password_reset_expire_minutes: int = 30
+    # SMTP_SECURE=true means implicit TLS (port 465); false (default) means STARTTLS on port 587, the Gmail setup.
+    # SMTP_FROM_EMAIL is the sender of verification emails (falls back to SMTP_FROM, then SMTP_USER).
+    smtp_secure: bool = False
+    smtp_from_email: str = ""
+    # Email verification for new sign-ups: link lifetime, and the minimum gap between two sends to the same address.
+    email_verification_expire_hours: int = 24
+    email_verification_resend_seconds: int = 60
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
     @property
     def cors_origin_list(self) -> list[str]:

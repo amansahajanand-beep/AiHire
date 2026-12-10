@@ -16,6 +16,14 @@ export async function register({ name, email, password, confirmPassword, company
   return data;
 }
 
+/**
+ * Sign-up that does NOT start a session: the new user is sent to the Thank You page and signs in from the Login page.
+ * It calls the same endpoint as register() and returns the server's answer untouched (the access token in it is discarded).
+ */
+export async function registerWithoutSignIn({ name, email, password, confirmPassword, company, city, country }) {
+  return apiPostJson('/api/auth/register', { name, email, password, confirmPassword, company, city, country });
+}
+
 /** Login — matches frontend fields: email, password */
 export async function login({ email, password }) {
   const data = await apiPostJson('/api/auth/login', { email, password });
@@ -39,6 +47,10 @@ export function logout() {
 export function getCurrentUser() {
   return getStoredUser();
 }
+
+export const verifyEmail = (token) => apiPostJson('/api/auth/verify-email', { token });
+
+export const resendVerification = (email) => apiPostJson('/api/auth/resend-verification', { email });
 
 export const forgotPassword = (email) => apiPostJson('/api/auth/forgot-password', { email });
 
@@ -66,6 +78,13 @@ export async function removeAvatar() {
 
 export async function updateProfile({ name, phone }) {
   const user = await apiPatchJson('/api/auth/me', { name, phone });
+  setAuthSession({ user });
+  return user;
+}
+
+/** Records that the first-login platform tour was finished or skipped, so the server never offers it again. */
+export async function completeTour() {
+  const user = await apiPostJson('/api/auth/tour-complete', {});
   setAuthSession({ user });
   return user;
 }

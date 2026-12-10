@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Bot } from 'lucide-react';
 import AutomationAgentCard, { iconMap, tileTone } from '../components/automation/AutomationAgentCard';
 import { automationAgents } from '../data/mockData';
 
@@ -38,7 +38,10 @@ export default function AutomationSolutions() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-none">Automation Solutions</h1>
+          <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg bg-indigo-50 text-[11px] font-medium text-indigo-700">
+            <Bot className="w-3 h-3" /> AI Automation
+          </span>
+          <h1 className="mt-3 text-[28px] font-bold text-slate-900 tracking-tight leading-none">Automation Solutions</h1>
           <p className="text-sm text-slate-500 mt-2.5">Leverage AI agents to automate your hiring workflow.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
@@ -52,6 +55,7 @@ export default function AutomationSolutions() {
       </div>
 
       <div
+        data-tour="auto-flow"
         className="rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]"
         style={{ background: 'radial-gradient(ellipse at top right, rgba(107,71,230,0.08), transparent 55%), #fff' }}
       >
@@ -99,7 +103,7 @@ export default function AutomationSolutions() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div data-tour="auto-agents" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {agents.map((agent) => (
           <AutomationAgentCard
             key={agent.id}

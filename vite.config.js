@@ -19,6 +19,8 @@ const VALID_ROUTES = new Set([
   '/register',
   '/forgot-password',
   '/reset-password',
+  '/verify-email',
+  '/thank-you',
   '/dashboard',
   '/candidates',
   '/jobs',
@@ -158,6 +160,8 @@ export default defineConfig(({ mode, command }) => {
         'deutsche-tool-impressive-linda.trycloudflare.com',
         'loc-endorsement-geo-consumption.trycloudflare.com',
         'convert-susan-towns-thumb.trycloudflare.com',
+        'closes-shakira-minute-prove.trycloudflare.com',
+        'colon-ethernet-placing-citysearch.trycloudflare.com',
       ],
 
       proxy: {

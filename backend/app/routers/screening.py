@@ -1,3 +1,4 @@
+import asyncio
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -11,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import job_queue, plans
+from app.plan_limits import MAX_RESUME_BYTES, allows_word_docs, max_resumes_per_upload, max_upload_total_bytes
 from app.cache import cached_model, invalidate_client
 from app.config import get_settings
 from app.database import get_db
@@ -18,6 +20,7 @@ from app.deps import get_current_user
 from app.job_linking import repair_profile_job_codes
 from app.models import Candidate, Job, ScreenedProfile, User
 from app.schemas import (
+    ScreeningUsage,
     CandidateOut,
     CandidateWorkflowUpdate,
     DashboardTotals,
@@ -36,10 +39,12 @@ from app.screening_profiles import (
     screened_to_candidate_dict,
     split_summary_markers,
 )
+from app.screening_usage import usage_snapshot
 from app.storage import StorageError, refresh_resume_url, upload_resume_bytes
 
 router = APIRouter(prefix="/api", tags=["Screening & Candidates"])
 settings = get_settings()
+_READ_CHUNK = 64 * 1024  # upload reads are done in pieces this big so an oversized file is dropped early
 
 
 def _candidate_out_from_dict(data: dict) -> CandidateOut:
@@ -1000,6 +1005,19 @@ def _run_screening_task(candidate_id: str) -> None:
         db.close()
 
 
+@router.get("/screening/usage", response_model=ScreeningUsage)
+def screening_usage(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Profile screenings used in the current monthly cycle, and what is left on the plan."""
+    return usage_snapshot(db, current_user)
+
+
+_usage_locks: dict[str, asyncio.Lock] = {}
+
+
+def _usage_lock(user_id: str) -> asyncio.Lock:
+    return _usage_locks.setdefault(user_id, asyncio.Lock())
+
+
 @router.post("/screening/upload", response_model=UploadResponse)
 async def upload_resumes_for_screening(
     background_tasks: BackgroundTasks,
@@ -1020,63 +1038,125 @@ async def upload_resumes_for_screening(
     if not files:
         raise HTTPException(status_code=400, detail="At least one resume is required")
 
-    plans.check_upload_allowed(db, current_user, [f.filename or "resume.pdf" for f in files])
+    plans._require_active(current_user)  # upstream guard: the plan must be active
+    # The limit follows the user's plan.
+    upload_limit = max_resumes_per_upload(current_user.plan)
+    if len(files) > upload_limit:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Maximum {upload_limit} resumes allowed per upload on your plan",
+        )
+
+    # Read and size-check every file BEFORE anything is stored, so a rejected batch leaves nothing behind. The sizes are
+    # measured from the bytes actually received, in chunks, and reading stops the moment a limit is passed.
+    total_limit = max_upload_total_bytes(current_user.plan)
+    total_read = 0
+    contents: list[bytes] = []
+    for f in files:
+        filename = f.filename or "resume.pdf"
+        lower = filename.lower()
+        is_word = lower.endswith(".doc") or lower.endswith(".docx")
+        if not (lower.endswith(".pdf") or is_word):
+            raise HTTPException(status_code=400, detail=f"Unsupported file type: {filename}")
+        if is_word and not allows_word_docs(current_user.plan):
+            raise HTTPException(status_code=400, detail=f'"{filename}" is not a PDF. Your plan accepts PDF resumes only.')
+
+        chunks: list[bytes] = []
+        size = 0
+        while True:
+            chunk = await f.read(_READ_CHUNK)
+            if not chunk:
+                break
+            size += len(chunk)
+            total_read += len(chunk)
+            if size > MAX_RESUME_BYTES:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f'"{filename}" exceeds the {MAX_RESUME_BYTES // (1024 * 1024)} MB limit. Each resume must be {MAX_RESUME_BYTES // (1024 * 1024)} MB or smaller.',
+                )
+            if total_read > total_limit:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"The upload is larger than {total_limit // (1024 * 1024)} MB, the total allowed per batch on your plan. Upload fewer or smaller resumes.",
+                )
+            chunks.append(chunk)
+        if size == 0:
+            raise HTTPException(status_code=400, detail=f"Empty file: {filename}")
+        contents.append(b"".join(chunks))
 
     uploaded_meta: list[dict] = []
     multipart_files = []
 
-    for f in files:
-        filename = f.filename or "resume.pdf"
-        lower = filename.lower()
-        if not (lower.endswith(".pdf") or lower.endswith(".doc") or lower.endswith(".docx")):
-            raise HTTPException(status_code=400, detail=f"Unsupported file type: {filename}")
+    # Monthly "Profile screenings" allowance. The check and the creation of the candidates (which reserves the slots) happen
+    # under a per-user lock and a row lock on the user (Postgres), so concurrent uploads cannot exceed the allowance.
+    async with _usage_lock(current_user.id):
+        db.query(User).filter(User.id == current_user.id).with_for_update().first()
+        usage = usage_snapshot(db, current_user)
+        if usage["limit"] is not None and len(files) > usage["remaining"]:
+            plan_name = usage["plan"]
+            resets = usage["period_end"].strftime("%d %b %Y")
+            # Starter and Growth can buy extra profiles (Pricing page); Free and others can only upgrade.
+            pl = str(plan_name).lower()
+            more = ("Purchase extra profiles" if pl == "growth"  # Growth has no higher self-serve plan to upgrade to
+                    else "Upgrade your plan or purchase extra profiles" if pl == "starter" else "Upgrade your plan")
+            if usage["remaining"] <= 0 and usage["used"] < usage["limit"]:
+                # The rest of the allowance is reserved by resumes still being screened (it comes back if one fails).
+                detail = (f"All your remaining profile screenings are already in progress on the {plan_name} plan. "
+                          "Please wait for them to finish, then try again.")
+            elif usage["remaining"] <= 0:
+                detail = (f"You've used all {usage['limit']} profile screenings for this month on the {plan_name} plan. "
+                          f"Your allowance resets on {resets}. {more} to screen more profiles.")
+            else:
+                detail = (f"You have {usage['remaining']} profile screening{'s' if usage['remaining'] != 1 else ''} left this month "
+                          f"on the {plan_name} plan, but selected {len(files)} resumes. "
+                          + ("Remove some resumes or purchase extra profiles." if more == "Purchase extra profiles" else "Remove some resumes, upgrade your plan or purchase extra profiles." if "extra" in more else "Remove some resumes or upgrade your plan."))
+            raise HTTPException(status_code=403, detail=detail)
 
-        content = await f.read()
-        if not content:
-            raise HTTPException(status_code=400, detail=f"Empty file: {filename}")
+        for f, content in zip(files, contents):
+            filename = f.filename or "resume.pdf"
 
-        candidate = Candidate(
-            user_id=current_user.id,
-            client_id=current_user.client_id,
-            job_id=job.id,
-            name=filename.rsplit(".", 1)[0].replace("_", " ").title(),
-            resume_filename=filename,
-            status="Pending",
-            screening_status="processing",
-        )
-        db.add(candidate)
-        db.flush()
-
-        try:
-            stored = upload_resume_bytes(
-                content=content,
-                filename=filename,
+            candidate = Candidate(
+                user_id=current_user.id,
                 client_id=current_user.client_id,
-                job_code=job.job_code,
-                candidate_id=candidate.id,
-                content_type=f.content_type,
+                job_id=job.id,
+                name=filename.rsplit(".", 1)[0].replace("_", " ").title(),
+                resume_filename=filename,
+                status="Pending",
+                screening_status="processing",
             )
-        except StorageError as exc:
-            db.rollback()
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+            db.add(candidate)
+            db.flush()
 
-        candidate.file_path = stored["file_path"]
-        candidate.resume_url = stored["resume_url"]
+            try:
+                stored = upload_resume_bytes(
+                    content=content,
+                    filename=filename,
+                    client_id=current_user.client_id,
+                    job_code=job.job_code,
+                    candidate_id=candidate.id,
+                    content_type=f.content_type,
+                )
+            except StorageError as exc:
+                db.rollback()
+                raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-        uploaded_meta.append(
-            {
-                "candidate_id": candidate.id,
-                "resume_filename": filename,
-                "file_path": stored["file_path"],
-                "resume_url": stored["resume_url"],
-                "size": len(content),
-            }
-        )
-        multipart_files.append(
-            ("files", (filename, content, f.content_type or "application/pdf"))
-        )
+            candidate.file_path = stored["file_path"]
+            candidate.resume_url = stored["resume_url"]
 
-    db.commit()
+            uploaded_meta.append(
+                {
+                    "candidate_id": candidate.id,
+                    "resume_filename": filename,
+                    "file_path": stored["file_path"],
+                    "resume_url": stored["resume_url"],
+                    "size": len(content),
+                }
+            )
+            multipart_files.append(
+                ("files", (filename, content, f.content_type or "application/pdf"))
+            )
+
+        db.commit()
     invalidate_client(current_user.client_id)
 
     return _queue_screening(db, background_tasks, current_user, job, uploaded_meta)

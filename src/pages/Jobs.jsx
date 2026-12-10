@@ -27,6 +27,10 @@ import LoadingState from '../components/ui/LoadingState';
 import SearchInput from '../components/ui/SearchInput';
 import FilterDropdown from '../components/ui/FilterDropdown';
 import useJobs from '../hooks/useJobs';
+import usePlanUsage from '../hooks/usePlanUsage';
+import UploadLimitModal from '../components/ui/UploadLimitModal';
+import { getPlanInfo } from '../utils/planInfo';
+import { planLabel } from '../utils/planLimits';
 import { useAppSelector } from '../store/hooks';
 import { getStatusColor, formatDate } from '../utils/helpers';
 import { downloadCsv } from '../utils/csv';
@@ -75,6 +79,11 @@ export default function Jobs() {
   const location = useLocation();
   const { jobs, loading, error, updateJob, removeJob } = useJobs();
   const candidates = useAppSelector((s) => s.candidates.lists['all::all']?.items);
+  const { plan } = usePlanUsage();
+  const jobLimit = getPlanInfo(plan).jobs; // from the Pricing page's "Create jobs" row; null when the plan lists none (Free)
+  const jobCap = jobLimit && !jobLimit.unlimited ? jobLimit.value : null;
+  const atJobLimit = jobCap !== null && jobs.length >= jobCap;
+  const [limitModal, setLimitModal] = useState(false);
   const [activeTab, setActiveTab] = useState('All Jobs');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -132,6 +141,13 @@ export default function Jobs() {
       window.removeEventListener('resize', close);
     };
   }, [menu]);
+
+  // Coming back from "Create Job": show the limit popup if that job used the last slot.
+  useEffect(() => {
+    if (!location.state?.jobCreated || loading) return;
+    if (atJobLimit) setLimitModal(true);
+    navigate(location.pathname, { replace: true, state: location.state?.notice ? { notice: location.state.notice } : null });
+  }, [location, navigate, atJobLimit, loading]);
 
   useEffect(() => {
     if (!location.state?.notice) return;
@@ -245,10 +261,25 @@ export default function Jobs() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-none">Jobs</h1>
+          <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg bg-indigo-50 text-[11px] font-medium text-indigo-700">
+            <Briefcase className="w-3 h-3" /> Jobs
+          </span>
+          <h1 className="mt-3 text-[28px] font-bold text-slate-900 tracking-tight leading-none">Jobs</h1>
           <p className="text-sm text-slate-500 mt-2.5">Manage and view all your job postings.</p>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
+          {jobLimit && (
+            <span
+              data-job-counter
+              title={`Jobs created on your ${planLabel(plan)} plan`}
+              className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-[13px] font-medium tabular-nums whitespace-nowrap shrink-0 ${
+                atJobLimit ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-700'
+              }`}
+            >
+              <Briefcase className="w-3.5 h-3.5" strokeWidth={1.8} />
+              {jobs.length} / {jobLimit.unlimited ? 'Unlimited' : jobCap}
+            </span>
+          )}
           <button
             type="button"
             onClick={handleDownloadCsv}
@@ -259,7 +290,8 @@ export default function Jobs() {
             Download CSV
           </button>
           <button
-            onClick={() => navigate('/jobs/create')}
+            data-tour="jobs-create"
+            onClick={() => (atJobLimit ? setLimitModal(true) : navigate('/jobs/create'))}
             className="btn-3d btn-primary-3d inline-flex items-center gap-2 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-semibold"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2.4} /> Create Job
@@ -267,7 +299,7 @@ export default function Jobs() {
         </div>
       </div>
 
-      <div className="border-b border-slate-200/80 overflow-x-auto">
+      <div data-tour="jobs-tabs" className="border-b border-slate-200/80 overflow-x-auto">
         <div className="flex gap-1 min-w-max">
           {tabs.map((tab) => (
             <button
@@ -288,7 +320,7 @@ export default function Jobs() {
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div data-tour="jobs-search" className="flex flex-col sm:flex-row gap-3">
         <SearchInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -317,6 +349,7 @@ export default function Jobs() {
             return (
               <div
                 key={job.id}
+                data-tour={index === 0 ? 'jobs-first' : undefined}
                 className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(18,18,28,0.04)] grid grid-cols-1 gap-4 @5xl:grid-cols-[minmax(0,1fr)_auto] @5xl:items-center @5xl:gap-8 @5xl:min-h-[82px]"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -508,6 +541,17 @@ export default function Jobs() {
           {notice.text}
         </div>
       )}
+      <UploadLimitModal
+        open={limitModal}
+        count={jobs.length}
+        limit={jobCap}
+        planName={planLabel(plan)}
+        title="Job Limit Reached"
+        message={`You've reached your ${planLabel(plan)} Plan limit of ${jobCap} jobs.`}
+        detail="Upgrade your plan to create more jobs."
+        upgrade={planLabel(plan) !== 'Enterprise'}
+        onClose={() => setLimitModal(false)}
+      />
     </div>
   );
 }

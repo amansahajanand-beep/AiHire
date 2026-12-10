@@ -11,6 +11,7 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.job_linking import is_real_profile, repair_profile_job_codes
 from app.models import Job, ScreenedProfile, User
+from app.plan_limits import max_jobs
 from app.schemas import (
     JobCreate,
     JobGenerateOut,
@@ -152,7 +153,13 @@ def create_job(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    plans.check_job_allowed(db, current_user)
+    limit = max_jobs(current_user.plan)
+    if limit is not None and db.query(Job).filter(Job.user_id == current_user.id).count() >= limit:
+        raise HTTPException(
+            status_code=403,
+            detail=f"You've reached your {limit}-job limit on the {(current_user.plan or '').strip().title()} plan. Upgrade your plan to create more jobs.",
+        )
+    plans.check_job_allowed(db, current_user)  # also rejects an inactive plan
     job_code = generate_job_code()
     while db.query(Job).filter(Job.job_code == job_code).first():
         job_code = generate_job_code()

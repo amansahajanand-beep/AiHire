@@ -13,15 +13,21 @@ export const ROUTE_TITLES = {
   '/contact-us': 'Contact Us | HireScop',
   '/login': 'Log In to HireScop | AI Recruitment Platform',
   '/register': 'Sign Up for HireScop | Create Your Account',
-  '/forgot-password': 'Forgot Password? Reset Your HireScop Password',
+  '/thank-you': 'Thank You for Creating Your Account | HireScop',
+  '/verify-email': 'Verify Your Email | HireScop',
+  '/forgot-password': 'Forget Password | HireScop',
   '/reset-password': 'Reset Your Password | HireScop',
   [PRIVACY.path]: PRIVACY.metaTitle,
   [TERMS.path]: TERMS.metaTitle,
 };
 
+// Title and description shared by every signed-in dashboard page (applied in <ProtectedRoute>).
+export const PRIVATE_TITLE = 'AI Recruitment and Hiring Software | HireScop';
+export const PRIVATE_DESCRIPTION = 'Manage jobs, candidates and AI resume screening securely in your HireScop workspace.';
+
 export const NOT_FOUND_TITLE = 'Oops! Page Not Found | HireScop';
 
-// The signed-in app pages (they keep the default title). Keep in step with the <Route>s in App.jsx: a path that is neither
+// The signed-in app pages (they all share PRIVATE_TITLE). Keep in step with the <Route>s in App.jsx: a path that is neither
 // here nor above is the 404 page and gets NOT_FOUND_TITLE.
 const APP_PATHS = [
   /^\/(dashboard|candidates|jobs|jobs\/create|resume-screening|ai-analysis|automation|hiring-activity|settings)$/,
@@ -31,7 +37,7 @@ const APP_PATHS = [
 export function titleForPath(pathname) {
   const key = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (ROUTE_TITLES[key]) return ROUTE_TITLES[key];
-  return APP_PATHS.some((re) => re.test(key)) ? DEFAULT_TITLE : NOT_FOUND_TITLE;
+  return APP_PATHS.some((re) => re.test(key)) ? PRIVATE_TITLE : NOT_FOUND_TITLE;
 }
 
 /**

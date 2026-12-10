@@ -24,23 +24,24 @@ const meta = (key, name) => () => {
 
 /**
  * Sets the meta description, canonical URL and the matching Open Graph tags while a page is
- * mounted, and puts the previous values back when it unmounts. The tab <title> itself is set by <RouteTitle>
+ * mounted, and puts the previous values back when it unmounts. Without a `path` no canonical or URL tags are touched
+ * (used for private pages, which must not get a canonical). The tab <title> itself is set by <RouteTitle>
  * (src/config/routeTitles.js), earlier, so it is not touched here.
  */
 export default function useDocumentMeta({ title, description, path }) {
   useEffect(() => {
-    const url = `${SITE_URL}${path}`;
+    const url = path === undefined ? null : `${SITE_URL}${path}`;
     const undo = [
       setTag('meta[name="description"]', meta('name', 'description'), 'content', description),
-      setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', url),
+      url && setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', url),
       setTag('meta[property="og:title"]', meta('property', 'og:title'), 'content', title),
       setTag('meta[property="og:description"]', meta('property', 'og:description'), 'content', description),
-      setTag('meta[property="og:url"]', meta('property', 'og:url'), 'content', url),
+      url && setTag('meta[property="og:url"]', meta('property', 'og:url'), 'content', url),
       // Twitter / X card: same page URL, title and description as the Open Graph tags.
       setTag('meta[name="twitter:title"]', meta('name', 'twitter:title'), 'content', title),
       setTag('meta[name="twitter:description"]', meta('name', 'twitter:description'), 'content', description),
-      setTag('meta[name="twitter:url"]', meta('name', 'twitter:url'), 'content', url),
-    ];
+      url && setTag('meta[name="twitter:url"]', meta('name', 'twitter:url'), 'content', url),
+    ].filter(Boolean);
     return () => {
       undo.forEach((fn) => fn());
     };

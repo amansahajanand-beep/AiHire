@@ -5,6 +5,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import GuestRoute from './components/auth/GuestRoute';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ThankYou from './pages/ThankYou';
 import Landing from './pages/Landing';
 import NotFound from './pages/NotFound';
 import Pricing from './pages/Pricing';
@@ -17,6 +18,7 @@ import { PRIVACY, TERMS } from './pages/legal/content';
 // Signed-in app pages and rarely-visited pages load on demand.
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const AboutUs = lazy(() => import('./pages/company/AboutUs'));
 const ContactUs = lazy(() => import('./pages/company/ContactUs'));
 const AppLayout = lazy(() => import('./components/layout/AppLayout'));
@@ -85,11 +87,13 @@ export default function App() {
 
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/thank-you" element={<ThankYou />} />
           </Route>
 
           {/* Authentication pages */}
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
 
           {/* Protected application pages */}
           <Route element={<ProtectedRoute />}>

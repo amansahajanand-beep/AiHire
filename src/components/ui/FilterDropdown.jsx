@@ -7,7 +7,7 @@ import useClickOutside from '../../hooks/useClickOutside';
  * `label`, `className`, `icon`), so every page that uses it keeps working. The list opens directly under the
  * field, left-aligned with it, at least as wide as the field.
  */
-export default function FilterDropdown({ label, value, options, onChange, className = '', icon: Icon }) {
+export default function FilterDropdown({ label, value, options, onChange, className = '', icon: Icon, ...rest }) {
   const [open, setOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
   const [active, setActive] = useState(-1);
@@ -64,7 +64,7 @@ export default function FilterDropdown({ label, value, options, onChange, classN
   }, [open, active]);
 
   return (
-    <div className={`relative ${className}`} ref={wrapRef}>
+    <div {...rest} className={`relative ${className}`} ref={wrapRef}>
       {label && <label className="block text-xs font-medium text-slate-500 mb-1">{label}</label>}
       <button
         type="button"

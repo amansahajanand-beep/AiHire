@@ -21,9 +21,9 @@ const tones = {
 };
 
 /** The white card that holds the four headline metrics, divided by hairlines. */
-export function StatStrip({ children }) {
+export function StatStrip({ children, ...rest }) {
   return (
-    <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)] grid grid-cols-2 lg:grid-cols-4 overflow-hidden h-full">
+    <div {...rest} className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)] grid grid-cols-2 lg:grid-cols-4 overflow-hidden h-full">
       {children}
     </div>
   );

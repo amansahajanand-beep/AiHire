@@ -31,7 +31,7 @@ export default function HiringPipeline() {
   const total = stages[0]?.count || 0;
 
   return (
-    <Card className="!rounded-2xl h-full flex flex-col">
+    <Card data-tour="dash-pipeline" className="!rounded-2xl h-full flex flex-col">
       <CardHeader title="Hiring Pipeline" className="!mb-3" />
       <PeriodTabs value={period} onChange={changePeriod} options={PIPELINE_PERIODS} stretch />
       <p className="mt-4 mb-4 flex items-baseline gap-1.5">

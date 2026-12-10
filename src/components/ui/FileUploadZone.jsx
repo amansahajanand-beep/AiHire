@@ -6,6 +6,8 @@ const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const MAX_TOTAL_SIZE = 20 * 1024 * 1024;
 
 const DEFAULT_EXTENSIONS = ['.pdf'];
+const isPdf = (f) => f.name.toLowerCase().endsWith('.pdf') && (!f.type || f.type === 'application/pdf');
+const isDoc = (f) => /\.(doc|docx)$/i.test(f.name);
 
 /**
  * Keeps real File objects so they can be uploaded to the FastAPI backend.
@@ -19,10 +21,12 @@ export default function FileUploadZone({
   maxFiles = 10,
   maxFileSize = MAX_FILE_SIZE,
   maxTotalSize = MAX_TOTAL_SIZE,
+  allowDocs = false, // plans with "PDF + Docs" resume format
+  onLimitReached, // called when the user tries to add more files than the plan allows
 }) {
   const [errors, setErrors] = useState([]);
-  const formatLabel = allowedExtensions.map((e) => e.replace('.', '').toUpperCase()).join(' / ');
-  const isAllowed = (f) => allowedExtensions.some((ext) => f.name.toLowerCase().endsWith(ext));
+  // Word files are accepted when the plan says so (`allowDocs`) or its `allowedExtensions` list them.
+  const docsOk = allowDocs || allowedExtensions.some((e) => e === '.doc' || e === '.docx');
 
   const handleDrop = (e) => {
     e.preventDefault();
@@ -37,14 +41,17 @@ export default function FileUploadZone({
   const addFiles = (newFiles) => {
     const accepted = [];
     const problems = [];
+    let overCount = false;
+    const limitMb = Number((maxFileSize / (1024 * 1024)).toFixed(1)); // 2 -> "2", so the message states the limit, not a rounded file size
     let totalSize = files.reduce((sum, f) => sum + f.size, 0);
 
     newFiles.forEach((f) => {
-      if (!isAllowed(f)) {
-        problems.push(`"${f.name}" is not allowed on your plan. Accepted formats: ${formatLabel}.`);
+      if (!isPdf(f) && !(docsOk && isDoc(f))) {
+        problems.push(docsOk ? `"${f.name}" is not a PDF or Word file.` : `"${f.name}" is not a PDF. Only PDF files are allowed.`);
       } else if (f.size > maxFileSize) {
-        problems.push(`"${f.name}" is ${formatFileSize(f.size)}. Each file must be ${formatFileSize(maxFileSize)} or smaller.`);
+        problems.push(`"${f.name}" exceeds the ${limitMb} MB limit. Each resume must be ${limitMb} MB or smaller.`);
       } else if (files.length + accepted.length >= maxFiles) {
+        overCount = true;
         problems.push(`"${f.name}" was not added. You can upload a maximum of ${maxFiles} files.`);
       } else if (totalSize + f.size > maxTotalSize) {
         problems.push(`"${f.name}" was not added. Total size cannot exceed ${formatFileSize(maxTotalSize)}.`);
@@ -61,6 +68,7 @@ export default function FileUploadZone({
     });
 
     setErrors(problems);
+    if (overCount) onLimitReached?.();
     if (accepted.length > 0) onFilesChange([...files, ...accepted]);
   };
 
@@ -78,13 +86,13 @@ export default function FileUploadZone({
         <input
           type="file"
           multiple
-          accept={allowedExtensions.join(',')}
+          accept={docsOk ? '.pdf,.doc,.docx,application/pdf' : '.pdf,application/pdf'}
           onChange={handleSelect}
           className="hidden"
           id="file-upload"
           disabled={files.length >= maxFiles}
         />
-        <label htmlFor="file-upload" className="cursor-pointer block">
+        <label htmlFor="file-upload" onClick={() => files.length >= maxFiles && onLimitReached?.()} className="cursor-pointer block">
           <div className="w-12 h-12 mx-auto mb-4 rounded-2xl bg-white border border-slate-200 shadow-[0_4px_12px_-4px_rgba(18,18,28,0.12)] flex items-center justify-center">
             <Upload className="w-5 h-5 text-indigo-600" strokeWidth={1.8} />
           </div>
@@ -93,7 +101,7 @@ export default function FileUploadZone({
             or <span className="font-semibold text-indigo-600">click to browse</span> from your computer
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {[`${formatLabel} only`, `max ${maxFiles} files`, `${formatFileSize(maxFileSize)} per file`, `${formatFileSize(maxTotalSize)} total`].map((chip) => (
+            {[docsOk ? 'PDF + Docs' : 'PDF only', `Max ${maxFiles} files`, `${formatFileSize(maxFileSize)} per file`, `${formatFileSize(maxTotalSize).replace('.0 MB', ' MB')} total`].map((chip) => (
               <span key={chip} className="px-2.5 h-6 inline-flex items-center rounded-md border border-slate-200 bg-white text-[10.5px] font-mono text-slate-600">{chip}</span>
             ))}
           </div>

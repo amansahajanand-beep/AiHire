@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   FileSearch, UserCheck, Briefcase, Upload, Eye, XCircle, Calendar, FileText,
-  ListFilter, ChevronDown, User, Sparkles, Cloud, UserX,
+  ListFilter, ChevronDown, User, Sparkles, Cloud, UserX, Activity,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchHiringActivity } from '../store/slices/activitySlice';
@@ -144,7 +144,7 @@ export default function HiringActivity() {
   const legend = TYPE_ORDER.filter((t) => t !== 'review' || counts.review);
 
   const rangePill = (
-    <div className="inline-flex items-center gap-2 px-3 h-9 border border-slate-200 rounded-xl bg-white text-xs text-slate-700 shadow-[0_1px_2px_rgba(18,18,28,0.04)] font-mono">
+    <div data-tour="activity-range" className="inline-flex items-center gap-2 px-3 h-9 border border-slate-200 rounded-xl bg-white text-xs text-slate-700 shadow-[0_1px_2px_rgba(18,18,28,0.04)] font-mono">
       <Calendar className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.8} />
       {dateRangeLabel}
     </div>
@@ -155,13 +155,16 @@ export default function HiringActivity() {
       <div className="space-y-5 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-none">Hiring Activity</h1>
+            <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg bg-indigo-50 text-[11px] font-medium text-indigo-700">
+              <Activity className="w-3 h-3" /> Hiring Activity
+            </span>
+            <h1 className="mt-3 text-[28px] font-bold text-slate-900 tracking-tight leading-none">Hiring Activity</h1>
             <p className="text-sm text-slate-500 mt-2.5">Track all recent activities in your hiring process.</p>
           </div>
           <div className="xl:hidden">{rangePill}</div>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div data-tour="activity-filters" className="flex gap-2 overflow-x-auto pb-1">
           {tabs.map((tab) => {
             const active = typeFilter === tab.value;
             const Icon = tab.icon;
@@ -184,13 +187,13 @@ export default function HiringActivity() {
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-slate-200/80 bg-white py-12 text-center text-sm text-slate-400">Loading activity…</div>
+          <div data-tour="activity-feed" className="rounded-2xl border border-slate-200/80 bg-white py-12 text-center text-sm text-slate-400">Loading activity…</div>
         ) : activities.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200/80 bg-white py-12 text-center text-sm text-slate-400">
+          <div data-tour="activity-feed" className="rounded-2xl border border-slate-200/80 bg-white py-12 text-center text-sm text-slate-400">
             No hiring activity yet. Create a job or upload resumes to get started.
           </div>
         ) : (
-          <div className="space-y-5">
+          <div data-tour="activity-feed" className="space-y-5">
             {days.map((day) => {
               const parts = dayParts(day.date);
               const showAll = expanded[day.key];

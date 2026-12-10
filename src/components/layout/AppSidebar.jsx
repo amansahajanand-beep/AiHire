@@ -98,11 +98,11 @@ export default function AppSidebar({ isOpen, onClose }) {
               onClose?.();
               navigate('/resume-screening');
             }}
-            className="w-full text-left rounded-xl bg-white border border-slate-200/80 p-3 mb-2 hover:border-indigo-200 transition-colors shadow-[0_1px_2px_rgba(18,18,28,0.04)]"
+            className="group/ai w-full text-left cursor-pointer rounded-xl bg-white border border-slate-200/80 p-3 mb-2 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-[0_10px_22px_-10px_rgba(79,70,229,0.35)] active:translate-y-0 active:scale-[0.985] active:shadow-[0_1px_2px_rgba(18,18,28,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F2F5] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
           >
             <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-md bg-indigo-50 flex items-center justify-center text-[11px]">✦</span>
-              <p className="text-[12.5px] font-semibold text-slate-900 flex-1">AI screening ready</p>
+              <span className="w-5 h-5 rounded-md bg-indigo-50 flex items-center justify-center text-[11px] transition-colors duration-200 group-hover/ai:bg-indigo-100 group-hover/ai:text-indigo-700">✦</span>
+              <p className="text-[12.5px] font-semibold text-slate-900 flex-1 transition-colors duration-200 group-hover/ai:text-indigo-700">AI screening ready</p>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             </div>
             <p className="text-[10.5px] text-slate-500 mt-1.5 leading-relaxed">
@@ -130,9 +130,9 @@ export default function AppSidebar({ isOpen, onClose }) {
                 resetHiringData(dispatch);
                 navigate('/login');
               }}
-              className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition-colors w-full"
+              className="group/lo flex items-center gap-2.5 px-2.5 py-2 mt-1 rounded-xl text-[13px] font-semibold text-red-600 bg-red-50 border border-red-100 hover:bg-red-600 hover:text-white hover:border-red-600 hover:shadow-[0_8px_18px_-8px_rgba(220,38,38,0.55)] active:scale-[0.98] transition-all duration-200 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F2F5] motion-reduce:transition-none motion-reduce:active:scale-100"
             >
-              <LogOut className="w-[17px] h-[17px] shrink-0 text-slate-500" strokeWidth={1.8} />
+              <LogOut className="w-[17px] h-[17px] shrink-0 text-red-500 transition-colors group-hover/lo:text-white" strokeWidth={2} />
               <span>Logout</span>
             </button>
           </div>

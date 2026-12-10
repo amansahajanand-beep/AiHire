@@ -4,13 +4,13 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
 from app.database import Base, get_engine
 from app import models  # noqa: F401 — register ORM models
-from app.routers import auth, jobs, screening, internal
+from app.routers import auth, billing, jobs, screening, internal
 
 logger = logging.getLogger("hireai")
 settings = get_settings()
@@ -29,6 +29,7 @@ def _ensure_candidate_storage_columns() -> None:
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(20)",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS plan VARCHAR(60) NOT NULL DEFAULT 'Free'",
+        "ALTER TABLE users ALTER COLUMN plan SET DEFAULT 'Free'",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_status VARCHAR(30) NOT NULL DEFAULT 'Active'",
     ]
     with get_engine().begin() as conn:
@@ -39,8 +40,37 @@ def _ensure_candidate_storage_columns() -> None:
                 pass
 
 
+def _ensure_user_tour_column() -> None:
+    """Adds users.tour_completed to an existing database. Accounts that already exist get TRUE (they have been using the
+    app, so they are not first-time users); new sign-ups are inserted with FALSE by the model. Works on Postgres and SQLite."""
+    engine = get_engine()
+    if any(c["name"] == "tour_completed" for c in inspect(engine).get_columns("users")):
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE users ADD COLUMN tour_completed BOOLEAN NOT NULL DEFAULT TRUE"))
+
+
+def _ensure_user_verification_columns() -> None:
+    """Adds the email-verification columns to an existing users table. Accounts that already exist get email_verified = TRUE
+    (they have been signing in, so they must not be locked out); new sign-ups are inserted with FALSE by the model."""
+    engine = get_engine()
+    have = {c["name"] for c in inspect(engine).get_columns("users")}
+    with engine.begin() as conn:
+        if "email_verified" not in have:
+            conn.execute(text("ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT TRUE"))
+        for col, kind in (
+            ("email_verification_token_hash", "VARCHAR(64)"),
+            ("email_verification_expires_at", "TIMESTAMP"),
+            ("email_verification_sent_at", "TIMESTAMP"),
+        ):
+            if col not in have:
+                conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {kind}"))
+
+
 def _init_db() -> None:
     Base.metadata.create_all(bind=get_engine())
+    _ensure_user_tour_column()
+    _ensure_user_verification_columns()
     _ensure_candidate_storage_columns()
     from app.rag import store
 
@@ -53,6 +83,14 @@ async def lifespan(_app: FastAPI):
         _init_db()
     except Exception:
         logger.exception("Database init failed at startup")
+    from app.emailer import smtp_status
+
+    st = smtp_status()  # safe summary: never contains the password
+    logger.info(
+        "SMTP %s (host=%s port=%s secure=%s user=%s password=%s, env file %s %s)",
+        "configured" if st["configured"] else "NOT configured", st["smtp_host"], st["smtp_port"], st["smtp_secure"],
+        st["smtp_user"], st["smtp_password"], st["env_file"], "found" if st["env_file_found"] else "NOT FOUND",
+    )
     yield
 
 
@@ -87,6 +125,7 @@ async def sqlalchemy_exception_handler(_request: Request, exc: SQLAlchemyError):
 
 
 app.include_router(auth.router)
+app.include_router(billing.router)
 app.include_router(jobs.router)
 app.include_router(screening.router)
 app.include_router(internal.router)

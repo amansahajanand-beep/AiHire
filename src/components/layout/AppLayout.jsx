@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
 import TopNavbar from './TopNavbar';
 import BottomNav from './BottomNav';
+import PlatformTour from '../tour/PlatformTour';
 import { useAppDispatch } from '../../store/hooks';
 import { fetchDashboardTotals, fetchScreeningOverview, fetchHiringPipeline } from '../../store/slices/dashboardSlice';
 import { fetchJobs } from '../../store/slices/jobsSlice';
@@ -54,6 +55,7 @@ export default function AppLayout() {
         </div>
       </div>
       <BottomNav />
+      <PlatformTour />
     </div>
   );
 }

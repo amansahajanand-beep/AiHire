@@ -1,21 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { CircleUser, Building2, Users, Bell, Plug, CreditCard, Camera, Mail, Hash, Briefcase, LayoutGrid, Plus, Check, FileText } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarDays, CircleUser, Building2, Users, Bell, Plug, CreditCard, Camera, Mail, Hash, Briefcase, LayoutGrid, Plus, Check } from 'lucide-react';
 import { getStoredUser, setAuthSession } from '../api/config';
 import { fetchMe, updateProfile, setAvatar, removeAvatar } from '../api/auth';
 import { getInitials, resizeImageToDataUrl } from '../utils/helpers';
 import Avatar from '../components/ui/Avatar';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { useAppDispatch } from '../store/hooks';
 import { fetchDashboardTotals } from '../store/slices/dashboardSlice';
 import { fetchJobs } from '../store/slices/jobsSlice';
 import ChangePasswordCard from '../components/auth/ChangePasswordCard';
+import Invoices from '../components/billing/Invoices';
+import { planLabel } from '../utils/planLimits';
+import { getPlanInfo } from '../utils/planInfo';
+import { formatPlanDate, planEndDate } from '../utils/planDuration';
+import PlanUsageTiles from '../components/billing/PlanUsage';
+import PurchasedAddons, { addonsFromInvoices } from '../components/billing/PurchasedAddons';
+import usePlanUsage from '../hooks/usePlanUsage';
 
 const settingsNav = [
   { id: 'profile', label: 'Profile Settings', hint: 'Name, email, photo', icon: CircleUser, group: 'ACCOUNT' },
   { id: 'company', label: 'Company Settings', hint: 'Organization details', icon: Building2, group: 'WORKSPACE' },
   { id: 'users', label: 'User Management', hint: 'Members and roles', icon: Users, group: 'WORKSPACE' },
   { id: 'notifications', label: 'Notification Settings', hint: 'Email and in-app', icon: Bell, group: 'WORKSPACE' },
-  { id: 'integrations', label: 'Integrations', hint: 'Connected tools', icon: Plug, group: 'WORKSPACE' },
-  { id: 'billing', label: 'Billing & Plan', hint: 'Plan, usage, invoices', icon: CreditCard, group: 'WORKSPACE' },
+  { id: 'billing', label: 'Subscription & Billing', hint: 'Plan, usage, invoices', icon: CreditCard, group: 'WORKSPACE' },
 ];
 
 const NOTIFICATION_ITEMS = [
@@ -64,7 +71,13 @@ function Row({ label, hint, children }) {
 
 export default function Settings() {
   const storedUser = getStoredUser();
-  const [activeSection, setActiveSection] = useState('profile');
+  const [searchParams] = useSearchParams();
+  const requested = searchParams.get('section');
+  const [activeSection, setActiveSection] = useState(settingsNav.some((n) => n.id === requested) ? requested : 'profile');
+  // Follow the ?section= link while already on this page (e.g. the account chip in the top bar).
+  useEffect(() => {
+    if (requested && settingsNav.some((n) => n.id === requested)) setActiveSection(requested);
+  }, [requested]);
   const [profile, setProfile] = useState({
     name: storedUser?.name || '',
     email: storedUser?.email || '',
@@ -81,9 +94,16 @@ export default function Settings() {
   const [saved, setSaved] = useState(false);
   const [notifications, setNotifications] = useState(loadNotificationPrefs);
   const [account, setAccount] = useState(storedUser);
+  const planInfo = getPlanInfo(account?.plan);
   const dispatch = useAppDispatch();
-  const totals = useAppSelector((st) => st.dashboard.totals);
-  const jobs = useAppSelector((st) => st.jobs.items);
+  const planUsage = usePlanUsage({ withInvoices: true });
+  const invoice = planUsage.latestInvoice;
+  // Subscription period from the paid invoice: start = its period_start; end = start + months x 28 days (HireScop's
+  // month rule, never setMonth), so the end date always agrees with the billing cycle shown next to it.
+  const startDay = invoice?.period_start ? new Date(`${String(invoice.period_start).slice(0, 10)}T00:00:00`) : null;
+  const endDay = startDay && Number(invoice?.months) > 0 ? planEndDate(startDay, { months: Number(invoice.months) }) : null;
+  const subStart = planUsage.invoicesLoaded ? (startDay ? formatPlanDate(startDay) : 'Not available') : '…';
+  const subEnd = planUsage.invoicesLoaded ? (endDay ? formatPlanDate(endDay) : 'Not available') : '…';
 
   // usage figures for the Billing tab come from data the dashboard already loads
   useEffect(() => {
@@ -210,7 +230,7 @@ export default function Settings() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        <nav className="w-full lg:w-[188px] shrink-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+        <nav data-tour="settings-menu" className="w-full lg:w-[188px] shrink-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
           {settingsNav.map(({ id, label, hint, icon: Icon, group }, i) => (
             <div key={id} className="contents lg:block">
               {(i === 0 || settingsNav[i - 1].group !== group) && (
@@ -238,7 +258,7 @@ export default function Settings() {
           {activeSection === 'profile' && (
             <>
               {photoInput}
-              <section className={panelClass}>
+              <section data-tour="settings-profile" className={panelClass}>
                 <div
                   className="h-[70px]"
                   style={{
@@ -444,7 +464,7 @@ export default function Settings() {
                 ].map(({ name, kind, icon: Icon, desc }) => {
                   const connected = false; // no integration status exists yet; the button stays a placeholder as before
                   return (
-                    <div key={name} className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
+                    <div key={name} className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 opacity-75 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
                       <div className="flex items-center gap-2.5">
                         <span className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
                           <Icon className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.8} />
@@ -460,8 +480,8 @@ export default function Settings() {
                           <Check className="w-3.5 h-3.5" strokeWidth={2.2} /> Connected
                         </span>
                       ) : (
-                        <button className={`${outlineBtn} self-start h-8 px-3`}>
-                          <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Connect
+                        <button type="button" disabled aria-disabled="true" title="Integrations are not available yet" className={`${outlineBtn} self-start h-8 px-3 !opacity-100 cursor-not-allowed bg-slate-50 text-slate-400 border-slate-200 shadow-none`}>
+                          <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Coming soon
                         </button>
                       )}
                     </div>
@@ -479,7 +499,7 @@ export default function Settings() {
               >
                 <div>
                   <p className="font-mono text-[9.5px] tracking-wider text-indigo-300">CURRENT PLAN</p>
-                  <p className="mt-3 text-[22px] font-bold tracking-tight leading-none">{account?.plan || '—'}</p>
+                  <p className="mt-3 text-[22px] font-bold tracking-tight leading-none">{planLabel(account?.plan)}</p>
                   <p className="mt-2.5 text-xs text-indigo-200">
                     Status:{' '}
                     <span className={String(account?.plan_status).toLowerCase() === 'active' ? 'text-emerald-300 font-medium' : 'font-medium'}>
@@ -488,42 +508,55 @@ export default function Settings() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button className="btn-3d h-9 px-3.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium hover:bg-white/15">Manage payment</button>
-                  <button className="btn-3d btn-light-3d h-9 px-3.5 rounded-xl bg-white text-slate-900 text-xs font-semibold hover:bg-slate-100">Upgrade plan</button>
+                  <button type="button" onClick={() => document.getElementById('invoices')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn-3d h-9 px-3.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium hover:bg-white/15">Manage payment</button>
+                  <Link to="/pricing" className="btn-3d btn-light-3d inline-flex items-center h-9 px-3.5 rounded-xl bg-white text-slate-900 text-xs font-semibold hover:bg-slate-100">Upgrade plan</Link>
                 </div>
               </section>
 
-              <section>
-                <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">Usage</h2>
-                <p className="text-[11px] text-slate-500 mt-1">Totals to date against your plan limits.</p>
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <section className={`${panelClass} p-5`}>
+                <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">Plan limits &amp; usage</h2>
+                <p className="text-[11px] text-slate-500 mt-1">What the {planInfo.name} plan includes, and how much you have used.</p>
+                <PlanUsageTiles plan={account?.plan} usage={planUsage.usage} className="mt-4" />
+                {!planInfo.isFree && <PurchasedAddons addons={addonsFromInvoices(planUsage.paidInvoices)} planId={planInfo.id} ready={planUsage.invoicesLoaded} onPurchased={planUsage.reload} className="mt-5" />}
+                <dl className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5 border-t border-slate-100 pt-4 text-xs">
+                  <div>
+                    <dt className="text-slate-500">Subscription status</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">{account?.plan_status || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Billing cycle</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">
+                      {planInfo.isFree ? 'No billing, free plan' : invoice ? `${invoice.months} months` : 'Not available'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Renewal date</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">{planInfo.isFree ? 'Not applicable' : subEnd}</dd>
+                  </div>
+                </dl>
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {[
-                    { label: 'Resumes screened', icon: FileText, used: totals?.candidatesScreened ?? 0, limit: 500 },
-                    { label: 'Active jobs', icon: Briefcase, used: (jobs || []).filter((j) => j.status === 'Published').length, limit: 25 },
-                    { label: 'Team seats', icon: Users, used: storedUser ? 1 : 0, limit: 5 },
-                  ].map(({ label, icon: Icon, used, limit }) => {
-                    const pct = Math.min(100, (used / limit) * 100);
+                    { key: 'start', label: 'Subscription Start Date', value: subStart },
+                    { key: 'end', label: 'Subscription End Date', value: subEnd },
+                  ].map(({ key, label, value }) => {
+                    const known = !planInfo.isFree && invoice;
+                    const text = planInfo.isFree ? 'Not applicable' : value;
                     return (
-                      <div key={label} className={`${panelClass} p-5`}>
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
-                            <Icon className="w-3.5 h-3.5 text-indigo-600" strokeWidth={1.8} />
-                          </span>
-                          <span className="text-xs font-medium text-slate-600">{label}</span>
+                      <div key={key} data-subscription-date={key} className="flex items-center gap-3.5 rounded-xl border border-indigo-100/70 bg-indigo-50/40 p-4">
+                        <span className="w-10 h-10 rounded-xl bg-white border border-indigo-100 flex items-center justify-center shrink-0">
+                          <CalendarDays className="w-4.5 h-4.5 text-indigo-600" strokeWidth={1.8} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-slate-500">{label}</p>
+                          <p className={`mt-0.5 text-[15px] font-bold tracking-tight ${known ? 'text-slate-900' : 'text-slate-400'}`}>{text}</p>
                         </div>
-                        <p className="mt-4 flex items-baseline gap-1.5">
-                          <span className="text-[28px] font-bold tracking-tight tabular-nums text-slate-900 leading-none">{used}</span>
-                          <span className="text-xs text-slate-500">of {limit}</span>
-                        </p>
-                        <div className="mt-4 h-2 rounded-full bg-slate-100 overflow-hidden">
-                          <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${pct}%` }} />
-                        </div>
-                        <p className="mt-2 font-mono text-[10.5px] text-slate-500">{Math.round(pct)}% used</p>
                       </div>
                     );
                   })}
                 </div>
               </section>
+
+              <Invoices panelClass={panelClass} reloadKey={planUsage.reloadKey} />
             </>
           )}
         </div>

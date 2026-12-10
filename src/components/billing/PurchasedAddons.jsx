@@ -1,0 +1,177 @@
+import { useEffect, useState } from 'react';
+import { Check, Sparkles } from 'lucide-react';
+import { testPurchaseAddon } from '../../api/billing';
+import { ADVANCED, DURATION } from '../../pages/pricing/content';
+import { ADDON_DAYS, addDays, formatPlanDate } from '../../utils/planDuration';
+
+/*
+ * "Your Purchased Add-ons". An add-on is listed only when a paid invoice says it was bought (invoice.advanced === true,
+ * with the purchase date in invoice.period_start). Nothing is inferred from the plan name. To support another add-on later, make
+ * `addonsFromInvoices` return one more entry shape and add its text to ADDON_CATALOG; the card below is generic.
+ */
+
+// Display text for each add-on, taken from the Pricing page's own data (Advanced Intelligence: its last three features,
+// because Growth and Enterprise already include 100-Point Evaluation).
+const ADDON_CATALOG = {
+  'advanced-intelligence': {
+    name: ADVANCED.title,
+    badge: ADVANCED.badge,
+    features: ADVANCED.items.slice(1),
+  },
+};
+
+// Plans that can buy Advanced Intelligence on its own (mirrors ADDON_ONLY_PLANS in backend/app/routers/billing.py).
+const STANDALONE_PLANS = ['starter', 'growth'];
+
+const day = (iso) => new Date(`${String(iso).slice(0, 10)}T00:00:00`);
+
+/** Purchased add-ons from the account's paid invoices, newest purchase first, one entry per add-on. */
+export function addonsFromInvoices(invoices = [], today = new Date()) {
+  const paid = invoices.filter((i) => String(i.status).toLowerCase() === 'paid' && i.advanced === true);
+  paid.sort((a, b) => String(b.period_start).localeCompare(String(a.period_start)));
+  const seen = new Set();
+  const list = [];
+  for (const inv of paid) {
+    const id = 'advanced-intelligence'; // the only add-on an invoice can carry today
+    if (seen.has(id)) continue;
+    seen.add(id);
+    // Price follows the plan bought (Starter and Growth differ), from the Pricing page's own data; the invoice amount is
+    // only a fallback for a plan the Pricing page does not list.
+    const planPrice = DURATION.plans.find((p) => p.id === inv.plan_id)?.addOn;
+    const price = planPrice ?? (Number(inv.add_on) > 0 ? Number(inv.add_on) : null);
+    const start = day(inv.period_start); // purchase date
+    const end = addDays(start, ADDON_DAYS); // expiry: purchase date + exactly 30 days. No auto-renewal.
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    list.push({ id, price, start, end, active: todayStart >= start && todayStart < end, invoice: inv.number });
+  }
+  return list;
+}
+
+/**
+ * Confirmation step for buying the add-on on its own. It never touches the plan: the server records an add-on-only invoice.
+ * Like the plan checkout, the purchase is a development-only test purchase until the payment gateway exists.
+ */
+function BuyAddonDialog({ price, onClose, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && !busy && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onClose]);
+  const pay = async () => {
+    if (busy) return;
+    if (!import.meta.env.DEV) {
+      setError('Online payment is not available yet.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await testPurchaseAddon();
+      onDone();
+    } catch (e) {
+      setError(e.message || 'Could not complete the purchase.');
+      setBusy(false);
+    }
+  };
+  return (
+    <div data-addon-dialog role="dialog" aria-modal="true" aria-labelledby="buy-addon-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
+      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+        <h3 id="buy-addon-title" className="text-[17px] font-bold text-slate-900">Buy Advanced Intelligence</h3>
+        <p className="mt-1 text-[12.5px] text-slate-600">Access for 30 days. It does not renew automatically.</p>
+        <dl className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100 text-[13px]">
+          <div className="flex justify-between px-3.5 py-2.5"><dt className="text-slate-600">Advanced Intelligence (30 days)</dt><dd className="font-bold text-slate-900">₹{price.toLocaleString('en-IN')}</dd></div>
+          <div className="flex justify-between px-3.5 py-2.5"><dt className="font-semibold text-slate-900">Total</dt><dd className="font-extrabold text-slate-900">₹{price.toLocaleString('en-IN')}</dd></div>
+        </dl>
+        <p className="mt-3 text-[12px] text-slate-500">This is the add-on only. Your plan, billing cycle and renewal date do not change.</p>
+        {error && <p role="alert" className="mt-3 text-[12px] text-red-600">{error}</p>}
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
+          <button type="button" data-addon-pay onClick={pay} disabled={busy} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Processing...' : 'Proceed to Pay'}</button>
+          <button type="button" data-addon-cancel onClick={onClose} disabled={busy} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Renders nothing when the account has no purchased add-on. */
+export default function PurchasedAddons({ addons, planId, ready = true, onPurchased, className = '' }) {
+  const [buying, setBuying] = useState(null); // the price being confirmed, or null
+  const canBuy = STANDALONE_PLANS.includes(planId);
+  // A Starter or Growth account that never bought the add-on gets a "not purchased" card with a Buy Now button. Free and
+  // Enterprise accounts have no add-on price, so they see nothing until one is purchased.
+  const planPrice = DURATION.plans.find((p) => p.id === planId)?.addOn;
+  const list = addons?.length ? addons : ready && planPrice != null ? [{ id: 'advanced-intelligence', price: planPrice, none: true }] : [];
+  if (!list.length) return null;
+  return (
+    <div data-purchased-addons className={className}>
+      <h3 className="text-[13px] font-semibold tracking-tight text-slate-900">Your Purchased Add-ons</h3>
+      <div className="mt-3 grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        {list.map((a) => {
+          const meta = ADDON_CATALOG[a.id];
+          if (!meta) return null;
+          return (
+            <div key={a.id} data-addon={a.id} className="rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-white border border-indigo-100 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4 text-indigo-600" strokeWidth={1.8} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="text-[14px] font-bold leading-tight text-indigo-700">{meta.name}</span>
+                      <span className="rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white">{meta.badge}</span>
+                    </p>
+                    {a.price != null && <p className="mt-0.5 text-[12px] text-slate-600">Add for <strong className="font-extrabold text-slate-900">₹{a.price.toLocaleString('en-IN')}</strong> / month</p>}
+                  </div>
+                </div>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${a.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${a.active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                  {a.none ? 'Not purchased' : a.active ? 'Active' : 'Expired'}
+                </span>
+              </div>
+              <ul className="mt-3 space-y-1.5">
+                {meta.features.map((f) => (
+                  <li key={f} className="flex items-center gap-2 text-[12.5px] text-slate-700">
+                    <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" strokeWidth={2.4} /> {f}
+                  </li>
+                ))}
+              </ul>
+              {!a.none && (
+                <>
+                  <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-indigo-100/70 pt-3 text-[11.5px]">
+                  <div>
+                    <dt className="text-slate-500">Purchased on</dt>
+                    <dd className="mt-0.5 font-semibold text-slate-900">{formatPlanDate(a.start)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">{a.active ? 'Expires on' : 'Expired on'}</dt>
+                    <dd className="mt-0.5 font-semibold text-slate-900">{formatPlanDate(a.end)}</dd>
+                  </div>
+                </dl>
+                <p className="mt-2.5 font-mono text-[10.5px] text-slate-500">
+                  {ADDON_DAYS} days · does not renew automatically · invoice {a.invoice}
+                </p>
+                </>
+              )}
+              {!a.active && (
+                <button
+                  type="button"
+                  data-addon-cta={a.none ? 'buy' : 'buy-again'}
+                  onClick={() => canBuy && a.price != null && setBuying(a.price)}
+                  className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm shadow-indigo-600/20 transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:text-sm"
+                >
+                  {a.none ? 'Buy Now' : 'Buy Again'}{a.price != null && ` – ₹${a.price.toLocaleString('en-IN')}`}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {buying != null && (
+        <BuyAddonDialog price={buying} onClose={() => setBuying(null)} onDone={() => { setBuying(null); onPurchased?.(); }} />
+      )}
+    </div>
+  );
+}

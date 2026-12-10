@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Text, Integer, Float, DateTime, ForeignKey, JSON
+from sqlalchemy import String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,6 +27,16 @@ class User(Base):
     avatar: Mapped[str | None] = mapped_column(Text, nullable=True)  # small resized image as a data URL
     plan: Mapped[str] = mapped_column(String(60), default="Free", server_default="Free")
     plan_status: Mapped[str] = mapped_column(String(30), default="Active", server_default="Active")
+    # The first-login platform tour is shown while this is False; finishing or skipping it sets it True. Accounts that
+    # existed before the column was added were backfilled True (see _ensure_user_tour_column), so only new sign-ups see it.
+    tour_completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    # New sign-ups start unverified and cannot log in until they open the emailed link. Accounts that existed before these
+    # columns were added are backfilled True (see _ensure_user_verification_columns). Only a SHA-256 hash of the link token is
+    # stored, never the token itself.
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    email_verification_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    email_verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    email_verification_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     jobs: Mapped[list["Job"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
@@ -134,3 +144,27 @@ class ScreenedProfile(Base):
     education: Mapped[str | None] = mapped_column("Education", Text, nullable=True)
     skill: Mapped[str | None] = mapped_column("Skill", Text, nullable=True)
     strength: Mapped[str | None] = mapped_column("Strength", Text, nullable=True)
+
+
+class Invoice(Base):
+    """One invoice per plan purchase. Customer details are copied in so the invoice never changes later."""
+
+    __tablename__ = "invoices"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    number: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    plan_id: Mapped[str] = mapped_column(String(30))
+    plan_name: Mapped[str] = mapped_column(String(60))
+    months: Mapped[int] = mapped_column(Integer)
+    advanced: Mapped[bool] = mapped_column(default=False)
+    subtotal: Mapped[int] = mapped_column(Integer)  # whole rupees, before discount
+    discount: Mapped[int] = mapped_column(Integer, default=0)
+    add_on: Mapped[int] = mapped_column(Integer, default=0)
+    total: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), default="INR")
+    status: Mapped[str] = mapped_column(String(20), default="Paid")
+    period_start: Mapped[datetime] = mapped_column(DateTime)
+    period_end: Mapped[datetime] = mapped_column(DateTime)
+    bill_to: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

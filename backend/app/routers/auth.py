@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -7,14 +9,16 @@ from app.auth import (
     create_password_reset_token,
     decode_password_reset_token,
     generate_client_id,
+    hash_email_verification_token,
     hash_password,
+    new_email_verification_token,
     password_fingerprint_matches,
     verify_password,
 )
 from app.config import get_settings
 from app.database import get_db
 from app.deps import get_current_user
-from app.emailer import send_password_reset_email
+from app.emailer import send_password_reset_email, send_verification_email
 from app.models import User
 from app.schemas import (
     AuthResponse,
@@ -24,14 +28,31 @@ from app.schemas import (
     LoginRequest,
     ProfileUpdateRequest,
     RegisterRequest,
+    RegisterResponse,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     UserOut,
+    VerifyEmailRequest,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def _issue_verification_email(db: Session, user: User) -> bool:
+    """Stores a fresh single-use token (hash and expiry only) and emails the link. Any earlier link stops working.
+    Returns True when the SMTP server accepted the email."""
+    cfg = get_settings()
+    token, token_hash = new_email_verification_token()
+    now = datetime.utcnow()
+    user.email_verification_token_hash = token_hash
+    user.email_verification_expires_at = now + timedelta(hours=cfg.email_verification_expire_hours)
+    user.email_verification_sent_at = now
+    db.commit()
+    url = f"{cfg.frontend_url.rstrip('/')}/verify-email?token={token}"
+    return send_verification_email(user.email, user.name, url)
+
+
+@router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == payload.email.lower()).first()
     if existing:
@@ -50,13 +71,19 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         company=(payload.company or "").strip() or None,
         city=(payload.city or "").strip() or None,
         country=(payload.country or "").strip() or None,
+        email_verified=False,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id)
-    return AuthResponse(access_token=token, user=UserOut.model_validate(user))
+    # No access token: the account stays locked until the emailed link is opened.
+    sent = _issue_verification_email(db, user)
+    return RegisterResponse(
+        message="Account created. We sent a verification link to your email." if sent else "Account created, but the verification email could not be sent. Use Resend to try again.",
+        email=user.email,
+        email_sent=sent,
+    )
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -64,9 +91,48 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == payload.email.lower()).first()
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    # Checked only after the password is right, so this message can't be used to find out which emails are registered.
+    if not user.email_verified:
+        raise HTTPException(status_code=403, detail="Please verify your email address before logging in.")
 
     token = create_access_token(user.id)
     return AuthResponse(access_token=token, user=UserOut.model_validate(user))
+
+
+@router.post("/verify-email")
+def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
+    """Validates the emailed token. Single use: the first valid click verifies the account and burns the token, so opening the
+    same link again is rejected as already used. An unknown token is invalid; an expired one is rejected."""
+    user = db.query(User).filter(User.email_verification_token_hash == hash_email_verification_token(payload.token)).first()
+    if user is None:
+        raise HTTPException(status_code=400, detail="This verification link is invalid.")
+    if user.email_verified:
+        raise HTTPException(status_code=400, detail="This verification link has already been used. You can log in.")
+    if user.email_verification_expires_at is None or user.email_verification_expires_at < datetime.utcnow():
+        raise HTTPException(status_code=400, detail="This verification link has expired. Request a new one.")
+    # Atomic claim: only one concurrent request can flip email_verified from False, so a replayed link can't verify twice.
+    claimed = (
+        db.query(User)
+        .filter(User.id == user.id, User.email_verified.is_(False), User.email_verification_token_hash == user.email_verification_token_hash)
+        .update({"email_verified": True, "email_verification_expires_at": datetime.utcnow()}, synchronize_session=False)
+    )
+    db.commit()
+    if not claimed:
+        raise HTTPException(status_code=400, detail="This verification link has already been used. You can log in.")
+    return {"message": "Email verified successfully. You can now log in."}
+
+
+@router.post("/resend-verification")
+def resend_verification(payload: ResendVerificationRequest, db: Session = Depends(get_db)):
+    """Always answers the same way so it can't be used to discover which emails are registered. An unverified account gets a
+    new link (the previous one stops working); a repeat inside the cooldown is ignored."""
+    user = db.query(User).filter(User.email == payload.email.lower()).first()
+    if user and not user.email_verified:
+        gap = get_settings().email_verification_resend_seconds
+        sent_at = user.email_verification_sent_at
+        if sent_at is None or (datetime.utcnow() - sent_at).total_seconds() >= gap:
+            _issue_verification_email(db, user)
+    return {"message": "If that email belongs to an unverified account, a new verification link has been sent."}
 
 
 @router.get("/me", response_model=UserOut)
@@ -78,6 +144,16 @@ def me(current_user: User = Depends(get_current_user)):
 def my_plan(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """The user's plan, its limits and current usage (drives the upload screen)."""
     return plans.usage_summary(db, current_user)
+
+
+@router.post("/tour-complete", response_model=UserOut)
+def complete_tour(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Records that the user finished or skipped the first-login tour, so it is never shown again."""
+    if not current_user.tour_completed:
+        current_user.tour_completed = True
+        db.commit()
+        db.refresh(current_user)
+    return UserOut.model_validate(current_user)
 
 
 @router.post("/forgot-password")

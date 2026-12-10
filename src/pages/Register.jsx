@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Eye, EyeOff, Upload, FileSearch, Zap, UserCheck, Mail, Lock, User, Building2, MapPin, Globe, Sparkles,
 } from 'lucide-react';
-import { register } from '../api/auth';
-import { resolvePostAuthPath } from '../api/postAuthTarget';
+import { registerWithoutSignIn } from '../api/auth';
 import logo from '../assets/logo.png';
 import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
@@ -52,8 +51,12 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await register(form);
-      navigate(resolvePostAuthPath(null, '/pricing'), { replace: true });
+      const data = await registerWithoutSignIn(form);
+      // The user is not signed in; the Thank You page gets the email and only what the server really confirmed.
+      navigate('/thank-you', {
+        replace: true,
+        state: { email: data?.user?.email || form.email.trim(), emailSent: data?.email_sent === true },
+      });
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally {

@@ -75,7 +75,7 @@ export default function CandidateTable({ candidates, showJob = true, showScreene
   const navigate = useNavigate();
 
   return (
-    <div className="overflow-x-auto">
+    <div data-tour="candidates-table" className="overflow-x-auto">
       <table className="w-full min-w-[1000px]">
         <thead>
           <tr className="border-y border-slate-100">
@@ -89,7 +89,7 @@ export default function CandidateTable({ candidates, showJob = true, showScreene
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {candidates.map((candidate) => {
+          {candidates.map((candidate, rowIndex) => {
             const displayStatus = statusDisplay[candidate.status] || candidate.status;
             const score = Number(candidate.score) || 0;
             const tone = scoreTone(score);
@@ -141,6 +141,7 @@ export default function CandidateTable({ candidates, showJob = true, showScreene
                 </td>
                 <td className="align-middle py-2 px-5 text-right">
                   <button
+                    data-tour={rowIndex === 0 ? 'candidate-report' : undefined}
                     onClick={() => navigate(`/candidates/${candidate.id}`)}
                     className="h-8 px-3.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-colors"
                   >

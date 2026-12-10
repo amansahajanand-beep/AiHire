@@ -79,7 +79,7 @@ export default function ScreeningChart() {
   };
 
   return (
-    <Card className="!rounded-2xl !p-0 h-full flex flex-col">
+    <Card data-tour="dash-chart" className="!rounded-2xl !p-0 h-full flex flex-col">
       <div className="px-6 pt-5">
         <CardHeader
           title="Candidate Screening Overview"

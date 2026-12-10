@@ -17,9 +17,9 @@ const textareaClass =
   'w-full px-3 py-2.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.03)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 resize-y';
 const labelClass = 'block text-xs font-semibold text-slate-800 mb-1.5';
 
-function Section({ number, title, subtitle, aside, children }) {
+function Section({ number, title, subtitle, aside, children, ...rest }) {
   return (
-    <Card padding={false}>
+    <Card padding={false} {...rest}>
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
         <div className="flex items-center gap-3 min-w-0">
           <span className="font-mono text-[10px] font-semibold text-indigo-600 bg-indigo-50 rounded-md px-1.5 py-1">{number}</span>
@@ -164,7 +164,7 @@ export default function CreateJob() {
         })
       ).unwrap();
       invalidateHiringData(dispatch);
-      navigate('/jobs');
+      navigate('/jobs', { state: { jobCreated: true } });
     } catch (err) {
       setError(err.message || 'Failed to save job');
     } finally {
@@ -215,7 +215,7 @@ export default function CreateJob() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div data-tour="job-actions" className="flex flex-wrap items-center gap-2.5 shrink-0">
           {isEdit ? (
             <button onClick={() => handleSave('update')} disabled={saving || loadFailed} className={primaryBtn}>
               <Save className="w-3.5 h-3.5" /> {saving ? 'Updating...' : 'Update Job'}
@@ -240,7 +240,7 @@ export default function CreateJob() {
       )}
 
       {!isEdit && (
-        <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/80 to-white p-5">
+        <div data-tour="job-ai" className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/80 to-white p-5">
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-lg bg-white border border-indigo-100 flex items-center justify-center shrink-0">
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
@@ -276,7 +276,7 @@ export default function CreateJob() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-5 items-start">
         <div className="space-y-5 min-w-0">
-          <Section number="01" title="Basic Information" subtitle="Core details recruiters and AI will use">
+          <Section data-tour="job-basic" number="01" title="Basic Information" subtitle="Core details recruiters and AI will use">
             <div className="space-y-4">
               <div>
                 <label className={labelClass} htmlFor="job-title">Job Title <span className="text-red-500">*</span></label>

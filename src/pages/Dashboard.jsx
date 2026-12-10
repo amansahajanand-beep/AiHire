@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, Plus } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, Plus } from 'lucide-react';
 import StatCard, { StatStrip } from '../components/dashboard/StatCard';
 import ScreeningChart from '../components/dashboard/ScreeningChart';
 import HiringPipeline from '../components/dashboard/HiringPipeline';
@@ -8,6 +8,8 @@ import RecentCandidates from '../components/dashboard/RecentCandidates';
 import TopJobs from '../components/dashboard/TopJobs';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchDashboardTotals } from '../store/slices/dashboardSlice';
+import { PlanUsageCard } from '../components/billing/PlanUsage';
+import usePlanUsage from '../hooks/usePlanUsage';
 
 function formatDuration(hours = 0, seconds = 0) {
   const totalSeconds = seconds || hours * 3600;
@@ -54,6 +56,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const totals = useAppSelector((s) => s.dashboard.totals);
+  const planUsage = usePlanUsage();
 
   useEffect(() => {
     dispatch(fetchDashboardTotals());
@@ -115,7 +118,12 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <p className="eyebrow mb-3">{today.replace(/,? /, ' · ').toUpperCase()}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
+            <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg bg-indigo-50 text-[11px] font-medium text-indigo-700">
+              <LayoutDashboard className="w-3 h-3" /> Dashboard
+            </span>
+            <p className="eyebrow">{today.replace(/,? /, ' · ').toUpperCase()}</p>
+          </div>
           <h1 className="text-[28px] sm:text-[32px] font-bold text-slate-900 tracking-tight leading-none">Recruitment Overview</h1>
           <p className="text-sm text-slate-500 mt-2.5">
             Track your hiring performance and candidate pipeline.
@@ -135,9 +143,11 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <PlanUsageCard plan={planUsage.plan} status={planUsage.status} usage={planUsage.usage} />
+
       {/* Each row is [main | 340px side] with both cards stretched to the same height, so edges line up. */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-stretch">
-        <StatStrip>
+        <StatStrip data-tour="dash-stats">
           {headline.map((stat) => (
             <StatCard key={stat.title} {...stat} />
           ))}

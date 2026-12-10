@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowUpDown, Briefcase, CalendarDays, Download, FileSearch, ListFilter } from 'lucide-react';
+import { ArrowUpDown, Briefcase, CalendarDays, Download, FileSearch, ListFilter, Users } from 'lucide-react';
 import Card from '../components/ui/Card';
 import SearchInput from '../components/ui/SearchInput';
 import FilterDropdown from '../components/ui/FilterDropdown';
@@ -181,12 +181,16 @@ export default function Candidates() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-none">Candidates</h1>
+          <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg bg-indigo-50 text-[11px] font-medium text-indigo-700">
+            <Users className="w-3 h-3" /> Candidates
+          </span>
+          <h1 className="mt-3 text-[28px] font-bold text-slate-900 tracking-tight leading-none">Candidates</h1>
           <p className="text-sm text-slate-500 mt-2.5">View and manage all screened candidates.</p>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
+            data-tour="candidates-csv"
             onClick={() => downloadCsv([CANDIDATE_CSV_HEADERS, ...filtered.map(candidateCsvRow)], 'candidates.csv')}
             disabled={filtered.length === 0}
             className="btn-3d btn-secondary-3d inline-flex items-center gap-2 px-3.5 h-9 bg-white border border-slate-200 rounded-xl text-[13px] font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
@@ -243,6 +247,7 @@ export default function Candidates() {
         <div className="p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <SearchInput
+              data-tour="candidates-search"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search by keywords (skills, experience, name etc)"
@@ -250,7 +255,7 @@ export default function Candidates() {
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-end gap-3">
               <FilterDropdown icon={Briefcase} className="lg:w-[165px]" value={jobFilter} options={jobFilterOptions} onChange={(v) => { setJobFilter(v); setPage(1); }} />
-              <FilterDropdown icon={ListFilter} className="lg:w-[120px]" value={statusFilter} options={statusOptions} onChange={(v) => { setStatusFilter(v); setPage(1); }} />
+              <FilterDropdown data-tour="candidates-recommendation" icon={ListFilter} className="lg:w-[120px]" value={statusFilter} options={statusOptions} onChange={(v) => { setStatusFilter(v); setPage(1); }} />
               <FilterDropdown
                 icon={CalendarDays}
                 className="lg:w-[140px]"

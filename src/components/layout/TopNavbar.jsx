@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Menu } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ChevronRight, Gem, Menu } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import GlobalSearch from './GlobalSearch';
-import useClickOutside from '../../hooks/useClickOutside';
-import { getStoredUser } from '../../api/config';
+import { getStoredUser, setAuthSession } from '../../api/config';
+import { fetchMe } from '../../api/auth';
+import { isPaidPlan } from '../../utils/planLimits';
 import Avatar from '../ui/Avatar';
 
 const PAGE_TITLES = [
@@ -24,16 +25,19 @@ const PAGE_TITLES = [
 export default function TopNavbar({ onMenuClick }) {
   const { pathname } = useLocation();
   const pageTitle = (PAGE_TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix)) || [])[1] || 'Dashboard';
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const menuRef = useRef(null);
-  useClickOutside(menuRef, () => setDropdownOpen(false), dropdownOpen);
   const [storedUser, setStoredUser] = useState(getStoredUser);
   useEffect(() => {
     const sync = () => setStoredUser(getStoredUser());
     window.addEventListener('hireai:user-updated', sync);
     return () => window.removeEventListener('hireai:user-updated', sync);
   }, []);
+  // Refresh the account once so the plan shown here is current (setAuthSession notifies the listener above).
+  useEffect(() => {
+    fetchMe().then((u) => setAuthSession({ user: u })).catch(() => {});
+  }, []);
   const user = storedUser || { name: 'User', email: '', role: 'Admin' };
+  // Only accounts without a purchased plan are offered the plans.
+  const onPaidPlan = isPaidPlan(user.plan);
   const displayName = user.name || 'User';
   const role = user.role || 'Admin';
 
@@ -43,9 +47,9 @@ export default function TopNavbar({ onMenuClick }) {
         <Menu className="w-5 h-5" />
       </button>
 
-      <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-1.5 text-[13px] text-slate-500 shrink-0">
-        <span className="truncate max-w-[160px]">{user.company || 'Workspace'}</span>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+      <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-1.5 text-[15px] text-slate-900 shrink-0">
+        <span className="truncate max-w-[160px] font-semibold">{user.company || 'Workspace'}</span>
+        <ChevronRight className="w-4 h-4 text-slate-700" strokeWidth={2.4} />
         <span className="font-medium text-slate-900">{pageTitle}</span>
       </nav>
 
@@ -54,33 +58,32 @@ export default function TopNavbar({ onMenuClick }) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {!onPaidPlan && (
+          <Link
+            to="/pricing"
+            aria-label="See plans"
+            style={{ '--btn-rim': '#4527b8', '--btn-glow': 'rgba(107, 71, 230, 0.7)', backgroundImage: 'linear-gradient(135deg, #6B47E6 0%, #8B5CF6 55%, #A78BFA 100%)' }}
+            className="see-plans-btn btn-grad-3d inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-xl text-[13px] font-semibold text-white transition-[transform,filter,box-shadow] hover:-translate-y-px active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2"
+          >
+            <Gem className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            <span className="hidden sm:inline">See plans</span>
+          </Link>
+        )}
         <NotificationBell />
 
-        <div className="relative" ref={menuRef}>
-          <button
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-2.5 pl-1 pr-2 py-1 hover:bg-slate-100 rounded-xl transition-colors"
-          >
-            <Avatar name={displayName} src={user.avatar} />
-            <div className="hidden sm:block text-left">
-              <p className="text-[13px] font-semibold text-slate-900 leading-tight">{displayName}</p>
-              <p className="text-[11px] text-slate-500">{role}</p>
-            </div>
-            <ChevronDown className="w-4 h-4 text-slate-400 hidden sm:block" />
-          </button>
-
-          {dropdownOpen && (
-            <>
-              <div className="absolute right-0 top-full mt-1 w-56 bg-white rounded-xl border border-slate-200 shadow-lg py-1 z-50">
-                <div className="px-4 py-2.5 border-b border-slate-100">
-                  <p className="text-sm font-medium text-slate-700">{displayName}</p>
-                  <p className="text-xs text-slate-400">{user.email}</p>
-                  {user.client_id && <p className="text-xs text-indigo-600 mt-1">{user.client_id}</p>}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
+        <Link
+          to="/settings?section=profile"
+          aria-label="Open profile settings"
+          title="Profile settings"
+          className="flex items-center gap-2.5 pl-1 pr-2 py-1 hover:bg-slate-100 rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >
+          <Avatar name={displayName} src={user.avatar} />
+          <div className="hidden sm:block text-left">
+            <p className="text-[13px] font-semibold text-slate-900 leading-tight">{displayName}</p>
+            <p className="text-[11px] text-slate-500">{role}</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400 hidden sm:block" />
+        </Link>
       </div>
     </header>
   );

@@ -23,7 +23,7 @@ export default function RecentCandidates() {
   }, [dispatch]);
 
   return (
-    <Card padding={false} className="!rounded-2xl overflow-hidden h-full flex flex-col">
+    <Card data-tour="dash-recent" padding={false} className="!rounded-2xl overflow-hidden h-full flex flex-col">
       <div className="p-6 pb-0">
         <CardHeader
           title="Recent Candidates"

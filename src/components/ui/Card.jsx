@@ -1,6 +1,6 @@
-export default function Card({ children, className = '', padding = true }) {
+export default function Card({ children, className = '', padding = true, ...rest }) {
   return (
-    <div className={`bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)] ${padding ? 'p-6' : ''} ${className}`}>
+    <div {...rest} className={`bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)] ${padding ? 'p-6' : ''} ${className}`}>
       {children}
     </div>
   );

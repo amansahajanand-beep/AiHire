@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronsUpDown, Megaphone, Sparkles, Info } from 'lucide-react';
 import useClickOutside from '../hooks/useClickOutside';
 import FileUploadZone from '../components/ui/FileUploadZone';
-import { uploadResumesForScreening } from '../api/resume';
-import { fetchPlan } from '../api/auth';
+import UploadLimitModal from '../components/ui/UploadLimitModal';
+import { fetchScreeningUsage, uploadResumesForScreening } from '../api/resume';
+import MonthlyScreeningUsage from '../components/screening/MonthlyScreeningUsage';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchJobs } from '../store/slices/jobsSlice';
 import { invalidateHiringData } from '../store';
 import { formatFileSize } from '../utils/helpers';
+import { getStoredUser } from '../api/config';
+import { fetchMe } from '../api/auth';
+import { planLabel, uploadLimits } from '../utils/planLimits';
+import { getPlanInfo } from '../utils/planInfo';
 
-const FALLBACK_MAX_FILES = 10; // used until the plan loads
-const MAX_FILE_MB = 2; // matches FileUploadZone's per-file cap; the total cap scales with the plan's file limit
 
 // Rich job picker: same value / options / onChange contract as the previous dropdown.
 function JobSelect({ value, jobs, onChange }) {
@@ -73,6 +76,9 @@ function JobSelect({ value, jobs, onChange }) {
   );
 }
 
+// "Purchase Extra Profiles" goes to the existing Subscription & Billing page (Settings), where the quantity is entered.
+const EXTRA_PROFILES_LINK = { to: '/settings?section=billing', state: { extraProfiles: true } };
+
 export default function ResumeScreening() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -81,26 +87,46 @@ export default function ResumeScreening() {
   const [searchParams] = useSearchParams();
   const [selectedJob, setSelectedJob] = useState(searchParams.get('job') || '');
   const [files, setFiles] = useState([]);
+  // Upload limits follow the plan the user is on (the stored account first, then the fresh copy from the server).
+  const [plan, setPlan] = useState(getStoredUser()?.plan);
+  useEffect(() => {
+    fetchMe().then((u) => setPlan(u.plan)).catch(() => {});
+  }, []);
+  // Monthly "Profile screenings" used so far (from the server). It is polled while resumes are still being screened and
+  // refreshed when the tab regains focus, so finished screenings show up without a page refresh.
+  const [usage, setUsage] = useState(null);
+  const loadUsage = useCallback(() => fetchScreeningUsage().then(setUsage).catch(() => {}), []);
+  useEffect(() => {
+    loadUsage();
+    const onFocus = () => loadUsage();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [loadUsage]);
+  // Every 5 s while resumes are being screened, otherwise every 15 s (catches screenings started in another tab or device).
+  const pollMs = usage?.pending ? 5000 : 15000;
+  useEffect(() => {
+    const t = setInterval(loadUsage, pollMs);
+    return () => clearInterval(t);
+  }, [pollMs, loadUsage]);
+  const monthlyLimit = getPlanInfo(plan).screenings;
+  const { maxFiles: MAX_FILES, totalMb: MAX_TOTAL_MB, docs: allowDocs } = uploadLimits(plan);
+  // "Upload Limit Reached" popup: shown once, right after the last allowed resume is added (the count rises to the limit).
+  // It is shown again only for a new batch, i.e. after the batch has been emptied.
+  const [limitModal, setLimitModal] = useState(false);
+  const prevCount = useRef(0);
+  const limitShown = useRef(false);
+  useEffect(() => {
+    const before = prevCount.current;
+    prevCount.current = files.length;
+    if (files.length === 0) limitShown.current = false;
+    if (files.length === MAX_FILES && before < MAX_FILES && !limitShown.current) {
+      limitShown.current = true;
+      setLimitModal(true);
+    }
+  }, [files.length, MAX_FILES]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
-  const [planInfo, setPlanInfo] = useState(null);
-
-  const loadPlan = useCallback(() => {
-    fetchPlan().then(setPlanInfo).catch(() => {});
-  }, []);
-  useEffect(() => {
-    loadPlan();
-  }, [loadPlan]);
-
-  const limits = planInfo?.limits;
-  const remaining = planInfo?.usage?.profiles_remaining;
-  // Never allow more files than the plan's per-upload cap or what is left of this month's allowance.
-  const MAX_FILES = Math.max(
-    0,
-    Math.min(limits?.files_per_upload ?? FALLBACK_MAX_FILES, remaining ?? Infinity)
-  );
-  const MAX_TOTAL_MB = Math.max(1, MAX_FILES) * MAX_FILE_MB;
 
   const jobOptions = (jobs || [])
     .filter((j) => j.status === 'Published' || j.status === 'Draft')
@@ -135,7 +161,6 @@ export default function ResumeScreening() {
         files: realFiles,
       });
       setResult(response);
-      loadPlan();
       invalidateHiringData(dispatch);
       navigate('/ai-analysis', {
         state: {
@@ -146,6 +171,8 @@ export default function ResumeScreening() {
       });
     } catch (err) {
       setError(err.message || 'Upload / screening request failed');
+      if (/used all \d+ profile screenings/.test(err.message || '')) setMonthlyModal(true);
+      loadUsage();
     } finally {
       setUploading(false);
     }
@@ -156,7 +183,26 @@ export default function ResumeScreening() {
   const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
   const estMinutes = Math.max(1, Math.ceil((files.length * 30) / 60));
   const step = uploading ? 3 : files.length > 0 ? 2 : 1;
-  const canStart = !uploading && selectedJob && files.length > 0;
+  const allowanceUsedUp = typeof usage?.limit === 'number' && usage.remaining <= 0;
+  // Really used up (completed screenings), as opposed to merely reserved by resumes that are still being screened.
+  const allowanceExhausted = typeof usage?.limit === 'number' && usage.used >= usage.limit;
+  // "Monthly Limit Reached" popup: opens once when the monthly allowance is used up (on arrival or live, right after the
+  // last screening finishes) and again if an upload is refused for that reason. It re-arms when the allowance frees up.
+  const [monthlyModal, setMonthlyModal] = useState(false);
+  const monthlyShownRef = useRef(false);
+  useEffect(() => {
+    if (allowanceExhausted && !monthlyShownRef.current) {
+      monthlyShownRef.current = true;
+      setMonthlyModal(true);
+    } else if (!allowanceExhausted && usage) {
+      monthlyShownRef.current = false;
+    }
+  }, [allowanceExhausted, usage]);
+  const monthlyResets = usage?.period_end
+    ? new Date(String(usage.period_end).endsWith('Z') ? usage.period_end : `${usage.period_end}Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    : '';
+  const canBuyExtra = ['Starter', 'Growth'].includes(planLabel(plan));
+  const canStart = !uploading && selectedJob && files.length > 0 && !allowanceUsedUp;
 
   return (
     <div className="space-y-6">
@@ -183,7 +229,7 @@ export default function ResumeScreening() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
         <div className="space-y-5 min-w-0">
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
+          <section data-tour="screen-job" className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
             <h2 className="flex items-center gap-2.5 text-[14px] font-semibold tracking-tight text-slate-900 mb-4">
               <span className="font-mono text-[10px] font-semibold text-indigo-600 bg-indigo-50 rounded-md px-1.5 py-1">01</span>
               Select Job Position
@@ -197,33 +243,12 @@ export default function ResumeScreening() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
+          <section data-tour="screen-upload" className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
             <h2 className="flex items-center gap-2.5 text-[14px] font-semibold tracking-tight text-slate-900 mb-4">
               <span className="font-mono text-[10px] font-semibold text-indigo-600 bg-indigo-50 rounded-md px-1.5 py-1">02</span>
               <span>Upload Resumes <span className="font-normal text-slate-500">(Max {MAX_FILES})</span></span>
             </h2>
-            {planInfo && (
-              <p className="-mt-2 mb-4 text-[12px] text-slate-500">
-                {planInfo.plan} plan ·{' '}
-                {limits.monthly_profiles == null
-                  ? 'unlimited profiles'
-                  : `${planInfo.usage.profiles_this_month} of ${limits.monthly_profiles} profiles used this month`}
-              </p>
-            )}
-            {remaining === 0 ? (
-              <div className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
-                You have used all {limits.monthly_profiles} profiles on your {planInfo.plan} plan this month.{' '}
-                <Link to="/pricing" className="font-semibold underline">Upgrade your plan</Link> or wait for the monthly reset.
-              </div>
-            ) : (
-              <FileUploadZone
-                files={files}
-                onFilesChange={setFiles}
-                maxFiles={MAX_FILES}
-                maxTotalSize={MAX_TOTAL_MB * 1024 * 1024}
-                allowedExtensions={limits?.allowed_extensions}
-              />
-            )}
+            <FileUploadZone files={files} onFilesChange={setFiles} maxFiles={MAX_FILES} maxTotalSize={MAX_TOTAL_MB * 1024 * 1024} allowDocs={allowDocs} onLimitReached={() => setLimitModal(true)} />
           </section>
 
           {error && (
@@ -246,11 +271,10 @@ export default function ResumeScreening() {
                 <span className="text-[26px] font-bold tracking-tight tabular-nums text-slate-900 leading-none">{files.length}</span>
                 <span className="text-sm text-slate-400">/ {MAX_FILES}</span>
               </p>
-              <div className="mt-3 h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-indigo-600 transition-all"
-                  style={{ width: `${MAX_FILES ? Math.min(100, (files.length / MAX_FILES) * 100) : 0}%` }}
-                />
+              <div className="mt-3 grid grid-cols-10 gap-1">
+                {Array.from({ length: 10 }).map((_, i) => (
+                  <span key={i} className={`h-1.5 rounded-full ${i < Math.ceil((files.length / MAX_FILES) * 10) ? 'bg-indigo-600' : 'bg-slate-200'}`} />
+                ))}
               </div>
               <dl className="mt-5 space-y-3 text-xs">
                 <div className="flex items-center justify-between gap-4">
@@ -269,6 +293,7 @@ export default function ResumeScreening() {
             </div>
             <div className="border-t border-slate-100 bg-slate-50/50 p-5">
               <button
+                data-tour="screen-start"
                 onClick={handleStartAnalysis}
                 disabled={!canStart}
                 className="btn-3d btn-primary-3d w-full h-10 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-200 disabled:cursor-not-allowed text-white text-[13px] font-semibold disabled:shadow-none"
@@ -280,12 +305,34 @@ export default function ResumeScreening() {
             </div>
           </div>
 
+          <MonthlyScreeningUsage
+            usage={usage}
+            fallbackLimitText={monthlyLimit?.text}
+            showUpgrade={planLabel(plan) !== 'Enterprise'}
+            allowExtra={['Starter', 'Growth'].includes(planLabel(plan))}
+            extraLink={EXTRA_PROFILES_LINK}
+            allowUpgrade={planLabel(plan) !== 'Growth'}
+          />
+
           <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200/70 bg-amber-50/60 p-3.5 text-[11.5px] leading-relaxed text-amber-900/80">
             <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-600" />
             AI-generated results may be inaccurate. Please verify before making hiring decisions.
           </div>
         </div>
       </div>
+      <UploadLimitModal
+        open={monthlyModal}
+        title="Monthly Limit Reached"
+        count={usage?.used ?? 0}
+        limit={usage?.limit ?? 0}
+        planName={planLabel(plan)}
+        message={`You've used all ${usage?.limit ?? ''} profile screenings for this month on the ${planLabel(plan)} Plan.`}
+        detail={`${monthlyResets ? `Your allowance resets on ${monthlyResets}. ` : ''}${planLabel(plan) === 'Growth' ? 'Purchase extra profiles' : canBuyExtra ? 'Upgrade your plan or purchase extra profiles' : 'Upgrade your plan'} to screen more profiles.`}
+        upgrade={planLabel(plan) !== 'Growth'}
+        extra={canBuyExtra ? EXTRA_PROFILES_LINK : null}
+        onClose={() => setMonthlyModal(false)}
+      />
+      <UploadLimitModal open={limitModal} count={files.length} limit={MAX_FILES} planName={planLabel(plan)} detail={planLabel(plan) === 'Enterprise' ? undefined : 'Upgrade your plan to upload more resumes.'} upgrade={planLabel(plan) !== 'Enterprise'} onClose={() => setLimitModal(false)} />
     </div>
   );
 }

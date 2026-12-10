@@ -8,6 +8,9 @@
 
 export const DAYS_PER_MONTH = 28;
 
+/** Advanced Intelligence add-on: access lasts exactly 30 days from the purchase date (not 28, not a calendar month). */
+export const ADDON_DAYS = 30;
+
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 export function addDays(start, days) {

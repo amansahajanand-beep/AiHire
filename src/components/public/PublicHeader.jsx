@@ -116,6 +116,50 @@ function MobileItem({ item, onNavigate, onHashClick }) {
   );
 }
 
+/** Avatar button with a small dropdown (Account Settings, Sign Out), so Sign Out is not sitting in the header. */
+function ProfileMenu({ user, onSignOut }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  const item = 'flex w-full items-center px-3.5 py-2 text-left text-[13.5px] font-semibold text-slate-800 hover:bg-indigo-50/80 hover:text-indigo-700';
+  return (
+    <div ref={wrapRef} className="relative hidden sm:block">
+      <button
+        type="button"
+        aria-label="Account menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+      >
+        <Avatar name={user?.name} src={user?.avatar} size="w-8 h-8" textClass="text-[11px]" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_16px_40px_-12px_rgba(18,18,28,0.25)]">
+          <div className="border-b border-slate-100 px-3.5 pb-2 pt-1">
+            <p className="truncate text-[13px] font-bold text-slate-900">{user?.name || 'Account'}</p>
+            {user?.email && <p className="truncate text-[11.5px] text-slate-500">{user.email}</p>}
+          </div>
+          <Link role="menuitem" to="/settings" onClick={() => setOpen(false)} className={item}>Account Settings</Link>
+          <button role="menuitem" type="button" onClick={() => { setOpen(false); onSignOut(); }} className={item}>Sign Out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PublicHeader() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
@@ -183,20 +227,7 @@ export default function PublicHeader() {
           <div className="flex items-center gap-2.5 sm:gap-3 lg:gap-4 shrink-0 lg:justify-self-end">
             {user ? (
             <>
-            <button
-              type="button"
-              onClick={signOut}
-              className="bounce-link hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-lg text-[14px] font-semibold text-slate-800 whitespace-nowrap transition-all duration-200 hover:bg-indigo-50/80 hover:text-indigo-700"
-            >
-              Sign Out
-            </button>
-            <Link
-              to="/settings"
-              aria-label="Account settings"
-              className="hidden sm:inline-flex rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
-            >
-              <Avatar name={user?.name} src={user?.avatar} size="w-8 h-8" textClass="text-[11px]" />
-            </Link>
+            <ProfileMenu user={user} onSignOut={signOut} />
             <Link
               to="/dashboard"
               className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap"

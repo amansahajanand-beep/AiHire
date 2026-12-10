@@ -1,4 +1,4 @@
-import { apiPostForm } from './client';
+import { apiGet, apiPostForm } from './client';
 
 /**
  * Upload resumes for a selected job.
@@ -23,3 +23,6 @@ export async function uploadResumesForScreening({ jobId, files }) {
 export async function uploadResumeFile({ file, jobId }) {
   return uploadResumesForScreening({ jobId, files: [file] });
 }
+
+/** Profile screenings used this month, with the plan's allowance (from the server). */
+export const fetchScreeningUsage = () => apiGet('/api/screening/usage');
