@@ -4,12 +4,26 @@ import {
   Eye, EyeOff, Upload, FileSearch, Zap, UserCheck, Mail, Lock, Sparkles,
 } from 'lucide-react';
 import { login } from '../api/auth';
+import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
+import { ROUTE_TITLES } from '../config/routeTitles';
+import useDocumentMeta from '../hooks/useDocumentMeta';
+import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
+import useNoindex from '../hooks/useNoindex';
+
+const LOGIN_SEO = {
+  title: ROUTE_TITLES['/login'],
+  description: 'Log in to your HireScop account to screen resumes, review candidate reports and manage your recruitment activities with ease.',
+  path: '/login',
+};
 
 export default function Login() {
+  useDocumentMeta(LOGIN_SEO);
+  useWithoutHeadTags('script[type="application/ld+json"]');
+  useWithoutHeadTags('meta[name="keywords"]');
+  useNoindex();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || '/dashboard';
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +36,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login({ email, password });
-      navigate(redirectTo, { replace: true });
+      navigate(resolvePostAuthPath(location.state?.from), { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
@@ -87,7 +101,7 @@ export default function Login() {
                   <input type="checkbox" className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 accent-indigo-600 focus:ring-indigo-500" />
                   <span className="text-xs text-slate-600">Remember me</span>
                 </label>
-                <Link to="/forgot-password" className="text-xs font-medium text-indigo-600 hover:text-indigo-700">Forgot password?</Link>
+                <Link to="/forgot-password" className="inline-block py-2 -my-2 text-xs font-medium text-indigo-600 hover:text-indigo-700">Forgot password?</Link>
               </div>
 
               <button
@@ -111,8 +125,8 @@ export default function Login() {
         <div className="px-6 sm:px-8 pb-6 flex items-center justify-between text-[11px] text-slate-500">
           <span>© {new Date().getFullYear()} HireScop</span>
           <span className="flex items-center gap-4">
-            <span>Privacy</span>
-            <span>Terms</span>
+            <Link to="/privacy-policy" className="hover:text-indigo-700 hover:underline underline-offset-2">Privacy</Link>
+            <Link to="/terms-and-conditions" className="hover:text-indigo-700 hover:underline underline-offset-2">Terms</Link>
           </span>
         </div>
       </div>

@@ -23,7 +23,7 @@ export function PageHero({ tag, title, accent, body, children }) {
           maskImage: 'linear-gradient(180deg, #000 55%, transparent)',
         }}
       />
-      <div className={`${WRAP} relative pt-12 sm:pt-16 text-center`}>
+      <div className={`${WRAP} relative pt-8 sm:pt-12 text-center`}>
         <span className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-white border border-indigo-100 text-[11px] font-medium text-indigo-700 shadow-sm">
           <Sparkles className="w-3 h-3" /> {tag}
         </span>
@@ -45,7 +45,7 @@ export function PageHero({ tag, title, accent, body, children }) {
 
 export function CtaBand({ title, body, primary, secondary }) {
   return (
-    <section className={`${WRAP} mt-20 sm:mt-24`}>
+    <section className={`${WRAP} mt-12 sm:mt-16`}>
       <div
         className="relative overflow-hidden rounded-[28px] px-6 py-12 sm:py-14 text-center text-white"
         style={{

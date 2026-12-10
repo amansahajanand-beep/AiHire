@@ -3,8 +3,22 @@ import { Link } from 'react-router-dom';
 import { MailCheck, ArrowLeft } from 'lucide-react';
 import { forgotPassword } from '../api/auth';
 import logo from '../assets/logo.png';
+import { ROUTE_TITLES } from '../config/routeTitles';
+import useDocumentMeta from '../hooks/useDocumentMeta';
+import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
+import useNoindex from '../hooks/useNoindex';
+
+const FORGOT_PASSWORD_SEO = {
+  title: ROUTE_TITLES['/forgot-password'],
+  description: 'Forgot your HireScop password? Reset it securely to regain access to your account and continue your recruitment activities',
+  path: '/forgot-password',
+};
 
 export default function ForgotPassword() {
+  useDocumentMeta(FORGOT_PASSWORD_SEO);
+  useWithoutHeadTags('script[type="application/ld+json"]');
+  useWithoutHeadTags('meta[name="keywords"]');
+  useNoindex();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);

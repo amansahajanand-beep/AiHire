@@ -5,7 +5,7 @@ export const PRICING_SEO = {
   title: 'HireScop Pricing: Free, Starter, Growth & Enterprise Plans',
   description:
     'HireScop pricing for AI resume screening. Start free, no card needed. Save with 6 and 12-month plans. Add Advanced Intelligence when needed.',
-  path: '/pricing/',
+  path: '/pricing',
 };
 
 export const PRICING_HERO = {
@@ -22,6 +22,14 @@ export const PRICE_NOTE_PLACEHOLDER = 'GST included / extra, confirm';
 // Core features: true = included, false = not included.
 export const CORE_FEATURES = ['Candidate Report', 'Executive Summary', 'Candidate Strengths', '100-Point Evaluation'];
 
+// What each core feature covers (shown when a feature row is opened). Taken from the pricing design.
+export const CORE_FEATURE_DETAILS = [
+  ['Recommendation from Job Description', 'AI based Candidates Scoring'],
+  ['Growth Patterns', 'Track From Last Job Continuity', 'All Over Experience in Field', 'Responsibilities'],
+  ['Capability', 'Specialization', 'Skills'],
+  ['Technical Skills', 'Experience', 'Education', 'Stability'],
+];
+
 // The PLAN DETAILS rows, in the order of the pricing design. A value is text, `true` (tick) or `null` (dash).
 // Rows a plan does not show in the design are simply left out of its `details` list.
 export const PLANS = [
@@ -33,10 +41,10 @@ export const PLANS = [
     cta: { label: 'Get Started', to: '/register' },
     core: [true, true, true, false],
     details: [
-      ['Profile screenings per month', '10'],
+      ['Profile screenings per month', '10'],
       ['Extra profiles', null],
     ],
-    advanced: { price: null, items: [false, false, false, false] },
+    advanced: { price: null, items: [false, false, false] },
   },
   {
     id: 'starter',
@@ -44,10 +52,10 @@ export const PLANS = [
     price: '₹999',
     per: '/ month',
     tagline: 'For Individuals & Small Teams',
-    cta: { label: 'Get Started', to: '/register' },
+    cta: { label: 'Get Started', to: '/register', continueTo: '/pricing/starter', requiresAuth: true },
     core: [true, true, true, false],
     details: [
-      ['Profile screenings per month', '100'],
+      ['Profile screenings per month', '100'],
       ['Extra profiles', '₹15 each'],
       ['Users', '1'],
       ['Create jobs', '10'],
@@ -71,10 +79,10 @@ export const PLANS = [
     per: '/ month',
     tagline: 'For Recruiters & Growing Agencies',
     popular: true,
-    cta: { label: 'Get Started', to: '/register' },
+    cta: { label: 'Get Started', to: '/register', continueTo: '/pricing/starter?plan=growth', requiresAuth: true },
     core: [true, true, true, true],
     details: [
-      ['Profile screenings per month', '300'],
+      ['Profile screenings per month', '300'],
       ['Extra profiles', '₹10 each'],
       ['Users', '2'],
       ['Create jobs', '20'],
@@ -101,7 +109,7 @@ export const PLANS = [
     cta: { label: 'Talk to Us', to: '/contact-us' },
     core: [true, true, true, true],
     details: [
-      ['Profile screenings per month', '1,000+'],
+      ['Profile screenings per month', '1,000+'],
       ['Extra profiles', null],
       ['Users', '5'],
       ['Create jobs', 'Unlimited'],
@@ -123,9 +131,17 @@ export const PLANS = [
 export const ADVANCED = {
   title: 'Advanced Intelligence',
   badge: 'PREMIUM',
-  // The four add-on features. The Free plan lists all four; paid plans list the last three (Growth and Enterprise
+  // The four add-on features. Plan cards list only the last three (Growth and Enterprise
   // already include 100-Point Evaluation, per FAQ 7).
   items: ['100-Point Evaluation', 'Risk / Gap Flags', 'Career Progression', 'Role-specific Interview Questions'],
+  // What each add-on feature covers, in the same order as `items` (an empty list = nothing to expand).
+  // 100-Point Evaluation reuses the same list shown under Core features.
+  details: [
+    ['Technical Skills', 'Experience', 'Education', 'Stability'],
+    ['Missing Skills', 'Missing Requirements', 'Missing Experience', 'Weak Areas'],
+    ['Candidate Custom Tags (Shortlisted, Rejected) etc.', 'Compare and Rank the Candidates'],
+    [],
+  ],
 };
 
 export const DURATION = {
@@ -133,16 +149,18 @@ export const DURATION = {
   body: 'Choose your plan length. The longer you pay for, the lower your price per profile.',
   highlight: 'Save up to 20% when you choose 12 Months',
   legend: 'Choose your Plan',
-  // months -> discount percent. 3 months has no discount in the design.
+  // Plan Duration choices (only these three). One subscription month is exactly 28 days, so a plan ends months x 28 days after the start date.
+  // Prices and discounts are unchanged: 3 months has no discount, 6 months 15%, 12 months 20%.
+  defaultOption: '12m',
   options: [
-    { months: 3, discount: 0 },
-    { months: 6, discount: 15 },
-    { months: 12, discount: 20, best: true },
+    { id: '3m', label: '3 Months', months: 3, discount: 0 },
+    { id: '6m', label: '6 Months', months: 6, discount: 15 },
+    { id: '12m', label: '12 Months', months: 12, discount: 20, best: true },
   ],
   // Duration plans exist for Starter and Growth only. `addOn` is the one-month Advanced Intelligence price.
   plans: [
-    { id: 'starter', name: 'Starter', monthly: 999, profiles: 100, addOn: 299 },
-    { id: 'growth', name: 'Growth', monthly: 1999, profiles: 300, addOn: 199 },
+    { id: 'starter', name: 'Starter', monthly: 999, profiles: 100, addOn: 299, extraProfile: 15 },
+    { id: 'growth', name: 'Growth', monthly: 1999, profiles: 300, addOn: 199, extraProfile: 10 },
   ],
   note: {
     before: 'Prices in ₹. [',

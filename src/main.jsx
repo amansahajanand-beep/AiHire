@@ -4,6 +4,9 @@ import { Provider } from 'react-redux';
 import './index.css';
 import App from './App.jsx';
 import { store } from './store';
+import { syncTitleWithUrl } from './config/routeTitles';
+
+syncTitleWithUrl();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

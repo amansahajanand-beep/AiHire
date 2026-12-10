@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
+import { ROUTE_TITLES } from '../../config/routeTitles';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
-import { CONTACT, CONTACT_ENDPOINT } from '../../config/site';
+import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
+import { CONTACT_ENDPOINT } from '../../config/site';
 import { CARD, PRIMARY_BG, PRIMARY_BTN, PageHero, WRAP } from './ui';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -38,35 +40,16 @@ function Field({ id, label, error, hint, children }) {
   );
 }
 
-function InfoRow({ icon: Icon, label, value }) {
-  return (
-    <li className="flex items-start gap-3">
-      <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
-        <Icon className="w-4 h-4" aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[12px] text-slate-700">{label}</p>
-        {value ? (
-          <p className="text-[13.5px] font-semibold text-slate-900 break-words">{value}</p>
-        ) : (
-          <p className="text-[13px] font-medium text-amber-700 bg-amber-50 border border-dashed border-amber-300 rounded-md px-2 py-0.5 inline-block mt-0.5">
-            [Placeholder: add {label.toLowerCase()}]
-          </p>
-        )}
-      </div>
-    </li>
-  );
-}
-
 const EMPTY = { name: '', email: '', subject: '', message: '' };
 
 export default function ContactUs() {
   useDocumentMeta({
-    title: 'Contact HireScop | AI Recruitment Software',
-    description: 'Get in touch with the HireScop team. Send us a message with your question about AI recruitment software and we will get back to you.',
+    title: ROUTE_TITLES['/contact-us'],
+    description: 'Contact HireScop for questions about AI recruitment software, plans, or a product demo. Send us a message and our team will get back to you soon.',
     path: '/contact-us',
   });
-
+  useWithoutHeadTags('script[type="application/ld+json"]');
+  useWithoutHeadTags('meta[name="keywords"]');
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: 'idle', message: '' });
@@ -126,8 +109,8 @@ export default function ContactUs() {
         body="Have a question about HireScop or AI recruitment software? Send us a message and the team will get back to you."
       />
 
-      <section className={`${WRAP} mt-12 sm:mt-14`}>
-        <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] items-start">
+      <section className={`${WRAP} mt-8 sm:mt-10`}>
+        <div className="mx-auto max-w-[720px]">
           <div className={`${CARD} p-5 sm:p-8`}>
             <h2 className="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] text-slate-900">Send us a message</h2>
             <p className="mt-1.5 text-[12.5px] text-slate-700">All fields are required.</p>
@@ -164,25 +147,6 @@ export default function ContactUs() {
             </form>
           </div>
 
-          <aside className="space-y-4">
-            <div className={`${CARD} p-5 sm:p-6`}>
-              <h2 className="text-[16px] font-bold text-slate-900">Contact information</h2>
-              <ul className="mt-5 space-y-5">
-                <InfoRow icon={Mail} label="Email" value={CONTACT.email} />
-                <InfoRow icon={Phone} label="Phone" value={CONTACT.phone} />
-                <InfoRow icon={MapPin} label="Address" value={CONTACT.address} />
-              </ul>
-            </div>
-            <div className={`${CARD} p-5 sm:p-6`} style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #F7F5FE 100%)' }}>
-              <div className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-indigo-700" aria-hidden />
-                <h2 className="text-[14px] font-bold text-slate-900">What happens next</h2>
-              </div>
-              <p className="mt-2.5 text-[12.5px] leading-relaxed text-slate-800">
-                Once you send your message, the HireScop team will read it and reply to the email address you provide.
-              </p>
-            </div>
-          </aside>
         </div>
       </section>
     </div>

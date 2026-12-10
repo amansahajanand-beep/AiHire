@@ -17,8 +17,10 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 HTML = Path(__file__).with_name("demo.html")
-DEST = ROOT / "public" / "images" / "meet-hirescop-ai-recruitment-software.webp"
-SCALE = 1.6  # 800x450 CSS px -> 1280x720 px (16:9)
+OUT = ROOT / "public" / "images"
+NAME = "meet-hirescop-ai-recruitment-software"
+# 800x450 CSS px -> 1280x720 px (1x file) and 2560x1440 px (-2x file)
+VARIANTS = ((1.6, ""), (3.2, "-2x"))
 T = 8.0
 BROWSERS = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -33,18 +35,20 @@ def main() -> None:
         sys.exit("Chrome or Edge not found")
     tmp = Path(tempfile.mkdtemp(prefix="mv_"))
     try:
-        png = tmp / "meet.png"
-        subprocess.run(
-            [
-                browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--force-device-scale-factor={SCALE}",
-                "--window-size=800,450", f"--user-data-dir={tmp / 'profile'}", "--virtual-time-budget=1500",
-                f"--screenshot={png}", f"{HTML.as_uri()}?t={T}",
-            ],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60,
-        )
-        DEST.parent.mkdir(parents=True, exist_ok=True)
-        Image.open(png).convert("RGB").save(DEST, "WEBP", quality=84, method=6)
-        print(f"{DEST.name}: {DEST.stat().st_size // 1024} KB")
+        OUT.mkdir(parents=True, exist_ok=True)
+        for scale, suffix in VARIANTS:
+            png = tmp / f"meet{suffix}.png"
+            subprocess.run(
+                [
+                    browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--force-device-scale-factor={scale}",
+                    "--window-size=800,450", f"--user-data-dir={tmp / ('profile' + suffix)}", "--virtual-time-budget=1500",
+                    f"--screenshot={png}", f"{HTML.as_uri()}?t={T}",
+                ],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60,
+            )
+            dest = OUT / f"{NAME}{suffix}.webp"
+            Image.open(png).convert("RGB").save(dest, "WEBP", quality=88 if suffix else 84, method=6)
+            print(f"{dest.name}: {dest.stat().st_size // 1024} KB")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

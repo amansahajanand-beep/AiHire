@@ -2,18 +2,19 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { SITE_URL } from '../../config/site';
+import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
 import { LEGAL_UPDATED, CONTACT_EMAIL } from './content';
 
 const WRAP = 'w-[94%] xl:w-[72%] max-w-[1120px] mx-auto';
 
-function Block({ block }) {
+function Block({ block, nofollowMail = false }) {
   if (typeof block === 'string') {
     const parts = block.split(CONTACT_EMAIL);
     return (
       <p className="text-[14px] leading-[1.75] text-slate-700">
         {parts.length > 1
           ? parts.flatMap((part, i) => (i < parts.length - 1
-            ? [part, <a key={i} href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-indigo-700 underline underline-offset-2">{CONTACT_EMAIL}</a>]
+            ? [part, <a key={i} href={`mailto:${CONTACT_EMAIL}`} rel={nofollowMail ? 'nofollow' : undefined} className="font-semibold text-indigo-700 underline underline-offset-2">{CONTACT_EMAIL}</a>]
             : [part]))
           : block}
       </p>
@@ -40,9 +41,7 @@ const HEAD_TAGS = [
 
 function useHead(doc, url) {
   useEffect(() => {
-    const previousTitle = document.title;
     const restore = [];
-    document.title = doc.metaTitle;
     HEAD_TAGS.forEach(([selector, attr, value]) => {
       const el = document.head.querySelector(selector);
       if (!el) return;
@@ -50,23 +49,33 @@ function useHead(doc, url) {
       el.setAttribute(attr, value(doc, url));
     });
     return () => {
-      document.title = previousTitle;
       restore.forEach(([el, attr, old]) => el.setAttribute(attr, old));
     };
   }, [doc, url]);
 }
 
+/** Scrolls to a section without touching the address bar (no "#section" is added to the URL). */
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  el.focus({ preventScroll: true });
+}
+
 /** Shared layout for the Privacy Policy and Terms & Conditions pages. */
-export default function LegalPage({ doc, other }) {
+export default function LegalPage({ doc, other, noSchema = false, noKeywords = false, nofollowMail = false }) {
   const url = `${SITE_URL}${doc.path}`;
   const { pathname } = useLocation();
   useEffect(() => {
     if (!window.location.hash) window.scrollTo(0, 0);
   }, [pathname]);
   useHead(doc, url);
+  useWithoutHeadTags('script[type="application/ld+json"]', noSchema);
+  useWithoutHeadTags('meta[name="keywords"]', noKeywords);
   return (
-    <article className={`${WRAP} pt-12 sm:pt-16 pb-10`}>
-      <Link to="/" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-indigo-700 hover:text-indigo-900">
+    <article className={`${WRAP} pt-8 sm:pt-12 pb-8`}>
+      <Link to="/" className="inline-flex items-center gap-1.5 py-2 text-[13px] font-semibold text-indigo-700 hover:text-indigo-900">
         <ArrowLeft className="w-3.5 h-3.5" /> Back to home
       </Link>
 
@@ -77,13 +86,19 @@ export default function LegalPage({ doc, other }) {
         <p className="mt-5 text-[15px] leading-relaxed text-slate-700">{doc.intro}</p>
       </header>
 
-      <div className="mt-12 grid gap-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14">
         <nav aria-label={`${doc.title} contents`} className="lg:sticky lg:top-24 lg:self-start">
           <p className="text-[12px] font-bold uppercase tracking-wider text-slate-900">On this page</p>
           <ul className="mt-3 space-y-1.5 border-l border-slate-200 pl-4">
             {doc.sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="bounce-link inline-block text-[13px] font-medium text-slate-700 hover:text-indigo-700">{s.title}</a>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection(s.id)}
+                  className="bounce-link inline-block py-1 text-left text-[13px] font-medium text-slate-700 hover:text-indigo-700"
+                >
+                  {s.title}
+                </button>
               </li>
             ))}
           </ul>
@@ -91,10 +106,10 @@ export default function LegalPage({ doc, other }) {
 
         <div className="min-w-0 max-w-[760px] space-y-10">
           {doc.sections.map((s) => (
-            <section key={s.id} id={s.id} className="scroll-mt-24">
+            <section key={s.id} id={s.id} tabIndex={-1} className="scroll-mt-24 focus:outline-none">
               <h2 className="text-[20px] sm:text-[22px] font-bold tracking-tight text-slate-900">{s.title}</h2>
               <div className="mt-3 space-y-3.5">
-                {s.body.map((b, i) => <Block key={i} block={b} />)}
+                {s.body.map((b, i) => <Block key={i} block={b} nofollowMail={nofollowMail} />)}
               </div>
             </section>
           ))}

@@ -1,10 +1,11 @@
-
+import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ChevronDown } from 'lucide-react';
 
 import logo from '../../assets/logo.png';
 import { FOOTER_COLUMNS } from '../../config/site';
 
-const linkClass = 'bounce-link inline-block text-[13px] leading-snug font-medium text-slate-800 hover:text-indigo-700';
+const linkClass = 'bounce-link inline-flex items-center text-[13px] leading-snug font-medium text-slate-900 hover:text-indigo-700';
 
 // lucide-react no longer ships brand icons, so the social icons are inline SVGs.
 const fill = { viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true, className: 'w-4 h-4' };
@@ -20,7 +21,7 @@ const SOCIALS = [
   },
   {
     label: 'Instagram',
-    href: 'https://www.instagram.com/',
+    href: 'https://www.instagram.com/thehirescop/',
     icon: (
       <svg {...line}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" /></svg>
     ),
@@ -34,14 +35,14 @@ const SOCIALS = [
   },
   {
     label: 'Twitter',
-    href: 'https://twitter.com/',
+    href: 'https://x.com/thehirescop',
     icon: (
       <svg {...fill}><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
     ),
   },
   {
     label: 'YouTube',
-    href: 'https://www.youtube.com/',
+    href: 'https://www.youtube.com/@HireScop',
     icon: (
       <svg {...line}><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="M10 9.5v5l4.5-2.5z" fill="currentColor" /></svg>
     ),
@@ -79,8 +80,102 @@ function BrandBlock({ className = '' }) {
   );
 }
 
+function FooterSection({ col, open, onToggle, renderLink, desktop }) {
+  const uid = useId();
+  const buttonId = `${uid}-btn`;
+  const panelId = `${uid}-panel`;
+  const headingClass = 'text-[13px] font-bold text-slate-900';
+
+  // A heading with no links under it has nothing to expand, so it stays a plain label (no dead button).
+  if (col.items.length === 0) {
+    return (
+      <div className="min-w-0 border-b border-slate-200/80 lg:border-b-0">
+        <p className={`${headingClass} flex min-h-12 items-center lg:min-h-11`}>{col.label}</p>
+      </div>
+    );
+  }
+
+  // Laptop and wider: plain heading with the links always shown (no dropdown).
+  if (desktop) {
+    return (
+      <div className="min-w-0">
+        <p className={`${headingClass} m-0 flex min-h-11 items-center`}>{col.label}</p>
+        <ul className="space-y-1 pb-3">
+          {col.items.map((item) => (
+            <li key={item.label}>{renderLink(item)}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-w-0 border-b border-slate-200/80">
+      <div className="m-0">
+        <button
+          type="button"
+          id={buttonId}
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className={`${headingClass} group flex min-h-12 w-full items-center justify-between gap-2 rounded-md text-left transition-colors hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 lg:min-h-11`}
+        >
+          <span>{col.label}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-4 w-4 shrink-0 text-indigo-600 transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
+      {/* grid-rows 0fr -> 1fr animates height without measuring; inert keeps collapsed links out of the tab order. */}
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={buttonId}
+        inert={!open}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+      >
+        <div className="overflow-hidden">
+          <ul className="space-y-0 pb-3 lg:space-y-1">
+            {col.items.map((item) => (
+              <li key={item.label}>{renderLink(item)}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const DESKTOP_QUERY = '(min-width: 1024px)';
+
+// True on laptop-sized screens and up (Tailwind lg); the footer dropdowns only exist below that.
+function useIsDesktop() {
+  const get = () => typeof window !== 'undefined' && window.matchMedia(DESKTOP_QUERY).matches;
+  const [desktop, setDesktop] = useState(get);
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_QUERY);
+    const onChange = () => setDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return desktop;
+}
+
 export default function PublicFooter() {
   const { pathname, hash } = useLocation();
+  const desktop = useIsDesktop();
+  // Sections open and close independently. All start closed below laptop width; a tap opens one (laptops show all five).
+  const [openSections, setOpenSections] = useState(() => new Set());
+  const toggle = (label) =>
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
+
   const handleHashClick = (to) => {
     if (!to?.startsWith('/#')) return;
     const targetHash = to.slice(1);
@@ -90,39 +185,44 @@ export default function PublicFooter() {
     }
   };
 
+  const renderLink = (item) =>
+    item.soon ? (
+      <span className="inline-flex items-center min-h-10 lg:min-h-8 text-[13px] leading-snug font-medium text-slate-800 cursor-default">{item.label}</span>
+    ) : (
+      <Link
+        to={item.to}
+        onClick={() => handleHashClick(item.to)}
+        className={`${linkClass} min-h-10 lg:min-h-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2`}
+      >
+        {item.label}
+      </Link>
+    );
+
   return (
-    <footer className="overflow-x-clip">
-      <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto mt-14 pt-10 pb-8 border-t border-slate-200/80">
+    <footer className="mt-10 overflow-x-clip border-t border-slate-200 bg-white backdrop-blur-md">
+      <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-8 pb-6">
         <BrandBlock className="text-left" />
 
-        {/* One responsive grid for every screen size: 2 columns on phones, 3 on tablets, 6 on large screens. */}
+        {/* Dropdowns below laptop width (stacked on phones, two columns on tablets); on laptops all five columns are open. */}
         {FOOTER_COLUMNS.length > 0 && (
           <nav
             aria-label="Footer"
-            className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 sm:gap-x-8 gap-y-8"
+            className="mt-6 grid grid-cols-1 items-start gap-x-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-6"
           >
             {FOOTER_COLUMNS.map((col) => (
-              <div key={col.label} className="min-w-0">
-                <p className="text-[13px] font-bold text-slate-900">{col.label}</p>
-                {col.items.length > 0 && (
-                  <ul className="mt-3 space-y-2.5">
-                    {col.items.map((item) => (
-                      <li key={item.label}>
-                        {item.soon ? (
-                          <span className="inline-block text-[13px] leading-snug font-medium text-slate-800 cursor-default">{item.label}</span>
-                        ) : (
-                          <Link to={item.to} onClick={() => handleHashClick(item.to)} className={linkClass}>{item.label}</Link>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <FooterSection
+                key={col.label}
+                col={col}
+                open={openSections.has(col.label)}
+                onToggle={() => toggle(col.label)}
+                renderLink={renderLink}
+                desktop={desktop}
+              />
             ))}
           </nav>
         )}
 
-        <div className="mt-10 pt-6 border-t border-slate-200/80 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
+        <div className="mt-8 pt-6 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
           <p className="text-[12.5px] text-slate-800 text-center">© 2026 HireScop. All rights reserved.</p>
           <SocialLinks />
         </div>
