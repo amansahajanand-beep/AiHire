@@ -100,6 +100,21 @@ const devRouteStatus = () => ({
   },
 })
 
+// Dev server only (apply: 'serve', so it never touches `npm run build` or production): in the local page source, point the
+// og:image / og:image:secure_url / twitter:image tags at this machine's own /images/ folder, so clicking the link in
+// DevTools opens the local file instead of hirescop.com. The built pages keep the absolute https://hirescop.com URL.
+const devLocalShareImage = () => ({
+  name: 'dev-local-share-image',
+  apply: 'serve',
+
+  transformIndexHtml(html) {
+    return html.replace(
+      /(<meta\s+(?:property="og:image(?::secure_url)?"|name="twitter:image")\s+content=")https:\/\/hirescop\.com(\/images\/[^"]+")/g,
+      '$1$2'
+    )
+  },
+})
+
 // Existing prerender support for vite preview.
 const servePrerenderedPages = () => ({
   name: 'serve-prerendered-pages',
@@ -120,6 +135,16 @@ const servePrerenderedPages = () => ({
         fs.existsSync(path.join(outDir, clean, 'index.html'))
       ) {
         req.url = `${clean}/index.html${query ? `?${query}` : ''}`
+      } else if (
+        clean &&
+        !path.extname(clean) &&
+        !clean.startsWith('/api') &&
+        (req.method === 'GET' || req.method === 'HEAD') &&
+        fs.existsSync(path.join(outDir, 'app-shell.html'))
+      ) {
+        // Routes without their own pre-rendered HTML (/pricing/starter, /thank-you, unknown URLs...) get the clean SPA
+        // shell, like the production server fallback, not index.html (which holds the whole home page + its hero image).
+        req.url = `/app-shell.html${query ? `?${query}` : ''}`
       }
 
       next()
@@ -142,6 +167,7 @@ export default defineConfig(({ mode, command }) => {
       react(),
       tailwindcss(),
       devRouteStatus(),
+      devLocalShareImage(),
       servePrerenderedPages(),
     ],
 
@@ -162,6 +188,7 @@ export default defineConfig(({ mode, command }) => {
         'convert-susan-towns-thumb.trycloudflare.com',
         'closes-shakira-minute-prove.trycloudflare.com',
         'colon-ethernet-placing-citysearch.trycloudflare.com',
+        'elements-rod-duties-woods.trycloudflare.com',
       ],
 
       proxy: {

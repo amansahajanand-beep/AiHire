@@ -15,6 +15,15 @@ import { fileURLToPath } from 'node:url';
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const indexPath = path.join(dist, 'index.html');
 
+// Keep a clean copy of the SPA shell (an empty #root, no page content) BEFORE the home page is rendered over dist/index.html.
+// Routes that have no HTML of their own (e.g. /pricing/starter, /thank-you, /reset-password, unknown URLs) must fall back to THIS
+// file, not to index.html: index.html now holds the whole home page, so every such visit would download the home hero image
+// before React replaced it. Point the server's SPA fallback at /app-shell.html (see vercel.json and deploy/).
+const shellPath = path.join(dist, 'app-shell.html');
+if (fs.existsSync(indexPath) && fs.readFileSync(indexPath, 'utf8').includes('<div id="root"></div>')) {
+  fs.copyFileSync(indexPath, shellPath);
+}
+
 const CANDIDATES = [
   process.env.CHROME_PATH,
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',

@@ -91,18 +91,19 @@ export const COMPARE = {
   ],
 };
 
+// Each item has a `rating` from 0 to 5 in steps of 0.5; the stars on the card are drawn from it.
 // Customer reviews, taken from the "Reviews" section of the home-page document. Add `image: '/path.jpg'`
 // to an item to show a face photo; without one the card shows the person's initials.
 export const REVIEWS = {
   h2: 'Satisfied Recruiters With HireScop AI Recruitment Platform',
   body: 'Trusted by recruitment agencies, staffing agencies, and enterprise HR teams',
   items: [
-    { quote: 'Previously, our screening process could be quite lengthy. Now we can upload CVs and utilise HireScop’s AI recruitment platform to analyse and rank candidates, alongside displaying an easy to understand 0-100 match score. This has significantly sped up our shortlisting.', name: 'Rohit Menon', role: 'Head of Talent Acquisition', company: 'HR Team' },
-    { quote: 'I require a method to analyse and assess candidates. HireScop uses AI to analyse a candidate’s resume and identify suitable skills. It then produces a prioritised shortlist for me. This is all done automatically.', name: 'Sana Qureshi', role: 'Founder', company: 'Recruitment Agency' },
-    { quote: 'We can use the candidate match score to easily determine which candidates best suit a role. We can analyse a person’s summary and decide who moves forward. This also helps us to maintain consistency in our recruitment process.', name: 'Daniel Carter', role: 'Recruitment Manager', company: 'Staffing Team' },
-    { quote: 'Previously, we would handle all processes in spreadsheets. Now we use HireScop’s AI recruitment software to shortlist, rank and analyse candidates in one place. It reduces our hiring time.', name: 'Meera Iyer', role: 'HR Business Partner', company: 'Enterprise HR Team' },
-    { quote: 'As our HR team is small, we greatly benefited from using AI hiring technology. HireScop allows us to analyse, and shortlist candidates based on their credentials, without increasing our workload.', name: 'Aditya Rao', role: 'Co-Founder', company: 'Startup Team' },
-    { quote: 'I was fearful that good candidates may be missed by the AI, it has highlighted areas of experience which we may not have considered. We continue to take the final recruitment decision.', name: 'Laura Bennett', role: 'Talent Acquisition Lead', company: 'Talent Acquisition Team' },
+    { quote: 'Previously, our screening process could be quite lengthy. Now we can upload CVs and utilise HireScop’s AI recruitment platform to analyse and rank candidates, alongside displaying an easy to understand 0-100 match score. This has significantly sped up our shortlisting.', rating: 5, name: 'Rohit Menon', role: 'Head of Talent Acquisition', company: 'HR Team' },
+    { quote: 'I require a method to analyse and assess candidates. HireScop uses AI to analyse a candidate’s resume and identify suitable skills. It then produces a prioritised shortlist for me. This is all done automatically.', rating: 4, name: 'Sana Qureshi', role: 'Founder', company: 'Recruitment Agency' },
+    { quote: 'We can use the candidate match score to easily determine which candidates best suit a role. We can analyse a person’s summary and decide who moves forward. This also helps us to maintain consistency in our recruitment process.', rating: 3.5, name: 'Daniel Carter', role: 'Recruitment Manager', company: 'Staffing Team' },
+    { quote: 'Previously, we would handle all processes in spreadsheets. Now we use HireScop’s AI recruitment software to shortlist, rank and analyse candidates in one place. It reduces our hiring time.', rating: 4, name: 'Meera Iyer', role: 'HR Business Partner', company: 'Enterprise HR Team' },
+    { quote: 'As our HR team is small, we greatly benefited from using AI hiring technology. HireScop allows us to analyse, and shortlist candidates based on their credentials, without increasing our workload.', rating: 3, name: 'Aditya Rao', role: 'Co-Founder', company: 'Startup Team' },
+    { quote: 'I was fearful that good candidates may be missed by the AI, it has highlighted areas of experience which we may not have considered. We continue to take the final recruitment decision.', rating: 2.5, name: 'Laura Bennett', role: 'Talent Acquisition Lead', company: 'Talent Acquisition Team' },
   ],
 };
 

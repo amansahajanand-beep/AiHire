@@ -14,7 +14,7 @@ const BASE_TOP_LINK =
 const TOP_LINK =
   `${BASE_TOP_LINK} hover:text-indigo-700`;
 
-function DesktopItem({ item, onHashClick }) {
+function DesktopItem({ item, onHashClick, open, onToggle, onClose }) {
   if (!item.items) {
     if (item.soon || !item.to) {
       return <span className={`${BASE_TOP_LINK} h-16 cursor-default hover:text-indigo-700`}>{item.label}</span>;
@@ -28,12 +28,18 @@ function DesktopItem({ item, onHashClick }) {
   }
 
   return (
-    <div className="relative group">
-      <button type="button" className={`${TOP_LINK} h-16 group-hover:text-indigo-700 group-focus-within:text-indigo-700`}>
+    <div className="relative">
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        onClick={onToggle}
+        className={`${TOP_LINK} h-16 ${open ? 'text-indigo-700' : ''}`}
+      >
         {item.label}
-        <ChevronDown className="w-3.5 h-3.5 transition-transform group-hover:rotate-180 group-focus-within:rotate-180" />
+        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full">
+      <div className={`${open ? 'visible opacity-100' : 'invisible opacity-0'} transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full`}>
         <div className="w-[260px] rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(18,18,28,0.3)]">
           {item.items.map((sub) => (
             sub.soon || !sub.to ? (
@@ -47,7 +53,7 @@ function DesktopItem({ item, onHashClick }) {
               <Link
                 key={sub.to}
                 to={sub.to}
-                onClick={() => onHashClick(sub.to)}
+                onClick={() => { onHashClick(sub.to); onClose(); }}
                 className="bounce-link block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-800 hover:bg-indigo-50 hover:text-indigo-700"
               >
                 {sub.label}
@@ -176,6 +182,30 @@ export default function PublicHeader() {
   const [openFor, setOpenFor] = useState(null);
   const mobileOpen = openFor === routeKey;
   const setMobileOpen = (next) => setOpenFor((cur) => ((typeof next === 'function' ? next(cur === routeKey) : next) ? routeKey : null));
+  // Same idea for the desktop dropdowns: one open at a time, remembered with the route it was opened on, so
+  // navigating to another page closes it. Click toggles it; a press outside the nav or Escape closes it.
+  const [dropdownKey, setDropdownKey] = useState(null);
+  const openDropdown = dropdownKey?.startsWith(`${routeKey}::`) ? dropdownKey.slice(routeKey.length + 2) : null;
+  const toggleDropdown = (label) => setDropdownKey(openDropdown === label ? null : `${routeKey}::${label}`);
+  const closeDropdown = () => setDropdownKey(null);
+  const desktopNavRef = useRef(null);
+  useEffect(() => {
+    if (!openDropdown) return undefined;
+    const onPointerDown = (ev) => {
+      if (!desktopNavRef.current?.contains(ev.target)) setDropdownKey(null);
+    };
+    const onKeyDown = (ev) => {
+      if (ev.key !== 'Escape') return;
+      setDropdownKey(null);
+      desktopNavRef.current?.querySelector('button[aria-expanded="true"]')?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openDropdown]);
   const menuRef = useRef(null);
   const toggleRef = useRef(null);
   // While the mobile menu is open: a press outside it (and outside its toggle button) or the Escape key closes it.
@@ -217,8 +247,17 @@ export default function PublicHeader() {
           </Link>
 
           {hasNav ? (
-            <nav className="hidden lg:flex items-center justify-center gap-4 xl:gap-6 lg:justify-self-center min-w-0" aria-label="Main">
-              {NAV.map((item) => <DesktopItem key={item.label} item={item} onHashClick={handleHashClick} />)}
+            <nav ref={desktopNavRef} className="hidden lg:flex items-center justify-center gap-4 xl:gap-6 lg:justify-self-center min-w-0" aria-label="Main">
+              {NAV.map((item) => (
+                <DesktopItem
+                  key={item.label}
+                  item={item}
+                  onHashClick={handleHashClick}
+                  open={openDropdown === item.label}
+                  onToggle={() => toggleDropdown(item.label)}
+                  onClose={closeDropdown}
+                />
+              ))}
             </nav>
           ) : (
             <div className="hidden lg:block" aria-hidden />

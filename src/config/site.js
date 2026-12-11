@@ -11,6 +11,8 @@ export const REVIEWS_ENABLED = true;
 export const HERO_VIDEO_SRC = '/hero.mp4';
 export const HERO_VIDEO_POSTER = '/hero-poster.jpg';
 export const HERO_ALT = 'HireScop: AI Recruitment Software';
+// Describes the hero picture itself (the resume-screening dashboard shown in the video poster).
+export const HERO_IMAGE_ALT = 'HireScop resume screening dashboard showing six candidates for a Full Stack Developer role ranked by AI match score';
 
 // Canonical site URL (used for canonical / Open Graph / structured data).
 export const SITE_URL = 'https://hirescop.com';
@@ -76,7 +78,6 @@ const ALL_NAV = [
     items: [
       { label: 'About Us', to: '/about-us' },
       { label: 'Contact Us', to: '/contact-us' },
-      { label: 'Pricing', to: PRICING_LINK, soon: !PRICING_ENABLED },
     ],
   },
 ];

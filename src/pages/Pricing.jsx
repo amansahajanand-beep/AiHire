@@ -24,6 +24,15 @@ import {
 } from './pricing/content';
 import { BREADCRUMB_JSON_LD, FAQ_JSON_LD, PRODUCT_JSON_LD } from './pricing/schema';
 
+/* The plan buttons (Get Started / Talk to Us) use the same violet as the home page's main "Start For Free" button
+   (BTN_TONES.hero in Landing.jsx) and its shared `btn-grad-3d` style, so the CTA looks the same on every page. */
+const PLAN_CTA_STYLE = {
+  background: 'linear-gradient(135deg, #7656EE 0%, #5330D0 100%)',
+  '--btn-rim': '#3A1FA3',
+  '--btn-glow': 'rgba(83, 48, 208, 0.7)',
+};
+const PLAN_CTA_CLASS = PRIMARY_BTN.replace('btn-primary-3d', 'btn-grad-3d');
+
 /**
  * Smooth-scroll to a card by id, leaving room for the sticky header, then flash a ring around it so the
  * destination is obvious even when it is already on screen (desktop shows all four plans in one row).
@@ -132,7 +141,7 @@ function PlanCta({ plan, onPick, className }) {
   const getStarted = useGetStarted();
   return plan.cta.scrollTo ? (
     // Starter / Growth: take the visitor to that plan's "Pay for Longer, Save More" card.
-    <a href={`#${plan.cta.scrollTo}`} onClick={(e) => goToCard(e, plan.cta.scrollTo)} className={className} style={PRIMARY_BG}>
+    <a href={`#${plan.cta.scrollTo}`} onClick={(e) => goToCard(e, plan.cta.scrollTo)} className={className} style={PLAN_CTA_STYLE}>
       {plan.cta.label}
     </a>
   ) : (
@@ -140,7 +149,7 @@ function PlanCta({ plan, onPick, className }) {
       to={plan.cta.to}
       onClick={plan.cta.requiresAuth ? (e) => getStarted(e, { to: plan.cta.continueTo || plan.cta.to, returnTo: `/pricing?plan=${plan.id}`, onSignedIn: () => onPick(plan.id) }) : undefined}
       className={className}
-      style={PRIMARY_BG}
+      style={PLAN_CTA_STYLE}
     >
       {plan.cta.label}
     </Link>
@@ -187,7 +196,7 @@ function PlanCard({ plan, onPick }) {
       </p>
       <p data-plan-tagline className="mt-2 sm:min-h-[2.5em] text-[12.5px] leading-snug text-slate-700">{plan.tagline}</p>
 
-      <PlanCta plan={plan} onPick={onPick} className={`${PRIMARY_BTN} mt-4 w-full`} />
+      <PlanCta plan={plan} onPick={onPick} className={`${PLAN_CTA_CLASS} mt-4 w-full`} />
 
       <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700">Core features</p>
       <ul className="mt-2 divide-y divide-slate-100">

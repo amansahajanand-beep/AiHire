@@ -59,7 +59,7 @@ function SocialLinks() {
             target="_blank"
             rel="noopener noreferrer nofollow"
             aria-label={label}
-            className="btn-3d w-9 h-9 rounded-lg border border-slate-300 bg-white text-slate-800 hover:text-indigo-700 hover:border-indigo-300 inline-flex items-center justify-center"
+            className="btn-3d w-10 h-10 rounded-full border border-slate-300 bg-white text-slate-800 hover:text-indigo-700 hover:border-indigo-300 inline-flex items-center justify-center"
           >
             {icon}
           </a>
@@ -72,10 +72,10 @@ function SocialLinks() {
 function BrandBlock({ className = '' }) {
   return (
     <div className={className}>
-      <Link to="/" className="inline-flex items-center" aria-label="HireScop home">
-        <img src={logo} alt="HireScop" width="170" height="52" className="h-9 w-auto max-w-[170px] object-contain" />
+      <Link to="/" className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2" aria-label="HireScop home">
+        <img src={logo} alt="HireScop" width="760" height="231" className="h-11 w-auto object-contain sm:h-12" />
       </Link>
-      <p className="mt-3 text-[13px] font-medium text-slate-800">AI-Powered Hiring Intelligence.</p>
+      <p className="mt-3.5 text-[13.5px] font-medium leading-snug text-slate-800 sm:text-[14px]">AI-Powered Hiring Intelligence.</p>
     </div>
   );
 }
@@ -199,15 +199,15 @@ export default function PublicFooter() {
     );
 
   return (
-    <footer className="mt-10 overflow-x-clip border-t border-slate-200 bg-white backdrop-blur-md">
-      <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-8 pb-6">
+    <footer className="mt-10 overflow-x-clip border-t border-slate-200 bg-[#F8F7FE]">
+      <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-10 pb-6">
         <BrandBlock className="text-left" />
 
         {/* Dropdowns below laptop width (stacked on phones, two columns on tablets); on laptops all five columns are open. */}
         {FOOTER_COLUMNS.length > 0 && (
           <nav
             aria-label="Footer"
-            className="mt-6 grid grid-cols-1 items-start gap-x-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-6"
+            className="mt-8 grid grid-cols-1 items-start gap-x-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-6"
           >
             {FOOTER_COLUMNS.map((col) => (
               <FooterSection
@@ -222,9 +222,28 @@ export default function PublicFooter() {
           </nav>
         )}
 
-        <div className="mt-8 pt-6 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
-          <p className="text-[12.5px] text-slate-800 text-center">© 2026 HireScop. All rights reserved.</p>
+      </div>
+
+      {/* Oversized, faded brand name that fades out towards the bottom; decorative only. */}
+      <div aria-hidden="true" className="pointer-events-none mt-6 select-none text-center sm:mt-8">
+        <span
+          className="block bg-gradient-to-b from-indigo-300/50 via-indigo-200/35 to-indigo-200/15 bg-clip-text font-extrabold leading-[1.08] tracking-[-0.04em] text-transparent"
+          style={{ fontSize: 'clamp(56px, 17.5vw, 260px)' }}
+        >
+          HireScop
+        </span>
+      </div>
+
+      <div className="relative w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pb-6 mt-2 sm:-mt-8">
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
           <SocialLinks />
+          <ul className="flex items-center gap-5 text-[13px] font-medium text-slate-800">
+            <li><Link to="/privacy-policy" className="hover:text-indigo-700 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Privacy Policy</Link></li>
+            <li><Link to="/terms-and-conditions" className="hover:text-indigo-700 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Terms &amp; Conditions</Link></li>
+          </ul>
+        </div>
+        <div className="mt-5 border-t border-slate-200 pt-4">
+          <p className="text-[12.5px] text-slate-700 text-center sm:text-left">© 2026 HireScop. All rights reserved.</p>
         </div>
       </div>
     </footer>
