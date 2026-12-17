@@ -41,7 +41,7 @@ def cycle_window(db: Session, user: User, now: datetime | None = None) -> tuple[
     now = now or datetime.utcnow()
     invoice = (
         db.query(Invoice)
-        .filter(Invoice.user_id == user.id, Invoice.status == "Paid", Invoice.months > 0, Invoice.period_start <= now, Invoice.period_end > now)  # add-on-only invoices (months 0) are not a plan cycle
+        .filter(Invoice.user_id == user.workspace_owner_id, Invoice.status == "Paid", Invoice.months > 0, Invoice.period_start <= now, Invoice.period_end > now)  # add-on-only invoices (months 0) are not a plan cycle
         .order_by(Invoice.period_start.desc())
         .first()
     )
@@ -58,19 +58,19 @@ def usage_snapshot(db: Session, user: User, now: datetime | None = None) -> dict
     start, end = cycle_window(db, user, now)
     used = (
         db.query(Candidate)
-        .filter(Candidate.user_id == user.id, Candidate.screening_status == "completed",
+        .filter(Candidate.user_id == user.workspace_owner_id, Candidate.screening_status == "completed",
                 Candidate.screened_on >= start, Candidate.screened_on < end)
         .count()
     )
     pending = (
         db.query(Candidate)
-        .filter(Candidate.user_id == user.id, Candidate.screening_status.in_(("queued", "processing")),
+        .filter(Candidate.user_id == user.workspace_owner_id, Candidate.screening_status.in_(("queued", "processing")),
                 Candidate.created_at >= max(start, now - PENDING_WINDOW))
         .count()
     )
-    limit = monthly_screening_limit(user.plan)
+    limit = monthly_screening_limit(user.workspace_plan_owner.plan)
     return {
-        "plan": (user.plan or "").strip() or "Free",
+        "plan": (user.workspace_plan_owner.plan or "").strip() or "Free",
         "limit": limit,
         "used": used,
         "pending": pending,

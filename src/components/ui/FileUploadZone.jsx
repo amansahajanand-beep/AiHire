@@ -81,14 +81,14 @@ export default function FileUploadZone({
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        className="rounded-2xl border border-dashed border-indigo-200 bg-[radial-gradient(rgba(107,71,230,0.13)_1px,transparent_1px)] [background-size:14px_14px] bg-slate-50/40 px-6 py-16 text-center hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors cursor-pointer"
+        className="relative rounded-2xl border border-dashed border-indigo-200 bg-[radial-gradient(rgba(107,71,230,0.13)_1px,transparent_1px)] [background-size:14px_14px] bg-slate-50/40 px-6 py-16 text-center hover:border-indigo-400 hover:bg-indigo-50/30 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-300 transition-colors cursor-pointer"
       >
         <input
           type="file"
           multiple
           accept={docsOk ? '.pdf,.doc,.docx,application/pdf' : '.pdf,application/pdf'}
           onChange={handleSelect}
-          className="hidden"
+          className="sr-only"
           id="file-upload"
           disabled={files.length >= maxFiles}
         />
@@ -96,20 +96,20 @@ export default function FileUploadZone({
           <div className="w-12 h-12 mx-auto mb-4 rounded-2xl bg-white border border-slate-200 shadow-[0_4px_12px_-4px_rgba(18,18,28,0.12)] flex items-center justify-center">
             <Upload className="w-5 h-5 text-indigo-600" strokeWidth={1.8} />
           </div>
-          <p className="text-[13px] font-semibold text-slate-900">Drop resumes here</p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-ui font-semibold text-slate-900">Drop resumes here</p>
+          <p className="text-meta text-slate-500 mt-1">
             or <span className="font-semibold text-indigo-600">click to browse</span> from your computer
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {[docsOk ? 'PDF + Docs' : 'PDF only', `Max ${maxFiles} files`, `${formatFileSize(maxFileSize)} per file`, `${formatFileSize(maxTotalSize).replace('.0 MB', ' MB')} total`].map((chip) => (
-              <span key={chip} className="px-2.5 h-6 inline-flex items-center rounded-md border border-slate-200 bg-white text-[10.5px] font-mono text-slate-600">{chip}</span>
+              <span key={chip} className="px-2.5 h-6 inline-flex items-center rounded-md border border-slate-200 bg-white text-meta font-mono text-slate-600">{chip}</span>
             ))}
           </div>
         </label>
       </div>
 
       {errors.length > 0 && (
-        <div className="mt-3 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-4 py-3 space-y-1">
+        <div className="mt-3 text-ui text-red-600 bg-red-50 border border-red-100 rounded-lg px-4 py-3 space-y-1">
           {errors.map((msg) => (
             <p key={msg}>{msg}</p>
           ))}
@@ -125,8 +125,8 @@ export default function FileUploadZone({
                   <FileText className="w-4 h-4 text-red-500" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-800 truncate">{file.name}</p>
-                  <p className="text-xs text-slate-400">{formatFileSize(file.size)}</p>
+                  <p className="text-ui font-medium text-slate-800 truncate">{file.name}</p>
+                  <p className="text-meta text-slate-500">{formatFileSize(file.size)}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">

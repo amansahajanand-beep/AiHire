@@ -31,7 +31,11 @@ async function parseResponse(res) {
       ? detail
       : Array.isArray(detail)
         ? detail.map((d) => d.msg || JSON.stringify(d)).join(', ')
-        : data?.message || data?.error || `Request failed (${res.status})`;
+        : data?.message || data?.error
+          // 502/504 normally come from a proxy in front of the API (the API's own message was replaced): say so plainly.
+          || (res.status === 502 || res.status === 504
+            ? 'The server could not be reached right now. Please try again in a moment.'
+            : `Request failed (${res.status})`);
     throw new ApiError(message, { status: res.status, payload: data });
   }
 

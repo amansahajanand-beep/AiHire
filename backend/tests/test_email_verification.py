@@ -142,6 +142,17 @@ def test_resend_cooldown_rotation_and_generic_answer(env):
     assert a.json() == b.json() == unknown.json() and len(SENT) == 2
 
 
+def test_resend_says_so_when_smtp_is_not_configured(env, monkeypatch):
+    """No SMTP at all is server-wide, so it is reported (503) instead of a false "a link has been sent"; the answer is the
+    same for every address, so it still reveals nothing about which emails exist."""
+    client, _ = env
+    monkeypatch.setattr(emailer.get_settings(), "smtp_host", "")
+    for email in ("asha@example.com", "nobody@example.com"):
+        r = client.post("/api/auth/resend-verification", json={"email": email})
+        assert r.status_code == 503
+        assert "not configured" in r.json()["detail"]
+
+
 def test_existing_accounts_stay_verified_after_migration(tmp_path, monkeypatch):
     from app import server
 
@@ -154,3 +165,67 @@ def test_existing_accounts_stay_verified_after_migration(tmp_path, monkeypatch):
     server._ensure_user_verification_columns()  # idempotent
     with eng.begin() as conn:
         assert conn.execute(text("SELECT email_verified FROM users")).scalar() in (1, True)
+
+
+def test_production_refuses_to_email_a_localhost_link(env, monkeypatch):
+    """A live server whose FRONTEND_URL still says localhost would email links that can never open: nothing is sent, and the
+    sign-up answer says so instead of claiming the email went out."""
+    c, Session = env
+    s = emailer.get_settings()
+    monkeypatch.setattr(s, "app_env", "production")
+    monkeypatch.setattr(s, "frontend_url", "http://localhost:5173")
+    r = c.post("/api/auth/register", json=REG)
+    assert r.status_code == 201 and r.json()["email_sent"] is False
+    assert "could not be sent" in r.json()["message"] and not SENT
+    # A real public address works as before.
+    monkeypatch.setattr(s, "frontend_url", "https://hirescop.com")
+    monkeypatch.setattr(s, "email_verification_resend_seconds", 0)
+    assert c.post("/api/auth/resend-verification", json={"email": "asha@example.com"}).status_code == 200
+    assert len(SENT) == 1 and "https://hirescop.com/verify-email?token=" in SENT[0].get_body(("plain",)).get_content()
+
+
+def test_resend_reports_failure_instead_of_claiming_it_was_sent(env, monkeypatch):
+    c, _ = env
+    c.post("/api/auth/register", json=REG)
+    monkeypatch.setattr(emailer.get_settings(), "email_verification_resend_seconds", 0)
+    sent_before = len(SENT)
+    FAIL["on"] = True
+    r = c.post("/api/auth/resend-verification", json={"email": "asha@example.com"})
+    assert r.status_code == 503 and "couldn't send" in r.json()["detail"] and len(SENT) == sent_before
+    # An unknown address still gets the neutral answer, so nothing else changes.
+    assert c.post("/api/auth/resend-verification", json={"email": "nobody@example.com"}).status_code == 200
+    FAIL["on"] = False
+    assert c.post("/api/auth/resend-verification", json={"email": "asha@example.com"}).status_code == 200
+    assert len(SENT) == sent_before + 1
+
+
+def _mail_base():
+    """Site address the last emailed verification link opens on."""
+    return SENT[-1].get_body(("plain",)).get_content().split("/verify-email?token=")[0].split()[-1]
+
+
+def test_link_follows_a_trusted_origin_only(env, monkeypatch):
+    """The emailed link opens on the address the person signed up from when that address is trusted, never on a forged one."""
+    c, _ = env
+    s = emailer.get_settings()
+    monkeypatch.setattr(s, "frontend_url", "http://localhost:5173")
+    monkeypatch.setattr(s, "app_env", "development")
+    monkeypatch.setattr(s, "email_verification_resend_seconds", 0)
+
+    def base_for(origin, email):
+        headers = {"Origin": origin} if origin else {}
+        assert c.post("/api/auth/register", json={**REG, "email": email}, headers=headers).status_code == 201
+        return _mail_base()
+
+    assert base_for(None, "a1@example.com") == "http://localhost:5173"  # no Origin: FRONTEND_URL
+    assert base_for("https://calm-owl-1234.trycloudflare.com", "a2@example.com") == "https://calm-owl-1234.trycloudflare.com"
+    assert base_for("https://evil.example.org", "a3@example.com") == "http://localhost:5173"
+    assert base_for("https://evil.example.org/path?x=1", "a4@example.com") == "http://localhost:5173"
+    assert base_for("http://127.0.0.1:5173", "a5@example.com") == "http://127.0.0.1:5173"  # listed in CORS_ORIGINS
+    # In production a tunnel address is not trusted: the configured public address is used.
+    monkeypatch.setattr(s, "app_env", "production")
+    monkeypatch.setattr(s, "frontend_url", "https://hirescop.com")
+    assert base_for("https://calm-owl-1234.trycloudflare.com", "a6@example.com") == "https://hirescop.com"
+    # Resend follows the same rule.
+    r = c.post("/api/auth/resend-verification", json={"email": "a6@example.com"}, headers={"Origin": "https://evil.example.org"})
+    assert r.status_code == 200 and _mail_base() == "https://hirescop.com"

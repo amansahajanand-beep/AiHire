@@ -20,6 +20,7 @@ const VALID_ROUTES = new Set([
   '/forgot-password',
   '/reset-password',
   '/verify-email',
+  '/accept-invite',
   '/thank-you',
   '/dashboard',
   '/candidates',
@@ -100,6 +101,47 @@ const devRouteStatus = () => ({
   },
 })
 
+// /.well-known/* holds machine-readable discovery files (for example ard.json). A file that does not exist must answer a real 404,
+// not the HTML app page: crawlers and AI agents read an HTML 200 there as a broken file. Files that do exist are served as normal.
+const wellKnownNotFound = () => {
+  const guard = (rootDir) => (req, res, next) => {
+    const pathname = (req.url || '/').split('?')[0]
+
+    if (!pathname.startsWith('/.well-known/')) {
+      return next()
+    }
+
+    let file
+    try {
+      file = path.resolve(rootDir, '.' + decodeURIComponent(pathname))
+    } catch {
+      file = ''
+    }
+
+    const inside = file.startsWith(rootDir + path.sep)
+
+    if (inside && fs.existsSync(file) && fs.statSync(file).isFile()) {
+      return next()
+    }
+
+    res.statusCode = 404
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+    return res.end('Not found')
+  }
+
+  return {
+    name: 'well-known-not-found',
+
+    configureServer(server) {
+      server.middlewares.use(guard(path.resolve(server.config.publicDir)))
+    },
+
+    configurePreviewServer(server) {
+      server.middlewares.use(guard(path.resolve(server.config.root, server.config.build.outDir)))
+    },
+  }
+}
+
 // Dev server only (apply: 'serve', so it never touches `npm run build` or production): in the local page source, point the
 // og:image / og:image:secure_url / twitter:image tags at this machine's own /images/ folder, so clicking the link in
 // DevTools opens the local file instead of hirescop.com. The built pages keep the absolute https://hirescop.com URL.
@@ -166,6 +208,7 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       react(),
       tailwindcss(),
+      wellKnownNotFound(),
       devRouteStatus(),
       devLocalShareImage(),
       servePrerenderedPages(),
@@ -173,13 +216,29 @@ export default defineConfig(({ mode, command }) => {
 
     preview: {
       allowedHosts: [
+        // Any Cloudflare Quick Tunnel (same rule as the dev server below), so the production build can be tried through a tunnel.
+        '.trycloudflare.com',
         'nose-alcohol-miscellaneous-bags.trycloudflare.com',
         'zoning-laptops-franchise-purposes.trycloudflare.com',
       ],
+
+      // Lets a production build made with VITE_PREVIEW_PROXY=true call the API at its own address (/api/...), so a public
+      // tunnel only needs the preview port. Browsers then never contact the local backend directly, which Chrome's
+      // Local Network Access rules would block. Override the target with VITE_PREVIEW_API_TARGET if the API is elsewhere.
+      proxy: {
+        '/api': {
+          target: (env.VITE_PREVIEW_API_TARGET || 'http://127.0.0.1:8000').replace(/\/+$/, ''),
+          changeOrigin: true,
+          secure: false,
+        },
+      },
     },
 
     server: {
       allowedHosts: [
+        // Any Cloudflare Quick Tunnel (a new random <words>.trycloudflare.com each run). The leading dot is Vite's form for
+        // "this domain and all of its subdomains"; nothing outside .trycloudflare.com is opened up.
+        '.trycloudflare.com',
         'pluck-bullish-attire.ngrok-free.dev',
         'celebrity-somebody-tire-cfr.trycloudflare.com',
         'designated-jazz-disclosure-gary.trycloudflare.com',
@@ -189,6 +248,9 @@ export default defineConfig(({ mode, command }) => {
         'closes-shakira-minute-prove.trycloudflare.com',
         'colon-ethernet-placing-citysearch.trycloudflare.com',
         'elements-rod-duties-woods.trycloudflare.com',
+        'victorian-teens-duck-shared.trycloudflare.com',
+        'observe-regulatory-objective-murray.trycloudflare.com',
+        'settled-ratio-inspector-reflection.trycloudflare.com',
       ],
 
       proxy: {

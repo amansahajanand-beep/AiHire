@@ -1,4 +1,4 @@
-import { apiGet, apiPostForm } from './client';
+import { apiGet, apiPostForm, apiPostJson } from './client';
 
 /**
  * Upload resumes for a selected job.
@@ -26,3 +26,9 @@ export async function uploadResumeFile({ file, jobId }) {
 
 /** Profile screenings used this month, with the plan's allowance (from the server). */
 export const fetchScreeningUsage = () => apiGet('/api/screening/usage');
+
+/** Live status of the resumes of one upload (queued/processing, completed, failed + reason). */
+export const fetchScreeningBatch = (ids) => apiGet(`/api/screening/batch?ids=${encodeURIComponent(ids.join(','))}`);
+
+/** Screen the failed resumes of an upload again (completed ones are untouched). */
+export const retryFailedScreenings = (candidateIds) => apiPostJson('/api/screening/retry', { candidate_ids: candidateIds });

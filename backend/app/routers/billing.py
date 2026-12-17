@@ -178,11 +178,18 @@ def create_invoice(db: Session, user: User, payload: PurchaseRequest) -> Invoice
     return invoice
 
 
+def _owner_only(user: User) -> None:
+    """The plan belongs to the workspace owner; an invited member works under it and cannot change or buy it."""
+    if user.owner_id:
+        raise HTTPException(status_code=403, detail="Only the workspace owner can change the plan.")
+
+
 @router.post("/test-purchase", response_model=InvoiceOut, status_code=201)
 def test_purchase(payload: PurchaseRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Local testing only (ALLOW_TEST_PURCHASES=true). Behaves as if a payment succeeded; absent in production."""
     if not get_settings().allow_test_purchases:
         raise HTTPException(status_code=404, detail="Not found")
+    _owner_only(user)
     return create_invoice(db, user, payload)
 
 
@@ -191,6 +198,7 @@ def test_purchase_addon(db: Session = Depends(get_db), user: User = Depends(get_
     """Local testing only (ALLOW_TEST_PURCHASES=true): Advanced Intelligence on its own, as if payment succeeded."""
     if not get_settings().allow_test_purchases:
         raise HTTPException(status_code=404, detail="Not found")
+    _owner_only(user)
     return create_addon_invoice(db, user)
 
 

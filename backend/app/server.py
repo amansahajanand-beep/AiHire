@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import get_settings
 from app.database import Base, get_engine
 from app import models  # noqa: F401 — register ORM models
-from app.routers import auth, billing, jobs, screening, internal
+from app.routers import auth, automation, billing, contact, jobs, local_files, screening, internal, workspace
 
 logger = logging.getLogger("hireai")
 settings = get_settings()
@@ -67,10 +67,23 @@ def _ensure_user_verification_columns() -> None:
                 conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {kind}"))
 
 
+def _ensure_user_workspace_columns() -> None:
+    """Adds users.owner_id and users.role to an existing database. Every existing account is its own workspace owner
+    (owner_id stays NULL) and an Admin. Works on Postgres and SQLite."""
+    engine = get_engine()
+    have = {c["name"] for c in inspect(engine).get_columns("users")}
+    with engine.begin() as conn:
+        if "owner_id" not in have:
+            conn.execute(text("ALTER TABLE users ADD COLUMN owner_id VARCHAR(36)"))
+        if "role" not in have:
+            conn.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'Admin'"))
+
+
 def _init_db() -> None:
     Base.metadata.create_all(bind=get_engine())
     _ensure_user_tour_column()
     _ensure_user_verification_columns()
+    _ensure_user_workspace_columns()
     _ensure_candidate_storage_columns()
     from app.rag import store
 
@@ -126,9 +139,13 @@ async def sqlalchemy_exception_handler(_request: Request, exc: SQLAlchemyError):
 
 app.include_router(auth.router)
 app.include_router(billing.router)
+app.include_router(workspace.router)
+app.include_router(automation.router)
 app.include_router(jobs.router)
 app.include_router(screening.router)
 app.include_router(internal.router)
+app.include_router(contact.router)
+app.include_router(local_files.router)
 
 
 @app.get("/")

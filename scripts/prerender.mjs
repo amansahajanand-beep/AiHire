@@ -111,6 +111,11 @@ async function render(route) {
   // Safety net: never save tag-manager / analytics scripts that were injected while rendering (they would load at once).
   html = html.replace(/<script[^>]*src="https?:\/\/[^"]*(googletagmanager\.com|clarity\.ms)[^"]*"[^>]*><\/script>/g, '');
   html = html.replace(/<video[\s\S]*?<\/video>/g, ''); // the hero video is added by the page after load; never bake it into the HTML (it would be downloaded immediately)
+  // The page was rendered from this temporary server, so any URL the browser resolved while rendering (for example the module
+  // preloads that lazy routes add) carries its address. Saved like that, every visitor's browser would request files from its own
+  // 127.0.0.1:<port> and fail with ERR_CONNECTION_REFUSED. Make them root-relative, then refuse to save the page if one remains.
+  html = html.split(`http://127.0.0.1:${port}`).join('');
+  if (html.includes(`127.0.0.1:${port}`)) throw new Error(`[prerender] ${route}: the temporary server address is still in the saved HTML`);
   if (!/^<!doctype/i.test(html)) html = `<!doctype html>\n${html}`;
   // "/" -> dist/index.html, "/privacy-policy" -> dist/privacy-policy/index.html (served before the SPA rewrite)
   const file = route === '/' ? indexPath : path.join(dist, route, 'index.html');

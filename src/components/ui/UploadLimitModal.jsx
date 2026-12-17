@@ -33,22 +33,22 @@ export default function UploadLimitModal({ open, count, limit, planName, onClose
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-50 ring-8 ring-indigo-50/60">
           <AlertCircle className="h-7 w-7 text-indigo-600" strokeWidth={1.8} aria-hidden />
         </div>
-        <h2 id="upload-limit-title" className="text-lg font-bold tracking-tight text-slate-900">{title || 'Upload Limit Reached'}</h2>
-        <p data-limit-count className="mt-3 text-[28px] font-bold leading-none tabular-nums text-indigo-600">
+        <h2 id="upload-limit-title" className="dialog-title">{title || 'Upload Limit Reached'}</h2>
+        <p data-limit-count className="mt-3 text-kpi font-bold tabular-nums text-indigo-600">
           {count} <span className="text-slate-300">/</span> {limit}
         </p>
         <div id="upload-limit-desc">
-          <p className="mt-4 text-sm leading-relaxed text-slate-700">
+          <p className="mt-4 text-ui text-slate-700">
             {message || `You've reached your ${planName} Plan limit of ${limit} resumes per screening batch.`}
           </p>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">{detail || `All ${limit} resume upload slots have been used.`}</p>
+          <p className="mt-1.5 text-ui text-slate-500">{detail || `All ${limit} resume upload slots have been used.`}</p>
         </div>
         {extra && (
           <Link
             to={extra.to}
             state={extra.state}
             data-modal-extra
-            className="btn-3d btn-primary-3d mt-6 flex h-11 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-white"
+            className="btn-3d btn-primary-3d mt-6 flex h-11 w-full items-center justify-center rounded-xl text-ui font-semibold text-white"
             style={{ background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
           >
             Purchase Extra Profiles
@@ -59,8 +59,8 @@ export default function UploadLimitModal({ open, count, limit, planName, onClose
             to="/pricing"
             data-modal-upgrade
             className={extra
-              ? 'mt-2 flex h-11 w-full items-center justify-center rounded-xl border border-indigo-200 bg-white text-[13px] font-semibold text-indigo-700 transition hover:bg-indigo-50'
-              : 'btn-3d btn-primary-3d mt-6 flex h-11 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-white'}
+              ? 'mt-2 flex h-11 w-full items-center justify-center rounded-xl border border-indigo-200 bg-white text-ui font-semibold text-indigo-700 transition hover:bg-indigo-50'
+              : 'btn-3d btn-primary-3d mt-6 flex h-11 w-full items-center justify-center rounded-xl text-ui font-semibold text-white'}
             style={extra ? undefined : { background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
           >
             Upgrade Plan
@@ -70,7 +70,7 @@ export default function UploadLimitModal({ open, count, limit, planName, onClose
           ref={buttonRef}
           type="button"
           onClick={onClose}
-          className={(upgrade || extra) ? 'mt-2 h-11 w-full rounded-xl text-[13px] font-semibold text-slate-600 hover:bg-slate-50' : 'btn-3d btn-primary-3d mt-6 h-11 w-full rounded-xl text-[13px] font-semibold text-white'}
+          className={(upgrade || extra) ? 'mt-2 h-11 w-full rounded-xl text-ui font-semibold text-slate-600 hover:bg-slate-50' : 'btn-3d btn-primary-3d mt-6 h-11 w-full rounded-xl text-ui font-semibold text-white'}
           style={(upgrade || extra) ? undefined : { background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
         >
           Got it

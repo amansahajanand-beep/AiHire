@@ -24,12 +24,12 @@ export default function MonthlyScreeningUsage({ usage, fallbackLimitText, showUp
 
   return (
     <div data-monthly-usage className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
-      <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-wider text-slate-500">
-        <Gauge className="h-3 w-3" strokeWidth={2} aria-hidden /> MONTHLY PROFILE SCREENINGS
+      <p className="flex items-center gap-2 eyebrow text-indigo-700!">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-indigo-50"><Gauge className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden /></span> MONTHLY PROFILE SCREENINGS
       </p>
       <p className="mt-3 flex items-baseline gap-1.5">
-        <span data-usage-used className="text-[26px] font-bold leading-none tracking-tight tabular-nums text-slate-900">{used}</span>
-        <span data-usage-limit className="text-sm text-slate-400">/ {capped ? limit : fallbackLimitText || 'Unlimited'}</span>
+        <span data-usage-used className="text-kpi font-bold leading-none tracking-tight tabular-nums text-slate-900">{used}</span>
+        <span data-usage-limit className="text-ui text-slate-500">/ {capped ? limit : fallbackLimitText || 'Unlimited'}</span>
       </p>
       {capped && (
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
@@ -37,12 +37,12 @@ export default function MonthlyScreeningUsage({ usage, fallbackLimitText, showUp
         </div>
       )}
       {capped && !exhausted && (
-        <p data-usage-remaining className="mt-3 text-xs text-slate-600">
+        <p data-usage-remaining className="mt-3 text-meta text-slate-600">
           {remaining} profile screening{remaining === 1 ? '' : 's'} remaining this month.
         </p>
       )}
       {exhausted && (
-        <div data-usage-exhausted className="mt-3 rounded-xl border border-rose-100 bg-rose-50/70 px-3 py-2.5 text-xs leading-relaxed text-rose-800">
+        <div data-usage-exhausted className="mt-3 rounded-xl border border-rose-100 bg-rose-50/70 px-3 py-2.5 text-meta text-rose-800">
           You&apos;ve used all {limit} profile screenings for this month.
           {periodEnd ? ` Your allowance resets on ${fmtDate(periodEnd)}.` : ''}
           {showUpgrade && allowExtra && extraLink ? (
@@ -53,7 +53,7 @@ export default function MonthlyScreeningUsage({ usage, fallbackLimitText, showUp
                   to={extraLink.to}
                   state={extraLink.state}
                   data-panel-extra
-                  className="flex h-9 items-center justify-center rounded-lg bg-indigo-600 px-3 text-[12px] font-semibold text-white transition hover:bg-indigo-700"
+                  className="flex h-9 items-center justify-center rounded-lg bg-indigo-600 px-3 text-meta font-semibold text-white transition hover:bg-indigo-700"
                 >
                   Purchase Extra Profiles
                 </Link>
@@ -61,7 +61,7 @@ export default function MonthlyScreeningUsage({ usage, fallbackLimitText, showUp
                   <Link
                     to="/pricing"
                     data-panel-upgrade
-                    className="flex h-9 items-center justify-center rounded-lg border border-indigo-200 bg-white px-3 text-[12px] font-semibold text-indigo-700 transition hover:bg-indigo-50"
+                    className="flex h-9 items-center justify-center rounded-lg border border-indigo-200 bg-white px-3 text-meta font-semibold text-indigo-700 transition hover:bg-indigo-50"
                   >
                     Upgrade Plan
                   </Link>
@@ -76,8 +76,8 @@ export default function MonthlyScreeningUsage({ usage, fallbackLimitText, showUp
           ) : null}
         </div>
       )}
-      {!capped && <p className="mt-3 text-xs text-slate-600">Your plan includes {fallbackLimitText || 'unlimited'} profile screenings per month.</p>}
-      {pending > 0 && <p className="mt-2 text-[11px] text-slate-500">{pending} resume{pending === 1 ? ' is' : 's are'} being screened now.</p>}
+      {!capped && <p className="mt-3 text-meta text-slate-600">Your plan includes {fallbackLimitText || 'unlimited'} profile screenings per month.</p>}
+      {pending > 0 && <p className="mt-2 text-meta text-slate-500">{pending} resume{pending === 1 ? ' is' : 's are'} being screened now.</p>}
     </div>
   );
 }

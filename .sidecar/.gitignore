@@ -9,3 +9,7 @@ screenshots/
 thinking/
 pids.json
 memory/durable-instructions.json
+plans/active.json
+history.db
+shadows/
+scheduled-patches/

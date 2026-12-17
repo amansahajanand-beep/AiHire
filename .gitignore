@@ -31,3 +31,11 @@ backend/.env
 .env
 deploy/nginx-test/.run/
 deploy/nginx-test/.tools/
+
+# local development resume storage (STORAGE_BACKEND=local)
+backend/local_storage/
+
+# visual audit output
+test-results/
+
+backend/hireai.db.bak-before-15dec

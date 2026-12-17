@@ -1,9 +1,12 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Briefcase, FileSearch, Bot, Activity,
-  Settings, HelpCircle, LogOut, X,
+  Settings, HelpCircle, LogOut, X, Sparkles,
 } from 'lucide-react';
-import { logout } from '../../api/auth';
+import { logout, getCurrentUser, fetchMe } from '../../api/auth';
+import { getStoredUser } from '../../api/config';
+import { getPlanInfo } from '../../utils/planInfo';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { resetHiringData } from '../../store';
 import logo from '../../assets/logo.png';
@@ -32,15 +35,61 @@ const bottomItems = [
   { to: '#', label: 'Help & Support', icon: HelpCircle },
 ];
 
+// The badge counts come from the full jobs and candidates lists, and the candidates request is the slowest call on a
+// fresh page load. Keep the last known counts for this signed-in user for the tab session, so the badges show at once
+// and are replaced by the live numbers as soon as the lists arrive.
+const COUNTS_KEY = 'hirescop.nav-counts';
+const countsUserId = () => getCurrentUser()?.id ?? null;
+function readCachedCounts() {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(COUNTS_KEY) || 'null');
+    const uid = countsUserId();
+    return c && uid != null && c.uid === uid ? c : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function AppSidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const jobCount = useAppSelector((s) => s.jobs.items.length);
-  const candidateCount = useAppSelector((s) => s.candidates.lists['all::all']?.items?.length ?? 0);
+  const liveJobs = useAppSelector((s) => s.jobs.items.length);
+  const jobsLoaded = useAppSelector((s) => s.jobs.status === 'succeeded');
+  const candidateList = useAppSelector((s) => s.candidates.lists['all::all']);
+  const liveCandidates = candidateList?.items?.length ?? 0;
+  const candidatesLoaded = candidateList?.status === 'succeeded';
+  const [cached] = useState(readCachedCounts);
+  const jobCount = jobsLoaded ? liveJobs : cached?.jobs ?? liveJobs;
+  const candidateCount = candidatesLoaded ? liveCandidates : cached?.candidates ?? liveCandidates;
   const counts = { jobs: jobCount, candidates: candidateCount };
 
+  // Free plan accounts get an "Upgrade Plan" shortcut, shown only while the sidebar is on screen (1024px and up; below that the top bar has it). The plan comes from the account (refreshed from /api/auth/me),
+  // so it disappears as soon as a paid plan is active.
+  const [account, setAccount] = useState(getStoredUser);
+  useEffect(() => {
+    let alive = true;
+    fetchMe().then((u) => { if (alive && u) setAccount(u); }).catch(() => {});
+    const onUser = () => setAccount(getStoredUser());
+    window.addEventListener('hireai:user-updated', onUser);
+    return () => {
+      alive = false;
+      window.removeEventListener('hireai:user-updated', onUser);
+    };
+  }, []);
+  const isFreePlan = getPlanInfo(account?.plan).isFree;
+
+  useEffect(() => {
+    const uid = countsUserId();
+    if (uid == null || !jobsLoaded || !candidatesLoaded) return;
+    try {
+      sessionStorage.setItem(COUNTS_KEY, JSON.stringify({ uid, jobs: liveJobs, candidates: liveCandidates }));
+    } catch {
+      /* storage unavailable: the badges just wait for the live numbers */
+    }
+  }, [jobsLoaded, candidatesLoaded, liveJobs, liveCandidates]);
+
   const linkClass = ({ isActive }) =>
-    `group flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+    `group flex items-center gap-2.5 pl-7 pr-2.5 py-2 rounded-xl text-ui font-medium transition-colors ${
       isActive
         ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(18,18,28,0.08),0_0_0_1px_rgba(18,18,28,0.04)]'
         : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
@@ -56,13 +105,15 @@ export default function AppSidebar({ isOpen, onClose }) {
       >
         <div className="flex flex-col h-full px-3 pt-4 pb-3">
           <div className="flex items-center justify-between gap-2 px-1.5">
-            <img
-              src={logo}
-              alt="HireScop"
-              className="h-10 w-auto max-w-[170px] object-contain object-left"
-            />
+            <NavLink to="/dashboard" aria-label="HireScop dashboard" className="inline-flex min-w-0">
+              <img
+                src={logo}
+                alt="HireScop"
+                className="h-10 w-auto max-w-[170px] object-contain object-left"
+              />
+            </NavLink>
             {onClose && (
-              <button onClick={onClose} className="lg:hidden p-1 text-slate-400 hover:text-slate-700 shrink-0">
+              <button onClick={onClose} className="tap-target lg:hidden p-1 text-slate-400 hover:text-slate-700 shrink-0">
                 <X className="w-5 h-5" />
               </button>
             )}
@@ -80,7 +131,7 @@ export default function AppSidebar({ isOpen, onClose }) {
                           <Icon className={`w-[17px] h-[17px] shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-500'}`} strokeWidth={1.8} />
                           <span className="flex-1 min-w-0 leading-tight">{label}</span>
                           {count && counts[count] > 0 && (
-                            <span className="text-[10.5px] font-medium text-slate-500 bg-slate-200/70 rounded-md px-1.5 py-px tabular-nums">
+                            <span className="text-meta font-medium text-slate-500 bg-slate-200/70 rounded-md px-1.5 py-px tabular-nums">
                               {counts[count]}
                             </span>
                           )}
@@ -93,22 +144,36 @@ export default function AppSidebar({ isOpen, onClose }) {
             ))}
           </nav>
 
+          {isFreePlan && (
+            <Link
+              to="/pricing"
+              onClick={onClose}
+              data-upgrade-plan
+              style={{ '--btn-rim': '#4527b8', '--btn-glow': 'rgba(107, 71, 230, 0.7)', backgroundImage: 'linear-gradient(135deg, #6B47E6 0%, #8B5CF6 55%, #A78BFA 100%)' }}
+              className="see-plans-btn btn-grad-3d mb-2 hidden h-10 w-full lg:flex items-center justify-center gap-2 rounded-xl text-ui font-semibold text-white transition-[transform,filter,box-shadow] hover:-translate-y-px active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            >
+              <Sparkles className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
+              <span>Upgrade Plan</span>
+            </Link>
+          )}
+
           <button
             onClick={() => {
               onClose?.();
               navigate('/resume-screening');
             }}
-            className="group/ai w-full text-left cursor-pointer rounded-xl bg-white border border-slate-200/80 p-3 mb-2 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-[0_10px_22px_-10px_rgba(79,70,229,0.35)] active:translate-y-0 active:scale-[0.985] active:shadow-[0_1px_2px_rgba(18,18,28,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F2F5] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+            className="group/ai w-full text-left cursor-pointer rounded-xl bg-white border border-slate-200/80 p-3 mb-2 shadow-[0_1px_2px_rgba(18,18,28,0.04)] card-interactive hover:border-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F2F5] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
           >
             <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-md bg-indigo-50 flex items-center justify-center text-[11px] transition-colors duration-200 group-hover/ai:bg-indigo-100 group-hover/ai:text-indigo-700">✦</span>
-              <p className="text-[12.5px] font-semibold text-slate-900 flex-1 transition-colors duration-200 group-hover/ai:text-indigo-700">AI screening ready</p>
+              <span className="w-5 h-5 rounded-md bg-indigo-50 flex items-center justify-center text-meta transition-colors duration-200 group-hover/ai:bg-indigo-100 group-hover/ai:text-indigo-700">✦</span>
+              <p className="text-ui font-semibold text-slate-900 flex-1 transition-colors duration-200 group-hover/ai:text-indigo-700">AI screening ready</p>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             </div>
-            <p className="text-[10.5px] text-slate-500 mt-1.5 leading-relaxed">
+            <p className="text-meta text-slate-500 mt-1.5">
               AI-generated results may be inaccurate. Please verify before making hiring decisions.
             </p>
           </button>
+
 
           <div className="border-t border-slate-200/80 pt-2 space-y-0.5">
             {bottomItems.map(({ to, label, icon: Icon }) =>
@@ -127,12 +192,13 @@ export default function AppSidebar({ isOpen, onClose }) {
             <button
               onClick={() => {
                 logout();
+                try { sessionStorage.removeItem(COUNTS_KEY); } catch { /* ignore */ }
                 resetHiringData(dispatch);
                 navigate('/login');
               }}
-              className="group/lo flex items-center gap-2.5 px-2.5 py-2 mt-1 rounded-xl text-[13px] font-semibold text-red-600 bg-red-50 border border-red-100 hover:bg-red-600 hover:text-white hover:border-red-600 hover:shadow-[0_8px_18px_-8px_rgba(220,38,38,0.55)] active:scale-[0.98] transition-all duration-200 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F2F5] motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="group/lo flex items-center gap-2.5 px-2.5 py-2 mt-1 rounded-xl text-ui font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 hover:shadow-[0_8px_18px_-8px_rgba(79,70,229,0.55)] active:scale-[0.98] transition-all duration-200 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F2F5] motion-reduce:transition-none motion-reduce:active:scale-100"
             >
-              <LogOut className="w-[17px] h-[17px] shrink-0 text-red-500 transition-colors group-hover/lo:text-white" strokeWidth={2} />
+              <LogOut className="w-[17px] h-[17px] shrink-0 text-indigo-600 transition-colors group-hover/lo:text-white" strokeWidth={2} />
               <span>Logout</span>
             </button>
           </div>

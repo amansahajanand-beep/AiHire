@@ -11,6 +11,17 @@ from app.rag import gemini
 
 NO_RISK = "No significant risk identified from the profile."
 
+# The shape of the reply asked for below. gemini.generate_json checks it on any reply it had to repair, so a repaired reply
+# with a field missing or of the wrong type fails instead of being filled in.
+_REPORT_SCHEMA: dict[str, type] = {
+    "candidate_summary": str,
+    "strengths": list,
+    "risk_flags": list,
+    "career_progression": str,
+    "interview_questions": list,
+    "ai_confidence": str,
+}
+
 _SYSTEM = """You are an AI-powered resume screening assistant writing the evaluation report for a candidate.
 The scores have ALREADY been calculated from semantic similarity between the Job Requirement and the Candidate
 Resume. Do not change, recompute or contradict them.
@@ -73,7 +84,7 @@ def generate_report(job, parsed_job: dict, parsed_resume: dict, scores: dict, to
         '"career_progression": "", "interview_questions": ["", "", "", "", ""], '
         '"ai_confidence": "High|Medium|Low"}'
     )
-    data = gemini.generate_json(prompt, system=_SYSTEM, label="report")
+    data = gemini.generate_json(prompt, system=_SYSTEM, label="report", schema=_REPORT_SCHEMA)
 
     def lst(key: str) -> list[str]:
         value = data.get(key) or []

@@ -436,7 +436,7 @@ export default function NotFound() {
           </div>
         </div>
 
-        <div className="notfound-visual" aria-label="404 page not found">
+        <div className="notfound-visual" role="img" aria-label="404 page not found">
           <span className="notfound-dot" />
           <span className="notfound-dot second" />
 

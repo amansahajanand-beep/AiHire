@@ -1,7 +1,7 @@
 import { getInitials } from '../../utils/helpers';
 
 /** Round profile picture, falling back to the user's initials. `size` is a Tailwind size class pair. */
-export default function Avatar({ name, src, size = 'w-9 h-9', textClass = 'text-xs', tone = 'bg-indigo-600 text-white' }) {
+export default function Avatar({ name, src, size = 'w-9 h-9', textClass = 'text-meta', tone = 'bg-indigo-600 text-white' }) {
   return (
     <div className={`${size} rounded-full overflow-hidden flex items-center justify-center shrink-0 ${src ? '' : tone}`}>
       {src ? (

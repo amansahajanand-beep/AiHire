@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Check, Sparkles } from 'lucide-react';
+import { Check, ChevronRight, Sparkles } from 'lucide-react';
 import { testPurchaseAddon } from '../../api/billing';
 import { ADVANCED, DURATION } from '../../pages/pricing/content';
+import { PRIMARY_BG, PRIMARY_BTN } from '../../pages/company/ui';
 import { ADDON_DAYS, addDays, formatPlanDate } from '../../utils/planDuration';
 
 /*
@@ -15,7 +16,6 @@ import { ADDON_DAYS, addDays, formatPlanDate } from '../../utils/planDuration';
 const ADDON_CATALOG = {
   'advanced-intelligence': {
     name: ADVANCED.title,
-    badge: ADVANCED.badge,
     features: ADVANCED.items.slice(1),
   },
 };
@@ -78,17 +78,17 @@ function BuyAddonDialog({ price, onClose, onDone }) {
   return (
     <div data-addon-dialog role="dialog" aria-modal="true" aria-labelledby="buy-addon-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-        <h3 id="buy-addon-title" className="text-[17px] font-bold text-slate-900">Buy Advanced Intelligence</h3>
-        <p className="mt-1 text-[12.5px] text-slate-600">Access for 30 days. It does not renew automatically.</p>
-        <dl className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100 text-[13px]">
-          <div className="flex justify-between px-3.5 py-2.5"><dt className="text-slate-600">Advanced Intelligence (30 days)</dt><dd className="font-bold text-slate-900">₹{price.toLocaleString('en-IN')}</dd></div>
-          <div className="flex justify-between px-3.5 py-2.5"><dt className="font-semibold text-slate-900">Total</dt><dd className="font-extrabold text-slate-900">₹{price.toLocaleString('en-IN')}</dd></div>
+        <h3 id="buy-addon-title" className="dialog-title">Buy Advanced Intelligence</h3>
+        <p className="mt-1 text-ui text-slate-600">Access for 30 days. It does not renew automatically.</p>
+        <dl className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100 text-ui">
+          <div className="flex justify-between px-3.5 py-2.5"><dt className="text-slate-600">Advanced Intelligence (30 days)</dt><dd className="font-semibold text-slate-900">₹{price.toLocaleString('en-IN')}</dd></div>
+          <div className="flex justify-between px-3.5 py-2.5"><dt className="font-semibold text-slate-900">Total</dt><dd className="font-semibold text-slate-900">₹{price.toLocaleString('en-IN')}</dd></div>
         </dl>
-        <p className="mt-3 text-[12px] text-slate-500">This is the add-on only. Your plan, billing cycle and renewal date do not change.</p>
-        {error && <p role="alert" className="mt-3 text-[12px] text-red-600">{error}</p>}
+        <p className="mt-3 text-meta text-slate-500">This is the add-on only. Your plan, billing cycle and renewal date do not change.</p>
+        {error && <p role="alert" className="mt-3 text-meta text-red-600">{error}</p>}
         <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
-          <button type="button" data-addon-pay onClick={pay} disabled={busy} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Processing...' : 'Proceed to Pay'}</button>
-          <button type="button" data-addon-cancel onClick={onClose} disabled={busy} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">Cancel</button>
+          <button type="button" data-addon-pay onClick={pay} disabled={busy} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-indigo-600 px-4 text-ui font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Processing...' : 'Proceed to Pay'}</button>
+          <button type="button" data-addon-cancel onClick={onClose} disabled={busy} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 px-4 text-ui font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">Cancel</button>
         </div>
       </div>
     </div>
@@ -106,7 +106,7 @@ export default function PurchasedAddons({ addons, planId, ready = true, onPurcha
   if (!list.length) return null;
   return (
     <div data-purchased-addons className={className}>
-      <h3 className="text-[13px] font-semibold tracking-tight text-slate-900">Your Purchased Add-ons</h3>
+      <h3 className="card-title">Your Purchased Add-ons</h3>
       <div className="mt-3 grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {list.map((a) => {
           const meta = ADDON_CATALOG[a.id];
@@ -120,27 +120,26 @@ export default function PurchasedAddons({ addons, planId, ready = true, onPurcha
                   </span>
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="text-[14px] font-bold leading-tight text-indigo-700">{meta.name}</span>
-                      <span className="rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white">{meta.badge}</span>
+                      <span className="text-heading font-semibold text-indigo-700">{meta.name}</span>
                     </p>
-                    {a.price != null && <p className="mt-0.5 text-[12px] text-slate-600">Add for <strong className="font-extrabold text-slate-900">₹{a.price.toLocaleString('en-IN')}</strong> / month</p>}
+                    {a.price != null && <p className="mt-0.5 text-meta text-slate-600">Add for <strong className="font-semibold text-slate-900">₹{a.price.toLocaleString('en-IN')}</strong> / month</p>}
                   </div>
                 </div>
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${a.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-meta font-semibold ${a.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${a.active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                   {a.none ? 'Not purchased' : a.active ? 'Active' : 'Expired'}
                 </span>
               </div>
               <ul className="mt-3 space-y-1.5">
                 {meta.features.map((f) => (
-                  <li key={f} className="flex items-center gap-2 text-[12.5px] text-slate-700">
+                  <li key={f} className="flex items-center gap-2 text-ui text-slate-700">
                     <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" strokeWidth={2.4} /> {f}
                   </li>
                 ))}
               </ul>
               {!a.none && (
                 <>
-                  <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-indigo-100/70 pt-3 text-[11.5px]">
+                  <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-indigo-100/70 pt-3 text-meta">
                   <div>
                     <dt className="text-slate-500">Purchased on</dt>
                     <dd className="mt-0.5 font-semibold text-slate-900">{formatPlanDate(a.start)}</dd>
@@ -150,7 +149,7 @@ export default function PurchasedAddons({ addons, planId, ready = true, onPurcha
                     <dd className="mt-0.5 font-semibold text-slate-900">{formatPlanDate(a.end)}</dd>
                   </div>
                 </dl>
-                <p className="mt-2.5 font-mono text-[10.5px] text-slate-500">
+                <p className="mt-2.5 font-mono text-meta text-slate-500">
                   {ADDON_DAYS} days · does not renew automatically · invoice {a.invoice}
                 </p>
                 </>
@@ -160,9 +159,12 @@ export default function PurchasedAddons({ addons, planId, ready = true, onPurcha
                   type="button"
                   data-addon-cta={a.none ? 'buy' : 'buy-again'}
                   onClick={() => canBuy && a.price != null && setBuying(a.price)}
-                  className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm shadow-indigo-600/20 transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:text-sm"
+                  // Same 3D button as "Proceed to Pay" on the Pricing page checkout.
+                  className={`${PRIMARY_BTN} group mt-4 w-full !gap-1.5 !font-mono !text-ui !font-semibold antialiased !will-change-auto hover:![transform:translateY(-2px)] active:![transform:translateY(2px)]`}
+                  style={PRIMARY_BG}
                 >
                   {a.none ? 'Buy Now' : 'Buy Again'}{a.price != null && ` – ₹${a.price.toLocaleString('en-IN')}`}
+                  <ChevronRight className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" strokeWidth={3} aria-hidden="true" />
                 </button>
               )}
             </div>

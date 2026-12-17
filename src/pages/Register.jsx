@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Eye, EyeOff, Upload, FileSearch, Zap, UserCheck, Mail, Lock, User, Building2, MapPin, Globe, Sparkles,
+  Upload, FileSearch, Zap, UserCheck, Mail, Lock, User, Building2, MapPin, Globe, Sparkles,
 } from 'lucide-react';
 import { registerWithoutSignIn } from '../api/auth';
 import logo from '../assets/logo.png';
@@ -9,12 +9,19 @@ import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
 import useNoindex from '../hooks/useNoindex';
+import PasswordEyeButton from '../components/auth/PasswordEyeButton';
+import { PASSWORD_INPUT_PROPS } from '../components/auth/passwordInputProps';
+import { FULL_NAME_MESSAGE, normaliseFullName, validateFullName } from '../utils/fullName';
 
 const REGISTER_SEO = {
   title: ROUTE_TITLES['/register'],
   description: 'Create your HireScop account to analyse resumes, evaluate candidates and simplify your recruitment process with AI.',
   path: '/register',
+  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
+  image: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
 };
+
+const PASSWORD_ONLY_SPACES = 'Password cannot contain only spaces.';
 
 export default function Register() {
   useDocumentMeta(REGISTER_SEO);
@@ -34,15 +41,30 @@ export default function Register() {
     confirmPassword: '',
   });
   const [error, setError] = useState('');
+  const [nameError, setNameError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    if (e.target.name === 'name') setNameError('');
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const nameProblem = validateFullName(form.name);
+    if (nameProblem) {
+      setNameError(nameProblem);
+      return;
+    }
     if (!form.company.trim() || !form.city.trim() || !form.country.trim()) {
       setError('Please enter your company, city and country');
+      return;
+    }
+    // Spaces, tabs or line breaks alone are not a password. This only decides whether to refuse; the password itself is sent
+    // exactly as typed (an empty one still gets the server's existing "at least 6 characters" message).
+    if (form.password.length > 0 && form.password.trim() === '') {
+      setError(PASSWORD_ONLY_SPACES);
       return;
     }
     if (form.password !== form.confirmPassword) {
@@ -51,14 +73,17 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      const data = await registerWithoutSignIn(form);
+      // The name is sent without stray spaces around it (the server trims too).
+      const data = await registerWithoutSignIn({ ...form, name: normaliseFullName(form.name) });
       // The user is not signed in; the Thank You page gets the email and only what the server really confirmed.
       navigate('/thank-you', {
         replace: true,
         state: { email: data?.user?.email || form.email.trim(), emailSent: data?.email_sent === true },
       });
     } catch (err) {
-      setError(err.message || 'Registration failed');
+      // The server applies the same name rule; show its answer under the field like the page does.
+      if (err.message === FULL_NAME_MESSAGE) setNameError(err.message);
+      else setError(err.message || 'Registration failed');
     } finally {
       setLoading(false);
     }
@@ -84,8 +109,9 @@ export default function Register() {
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Full name</label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="name" value={form.name} onChange={handleChange} placeholder="John Doe" className="w-full h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <input name="name" value={form.name} onChange={handleChange} placeholder="John Doe" autoComplete="name" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'full-name-error' : undefined} className={`w-full h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 ${nameError ? 'border-red-400 focus:ring-red-100 focus:border-red-400' : 'border-slate-200 focus:ring-indigo-200 focus:border-indigo-400'}`} />
                 </div>
+                {nameError && <p id="full-name-error" role="alert" className="mt-1.5 text-[11.5px] text-red-600">{nameError}</p>}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Work email</label>
@@ -121,30 +147,16 @@ export default function Register() {
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Password</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="password" type={showPassword ? 'text' : 'password'} value={form.password} onChange={handleChange} placeholder="Create a password" className="w-full h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                  <input name="password" type={showPassword ? 'text' : 'password'} {...PASSWORD_INPUT_PROPS} value={form.password} onChange={handleChange} placeholder="Create a password" className="w-full h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <PasswordEyeButton shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Confirm password</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="confirmPassword" type={showConfirm ? 'text' : 'password'} value={form.confirmPassword} onChange={handleChange} placeholder="Confirm your password" className="w-full h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirm(!showConfirm)}
-                    aria-label={showConfirm ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                  <input name="confirmPassword" type={showConfirm ? 'text' : 'password'} {...PASSWORD_INPUT_PROPS} value={form.confirmPassword} onChange={handleChange} placeholder="Confirm your password" className="w-full h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <PasswordEyeButton shown={showConfirm} onToggle={() => setShowConfirm(!showConfirm)} />
                 </div>
               </div>
 
@@ -169,8 +181,8 @@ export default function Register() {
         <div className="px-6 sm:px-8 pb-6 flex items-center justify-between text-[11px] text-slate-500">
           <span>© {new Date().getFullYear()} HireScop</span>
           <span className="flex items-center gap-4">
-            <Link to="/privacy-policy" className="hover:text-indigo-700 hover:underline underline-offset-2">Privacy</Link>
-            <Link to="/terms-and-conditions" className="hover:text-indigo-700 hover:underline underline-offset-2">Terms</Link>
+            <Link to="/privacy-policy" className="tap-target hover:text-indigo-700 hover:underline underline-offset-2">Privacy</Link>
+            <Link to="/terms-and-conditions" className="tap-target hover:text-indigo-700 hover:underline underline-offset-2">Terms</Link>
           </span>
         </div>
       </div>
@@ -195,14 +207,14 @@ export default function Register() {
               Our AI analyzes resumes, matches candidates with jobs, and helps you build the best team.
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-2">
+            <div className="mt-6 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 max-w-[360px]">
               {[
                 { icon: Upload, label: 'Upload Resumes' },
                 { icon: FileSearch, label: 'AI Analysis' },
                 { icon: Zap, label: 'Match Score' },
                 { icon: UserCheck, label: 'Shortlist & Hire' },
               ].map(({ icon: Icon, label }) => (
-                <span key={label} className="inline-flex items-center gap-2 pl-1.5 pr-3 h-8 rounded-xl bg-white border border-slate-200/80 text-[11px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(18,18,28,0.05)]">
+                <span key={label} className="flex items-center gap-2 pl-1.5 pr-3 h-8 rounded-xl bg-white border border-slate-200/80 text-[11px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(18,18,28,0.05)]">
                   <span className="w-5 h-5 rounded-md bg-indigo-600 flex items-center justify-center">
                     <Icon className="w-3 h-3 text-white" strokeWidth={2} />
                   </span>
@@ -226,7 +238,7 @@ export default function Register() {
           </div>
 
           {/* candidate ranking panel (desktop) */}
-          <div className="hidden lg:block relative mt-auto -mb-8 -mr-10 ml-0 rounded-tl-2xl bg-white border border-slate-200/80 shadow-[0_-10px_40px_-16px_rgba(31,20,80,0.25)] p-4 pr-10">
+          <div className="hidden lg:block relative mt-auto mx-auto w-full max-w-[560px] rounded-2xl bg-white border border-slate-200/80 shadow-[0_18px_40px_-20px_rgba(31,20,80,0.25)] p-4">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-[12px] font-semibold text-slate-900">Full Stack Developer</p>

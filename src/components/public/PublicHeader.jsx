@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo-header.webp';
 import { NAV } from '../../config/site';
 import { logout } from '../../api/auth';
 import { resetHiringData } from '../../store';
@@ -10,7 +10,7 @@ import useAuthSession from '../../hooks/useAuthSession';
 import Avatar from '../ui/Avatar';
 
 const BASE_TOP_LINK =
-  'bounce-link inline-flex items-center gap-1 text-[13px] md:text-[14px] font-semibold text-slate-900 whitespace-nowrap';
+  'nav-bounce inline-flex items-center gap-1 text-[13px] md:text-[14px] font-semibold text-slate-900 whitespace-nowrap';
 const TOP_LINK =
   `${BASE_TOP_LINK} hover:text-indigo-700`;
 
@@ -242,8 +242,8 @@ export default function PublicHeader() {
     <>
       <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200 bg-white backdrop-blur-md">
         <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto h-16 flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3 md:gap-4 min-w-0">
-          <Link to="/" className="flex items-center shrink-0 lg:justify-self-start" aria-label="HireScop home">
-            <img src={logo} alt="HireScop" width="190" height="58" className="h-7 sm:h-9 lg:h-10 w-auto max-w-[130px] sm:max-w-[190px] object-contain" />
+          <Link to="/" className="flex min-h-11 items-center shrink-0 lg:justify-self-start" aria-label="HireScop home">
+            <img src={logo} alt="HireScop" width="380" height="132" className="h-7 sm:h-9 lg:h-10 w-auto max-w-[130px] sm:max-w-[190px] object-contain" />
           </Link>
 
           {hasNav ? (
@@ -269,7 +269,7 @@ export default function PublicHeader() {
             <ProfileMenu user={user} onSignOut={signOut} />
             <Link
               to="/dashboard"
-              className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap"
+              className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-11 lg:h-9 px-3 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap"
             >
               Dashboard <ArrowRight className="hidden min-[400px]:inline w-3.5 h-3.5" />
             </Link>
@@ -278,13 +278,13 @@ export default function PublicHeader() {
             <>
             <Link
               to="/login"
-              className="bounce-link hidden min-[340px]:inline-flex items-center justify-center h-9 px-2 sm:px-3.5 rounded-lg text-[13px] sm:text-[14px] font-semibold text-slate-800 whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-[0_6px_16px_-8px_rgba(107,71,230,0.35)] active:translate-y-0 active:scale-[0.98]"
+              className="nav-bounce hidden min-[340px]:inline-flex items-center justify-center h-11 lg:h-9 px-2 sm:px-3.5 rounded-lg text-[13px] sm:text-[14px] font-semibold text-slate-900 whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-[0_6px_16px_-8px_rgba(107,71,230,0.35)] active:translate-y-0 active:scale-[0.98]"
             >
               Sign In
             </Link>
             <Link
               to="/register"
-              className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap"
+              className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-11 lg:h-9 px-3 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap"
             >
               Get Started <ArrowRight className="hidden min-[400px]:inline w-3.5 h-3.5" />
             </Link>
@@ -296,7 +296,7 @@ export default function PublicHeader() {
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((v) => !v)}
-              className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-800 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+              className="lg:hidden w-11 h-11 inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-800 transition-all duration-200 hover:bg-slate-50 active:scale-95"
             >
               {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -319,7 +319,7 @@ export default function PublicHeader() {
               <button
                 type="button"
                 onClick={() => { setMobileOpen(false); signOut(); }}
-                className="mt-1 inline-flex sm:hidden items-center justify-center w-full h-10 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 btn-3d btn-secondary-3d hover:text-indigo-700"
+                className="mt-1 inline-flex sm:hidden items-center justify-center w-full h-11 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 btn-3d btn-secondary-3d hover:text-indigo-700"
               >
                 Sign Out
               </button>
@@ -329,7 +329,7 @@ export default function PublicHeader() {
               <Link
                 to="/login"
                 onClick={() => setMobileOpen(false)}
-                className="mt-1 inline-flex min-[340px]:hidden items-center justify-center w-full h-10 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 btn-3d btn-secondary-3d hover:text-indigo-700"
+                className="mt-1 inline-flex min-[340px]:hidden items-center justify-center w-full h-11 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 btn-3d btn-secondary-3d hover:text-indigo-700"
               >
                 Sign In
               </Link>

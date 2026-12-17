@@ -1,31 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, MapPin, Plus, Save, Send, Sparkles } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { useAppDispatch } from '../store/hooks';
-import LoadingState from '../components/ui/LoadingState';
+import { DetailSkeleton } from '../components/ui/Skeleton';
 import { generateJobDescription, getJob } from '../api/jobs';
 import { createJobThunk, updateJobThunk } from '../store/slices/jobsSlice';
 import { invalidateHiringData } from '../store';
 
 const EMPLOYMENT_TYPES = ['Full-time', 'Part-time', 'Contract', 'Internship'];
+
+// The same wording the backend returns (app/job_prompt.py), so the warning reads the same whichever side catches it.
+const AI_PROMPT_EMPTY = 'Please enter a job description or job-related prompt.';
+const AI_PROMPT_INVALID = 'Please enter a valid job-related prompt to generate a job post.';
+// The same wording the backend returns (JobCreate in app/schemas.py), so the problem reads the same whichever side catches it.
+const TITLE_REQUIRED = 'Job title is required.';
+const TITLE_TOO_SHORT = 'Job title must be at least 2 characters.';
+const validateTitle = (title) => {
+  const t = title.trim();
+  if (!t) return TITLE_REQUIRED;
+  return t.length < 2 ? TITLE_TOO_SHORT : '';
+};
+const NO_CHANGES_MESSAGE = 'No changes detected. Your job is already up to date.';
+
+// What counts as "the job as the user left it": every editable field with surrounding spaces ignored, and the employment
+// types as a set (the order they were clicked in does not matter). Two forms with the same snapshot are the same job.
+const snapshotOf = (f) =>
+  JSON.stringify({
+    title: f.title.trim(),
+    department: f.department.trim(),
+    location: f.location.trim(),
+    types: [...f.types].sort(),
+    experience: f.experience.trim(),
+    description: f.description.trim(),
+    skills: f.skills.trim(),
+    responsibilities: f.responsibilities.trim(),
+    qualifications: f.qualifications.trim(),
+  });
 const SUGGESTED_SKILLS = ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'AWS'];
 
 const inputClass =
-  'w-full h-10 px-3 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.03)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400';
+  'w-full h-10 px-3 text-ui text-slate-900 placeholder:text-slate-500 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.03)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400';
 const textareaClass =
-  'w-full px-3 py-2.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.03)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 resize-y';
-const labelClass = 'block text-xs font-semibold text-slate-800 mb-1.5';
+  'w-full px-3 py-2.5 text-ui text-slate-900 placeholder:text-slate-500 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.03)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 resize-y';
+const labelClass = 'field-label block mb-1.5';
 
 function Section({ number, title, subtitle, aside, children, ...rest }) {
   return (
     <Card padding={false} {...rest}>
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-mono text-[10px] font-semibold text-indigo-600 bg-indigo-50 rounded-md px-1.5 py-1">{number}</span>
+          <span className="font-mono text-meta font-semibold text-indigo-600 bg-indigo-50 rounded-md px-1.5 py-1">{number}</span>
           <div className="min-w-0">
-            <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">{title}</h2>
-            <p className="text-[11.5px] text-slate-500 mt-0.5">{subtitle}</p>
+            <h2 className="card-title">{title}</h2>
+            <p className="text-meta text-slate-500 mt-0.5">{subtitle}</p>
           </div>
         </div>
         {aside}
@@ -44,11 +72,16 @@ export default function CreateJob() {
   const [loadingJob, setLoadingJob] = useState(isEdit);
   const [loadFailed, setLoadFailed] = useState(false);
   const [form, setForm] = useState({
-    title: '', department: '', location: '', type: 'Full-time',
+    title: '', department: '', location: '', types: ['Full-time'],
     experience: '', description: '', skills: '', responsibilities: '', qualifications: '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [titleError, setTitleError] = useState('');
+  // Edit Job only: the job as it was last loaded or saved, and whether the user just tried to save without changing it.
+  const [savedSnapshot, setSavedSnapshot] = useState(null);
+  const [noChangeTried, setNoChangeTried] = useState(false);
+  const saveInFlight = useRef(false);
 
   useEffect(() => {
     if (!editId) return undefined;
@@ -59,17 +92,20 @@ export default function CreateJob() {
     getJob(editId)
       .then((job) => {
         if (cancelled) return;
-        setForm({
+        const loaded = {
           title: job.title || '',
           department: job.department || '',
           location: job.location || '',
-          type: job.employmentType || 'Full-time',
+          types: job.employmentTypes?.length ? job.employmentTypes : ['Full-time'],
           experience: job.experience || '',
           description: job.description || '',
           skills: job.skills || '',
           responsibilities: job.responsibilities || '',
           qualifications: job.qualifications || '',
-        });
+        };
+        setForm(loaded);
+        setSavedSnapshot(snapshotOf(loaded));
+        setNoChangeTried(false);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -84,7 +120,13 @@ export default function CreateJob() {
     };
   }, [editId]);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  // Select / deselect one employment type; the list keeps the option order, whatever order they were clicked in.
+  const toggleType = (type) =>
+    setForm((cur) => ({ ...cur, types: EMPLOYMENT_TYPES.filter((t) => (t === type ? !cur.types.includes(t) : cur.types.includes(t))) }));
+  const handleChange = (e) => {
+    if (e.target.name === 'title') setTitleError('');
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
 
   const [aiPrompt, setAiPrompt] = useState('');
   const [generating, setGenerating] = useState(false);
@@ -92,20 +134,28 @@ export default function CreateJob() {
   const [aiDone, setAiDone] = useState(false);
 
   const handleGenerate = async () => {
-    if (aiPrompt.trim().length < 5) {
-      setAiError('Describe the role in a few words, e.g. "Senior React developer, remote, 5 years".');
+    const prompt = aiPrompt.trim();
+    // Cheap checks here; whether the text is really about a job is decided by the backend (job_prompt.py), which also
+    // guards direct API calls, and its message is shown below.
+    if (!prompt) {
+      setAiError(AI_PROMPT_EMPTY);
       return;
     }
+    if ((prompt.match(/\p{L}/gu) || []).length < 2) {
+      setAiError(AI_PROMPT_INVALID);
+      return;
+    }
+    const hadDraft = aiDone;
     setGenerating(true);
     setAiError('');
     setAiDone(false);
     try {
-      const jd = await generateJobDescription(aiPrompt.trim());
+      const jd = await generateJobDescription(prompt);
       setForm({
         title: jd.title || '',
         department: jd.department || '',
         location: jd.location || '',
-        type: EMPLOYMENT_TYPES.includes(jd.employmentType) ? jd.employmentType : 'Full-time',
+        types: EMPLOYMENT_TYPES.includes(jd.employmentType) ? [jd.employmentType] : ['Full-time'],
         experience: jd.experience || '',
         description: jd.description || '',
         skills: jd.skills || '',
@@ -113,22 +163,44 @@ export default function CreateJob() {
         qualifications: jd.qualifications || '',
       });
       setAiDone(true);
+      // The draft is filled in, but the AI sometimes leaves the title out; say so on the field now, not at Publish time.
+      setTitleError(validateTitle(jd.title || '') ? 'The AI did not suggest a job title. Please enter one.' : '');
     } catch (err) {
       setAiError(err.message || 'Could not generate the job description');
+      // A refused prompt leaves the form untouched, so an earlier draft is still there.
+      if (err.status === 422) setAiDone(hadDraft);
     } finally {
       setGenerating(false);
     }
   };
 
   const handleSave = async (action) => {
+    if (form.types.length === 0) {
+      setError('Select at least one employment type.');
+      return;
+    }
+    // A usable title is needed to create or update a job; say exactly that, under the Job Title field.
+    const titleProblem = validateTitle(form.title);
+    if (titleProblem) {
+      setTitleError(titleProblem);
+      setError('');
+      document.getElementById('job-title')?.focus();
+      return;
+    }
+    // Edit Job: nothing changed since the job was loaded (or last saved) means nothing to send and nothing to celebrate.
+    if (isEdit && savedSnapshot !== null && snapshotOf(form) === savedSnapshot) {
+      setError('');
+      setNoChangeTried(true);
+      return;
+    }
+    // One save at a time, even for a fast double click (the button's disabled state lags a render behind).
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
+    setNoChangeTried(false);
     setSaving(true);
     setError('');
     try {
       if (isEdit) {
-        if (!form.title.trim()) {
-          setError('Job title is required.');
-          return;
-        }
         await dispatch(
           updateJobThunk({
             jobId: editId,
@@ -136,7 +208,7 @@ export default function CreateJob() {
               title: form.title.trim(),
               department: form.department,
               location: form.location,
-              employmentType: form.type,
+              employmentTypes: form.types,
               experience: form.experience,
               description: form.description,
               skills: form.skills,
@@ -145,16 +217,18 @@ export default function CreateJob() {
             },
           })
         ).unwrap();
+        // Only now has the backend confirmed the save: what was saved is the new baseline.
+        setSavedSnapshot(snapshotOf(form));
         invalidateHiringData(dispatch);
         navigate('/jobs', { state: { notice: 'Job updated successfully' } });
         return;
       }
       await dispatch(
         createJobThunk({
-          title: form.title,
+          title: form.title.trim(),
           department: form.department,
           location: form.location,
-          employmentType: form.type,
+          employmentTypes: form.types,
           experience: form.experience,
           description: form.description,
           skills: form.skills,
@@ -166,8 +240,11 @@ export default function CreateJob() {
       invalidateHiringData(dispatch);
       navigate('/jobs', { state: { jobCreated: true } });
     } catch (err) {
-      setError(err.message || 'Failed to save job');
+      // The server names the field in its message; show those under the title like the page's own check does.
+      if (err.message === TITLE_REQUIRED || err.message === TITLE_TOO_SHORT) setTitleError(err.message);
+      else setError(err.message || 'Failed to save job');
     } finally {
+      saveInFlight.current = false;
       setSaving(false);
     }
   };
@@ -190,12 +267,16 @@ export default function CreateJob() {
   ];
   const readyPct = Math.round((readiness.filter((r) => r.done).length / readiness.length) * 100);
 
-  if (isEdit && loadingJob) return <LoadingState message="Loading job..." />;
+  if (isEdit && loadingJob) return <DetailSkeleton label="Loading job" />;
 
-  const outlineBtn =
-    'btn-3d btn-secondary-3d inline-flex items-center gap-2 px-3.5 h-9 bg-white border border-slate-200 rounded-xl text-[13px] font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50';
   const primaryBtn =
-    'btn-3d btn-primary-3d inline-flex items-center gap-2 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-semibold disabled:opacity-50';
+    'btn-3d btn-primary-3d inline-flex items-center gap-2 px-4 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-ui font-semibold disabled:opacity-50';
+  // The Save as Draft / Publish Job / Update Job row: one shared size, weight, border and bottom edge so the buttons match.
+  // Side by side they share the row equally on phones and keep a common minimum width from sm up; labels never wrap or clip.
+  const pairBase =
+    'btn-3d btn-pair-3d inline-flex items-center justify-center gap-1.5 sm:gap-2 flex-1 sm:flex-none sm:min-w-[9.5rem] h-9 px-3 sm:px-4 rounded-xl border text-ui font-semibold whitespace-nowrap disabled:opacity-50';
+  const pairOutlineBtn = `${pairBase} btn-secondary-3d bg-white border-slate-200 text-slate-800 hover:bg-slate-50`;
+  const pairPrimaryBtn = `${pairBase} btn-primary-3d bg-indigo-600 hover:bg-indigo-700 border-transparent text-white`;
 
   return (
     <div className="w-full space-y-6">
@@ -203,29 +284,29 @@ export default function CreateJob() {
         <div>
           <button
             onClick={() => navigate('/jobs')}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition-colors mb-4"
+            className="btn-3d btn-secondary-3d inline-flex items-center gap-1.5 pl-3 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-ui font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap mb-4"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Jobs
+            <ArrowLeft className="w-4 h-4" /> Back to Jobs
           </button>
-          <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-none">{isEdit ? 'Edit Job' : 'Create Job'}</h1>
-          <p className="text-sm text-slate-500 mt-2.5">
+          <h1 className="font-bold text-slate-900 tracking-tight">{isEdit ? 'Edit Job' : 'Create Job'}</h1>
+          <p className="page-subtitle">
             {isEdit
               ? 'Update this job posting.'
               : 'Add a new job posting to start screening candidates.'}
           </p>
         </div>
 
-        <div data-tour="job-actions" className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div data-tour="job-actions" className="flex w-full sm:w-auto items-stretch sm:items-center gap-3 shrink-0">
           {isEdit ? (
-            <button onClick={() => handleSave('update')} disabled={saving || loadFailed} className={primaryBtn}>
+            <button onClick={() => handleSave('update')} disabled={saving || loadFailed} className={pairPrimaryBtn}>
               <Save className="w-3.5 h-3.5" /> {saving ? 'Updating...' : 'Update Job'}
             </button>
           ) : (
             <>
-              <button onClick={() => handleSave('draft')} disabled={saving} className={outlineBtn}>
+              <button onClick={() => handleSave('draft')} disabled={saving} className={pairOutlineBtn}>
                 <Save className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.8} /> Save as Draft
               </button>
-              <button onClick={() => handleSave('publish')} disabled={saving} className={primaryBtn}>
+              <button onClick={() => handleSave('publish')} disabled={saving} className={pairPrimaryBtn}>
                 <Send className="w-3.5 h-3.5" /> {saving ? 'Publishing...' : 'Publish Job'}
               </button>
             </>
@@ -234,8 +315,14 @@ export default function CreateJob() {
       </div>
 
       {error && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+        <div className="text-ui text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
           {error}
+        </div>
+      )}
+      {/* Shown only while the form still matches the saved job: as soon as something is edited it goes away. */}
+      {isEdit && noChangeTried && savedSnapshot !== null && snapshotOf(form) === savedSnapshot && (
+        <div role="status" className="text-ui text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-3">
+          {NO_CHANGES_MESSAGE}
         </div>
       )}
 
@@ -246,17 +333,21 @@ export default function CreateJob() {
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">Write it with AI</h2>
-              <p className="text-[11.5px] text-slate-500 mt-0.5">
+              <h2 className="card-title">Write it with AI</h2>
+              <p className="text-meta text-slate-500 mt-0.5">
                 Describe the role and AI drafts the full job posting. Review it below, then publish.
               </p>
               <textarea
                 aria-label="Describe the job"
                 value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
+                onChange={(e) => {
+                  setAiPrompt(e.target.value);
+                  if (aiError) setAiError('');
+                }}
                 rows={3}
                 maxLength={2000}
                 disabled={generating}
+                aria-invalid={aiError ? true : undefined}
                 placeholder="e.g. Senior React developer for a fintech startup, remote in India, 5+ years, needs TypeScript and AWS"
                 className={`${textareaClass} mt-3`}
               />
@@ -265,9 +356,9 @@ export default function CreateJob() {
                   <Sparkles className="w-3.5 h-3.5" /> {generating ? 'Generating...' : aiDone ? 'Regenerate' : 'Generate job description'}
                 </button>
                 {aiDone && !generating && (
-                  <span className="text-[11.5px] text-emerald-700">Draft filled in below. Edit anything, then publish.</span>
+                  <span className="text-meta text-emerald-700">Draft filled in below. Edit anything, then publish.</span>
                 )}
-                {aiError && <span className="text-[11.5px] text-red-600">{aiError}</span>}
+                {aiError && <span role="alert" className="text-meta text-red-600">{aiError}</span>}
               </div>
             </div>
           </div>
@@ -286,8 +377,11 @@ export default function CreateJob() {
                   value={form.title}
                   onChange={handleChange}
                   placeholder="e.g. Senior Frontend Developer"
-                  className={inputClass}
+                  aria-invalid={titleError ? true : undefined}
+                  aria-describedby={titleError ? 'job-title-error' : undefined}
+                  className={titleError ? `${inputClass} !border-red-400 focus:!ring-red-100 focus:!border-red-400` : inputClass}
                 />
+                {titleError && <p id="job-title-error" role="alert" className="mt-1.5 text-meta text-red-600">{titleError}</p>}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.1fr] gap-4">
                 <div>
@@ -316,25 +410,30 @@ export default function CreateJob() {
                   </div>
                 </div>
                 <div className="md:col-span-2 xl:col-span-1">
-                  <span className={labelClass}>Employment Type</span>
-                  <div role="radiogroup" aria-label="Employment Type" className="flex h-10 p-1 rounded-xl bg-slate-100 border border-slate-200/70">
-                    {EMPLOYMENT_TYPES.map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        role="radio"
-                        aria-checked={form.type === type}
-                        onClick={() => setForm({ ...form, type })}
-                        className={`flex-1 px-2 text-[11.5px] font-medium rounded-lg whitespace-nowrap transition-colors ${
-                          form.type === type
-                            ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(18,18,28,0.1)]'
-                            : 'text-slate-500 hover:text-slate-800'
-                        }`}
-                      >
-                        {type}
-                      </button>
-                    ))}
+                  <span className={labelClass} id="job-employment-label">Employment Type <span className="font-normal text-slate-500">(select one or more)</span></span>
+                  <div role="group" aria-labelledby="job-employment-label" className="grid grid-cols-2 gap-1 p-1 min-h-10 rounded-xl bg-slate-100 border border-slate-200/70 sm:flex sm:flex-wrap">
+                    {EMPLOYMENT_TYPES.map((type) => {
+                      const on = form.types.includes(type);
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          onClick={() => toggleType(type)}
+                          className={`inline-flex h-10 sm:h-8 min-w-[5.5rem] sm:flex-1 items-center justify-center gap-1 px-2 text-meta font-medium rounded-lg whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+                            on
+                              ? 'bg-white text-indigo-700 shadow-[0_1px_2px_rgba(18,18,28,0.1)]'
+                              : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          {on && <Check className="h-3 w-3 shrink-0" strokeWidth={3} aria-hidden="true" />}
+                          {type}
+                        </button>
+                      );
+                    })}
                   </div>
+                  {form.types.length === 0 && <p role="alert" className="mt-1.5 text-meta text-rose-600">Select at least one employment type.</p>}
                 </div>
               </div>
               <div className="md:w-1/2 xl:w-[calc(50%-0.5rem)]">
@@ -356,7 +455,7 @@ export default function CreateJob() {
               <div>
                 <div className="flex items-center justify-between">
                   <label className={labelClass} htmlFor="job-skills">Required Skills</label>
-                  <span className="text-[10.5px] text-slate-400 mb-1.5">Separate skills with commas</span>
+                  <span className="text-meta text-slate-500 mb-1.5">Separate skills with commas</span>
                 </div>
                 <input
                   id="job-skills"
@@ -367,7 +466,7 @@ export default function CreateJob() {
                   className={inputClass}
                 />
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 mr-1">
+                  <span className="inline-flex items-center gap-1 text-meta text-slate-500 mr-1">
                     <Sparkles className="w-3 h-3 text-indigo-500" /> Suggested
                   </span>
                   {SUGGESTED_SKILLS.map((skill) => (
@@ -375,7 +474,7 @@ export default function CreateJob() {
                       key={skill}
                       type="button"
                       onClick={() => addSuggestedSkill(skill)}
-                      className="inline-flex items-center gap-1 h-6 px-2 rounded-md border border-dashed border-slate-300 bg-white text-[11px] text-slate-700 hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/50 transition-colors"
+                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-dashed border-slate-300 bg-white text-meta text-slate-700 hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/50 transition-colors"
                     >
                       <Plus className="w-3 h-3" /> {skill}
                     </button>
@@ -415,7 +514,7 @@ export default function CreateJob() {
             number="03"
             title="Job Description"
             subtitle="Provide a detailed description for AI matching"
-            aside={<span className="font-mono text-[10.5px] text-slate-400 shrink-0">{form.description.length} chars</span>}
+            aside={<span className="font-mono text-meta text-slate-500 shrink-0">{form.description.length} chars</span>}
           >
             <textarea
               id="job-description"
@@ -433,19 +532,19 @@ export default function CreateJob() {
         <div className="space-y-4 min-w-0 xl:sticky xl:top-[76px]">
           <Card className="!p-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-[14px] font-semibold tracking-tight text-slate-900">Screening readiness</h3>
-              <span className="font-mono text-[9.5px] tracking-wider text-slate-400">{readyPct === 100 ? 'READY' : 'IN PROGRESS'}</span>
+              <h3 className="card-title">Screening readiness</h3>
+              <span className="eyebrow text-slate-500!">{readyPct === 100 ? 'READY' : 'IN PROGRESS'}</span>
             </div>
             <p className="mt-3 leading-none">
-              <span className="text-[30px] font-bold tracking-tight tabular-nums text-slate-900">{readyPct}</span>
-              <span className="text-sm text-slate-500 ml-0.5">%</span>
+              <span className="text-hero font-bold tracking-tight tabular-nums text-slate-900">{readyPct}</span>
+              <span className="text-ui text-slate-500 ml-0.5">%</span>
             </p>
             <div className="mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden">
               <div className="h-full rounded-full bg-indigo-600 transition-all duration-300" style={{ width: `${Math.max(readyPct, 3)}%` }} />
             </div>
             <ul className="mt-4 space-y-2.5">
               {readiness.map((item) => (
-                <li key={item.label} className="flex items-center gap-2.5 text-xs">
+                <li key={item.label} className="flex items-center gap-2.5 text-meta">
                   <span
                     className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
                       item.done ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300 bg-white'
@@ -465,8 +564,8 @@ export default function CreateJob() {
                 <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-indigo-900">HireScop tip</p>
-                <p className="text-[11.5px] text-indigo-800/80 mt-1 leading-relaxed">
+                <p className="text-meta font-semibold text-indigo-900">HireScop tip</p>
+                <p className="text-meta text-indigo-800/80 mt-1">
                   Clear skills, responsibilities, and qualifications help the AI match resumes more accurately.
                 </p>
               </div>

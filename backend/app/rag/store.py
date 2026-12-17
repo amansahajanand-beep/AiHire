@@ -1,4 +1,10 @@
-"""pgvector storage + similarity search (Postgres only; every helper is a no-op on SQLite).
+"""Vector storage + similarity search.
+
+Production: Postgres + pgvector (exact scan filtered by candidate_id / job_id).
+Local development on SQLite: the same tables with the embedding stored as JSON text and cosine similarity computed
+in Python. The vectors are the real Gemini embeddings and the similarity is the same cosine measure pgvector's `<=>`
+operator gives (1 - distance), so scoring is unchanged; the only difference is float precision (pgvector stores
+32-bit floats, SQLite keeps the JSON number as written) and speed, neither of which matters at a few dozen chunks.
 
 Resume sets are tiny (a few dozen chunks per candidate), so searches use an exact scan filtered by
 candidate_id / job_id. An approximate HNSW index would only add the risk of missing rows under a filter.
@@ -8,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -20,6 +27,41 @@ logger = logging.getLogger("hireai.rag")
 
 def _is_postgres(db: Session) -> bool:
     return db.get_bind().dialect.name == "postgresql"
+
+
+def _is_sqlite(db: Session) -> bool:
+    return db.get_bind().dialect.name == "sqlite"
+
+
+_SQLITE_DDL = (
+    """CREATE TABLE IF NOT EXISTS job_chunks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, client_id TEXT, job_id TEXT NOT NULL,
+        section TEXT NOT NULL, content TEXT NOT NULL, embedding TEXT NOT NULL)""",
+    "CREATE INDEX IF NOT EXISTS job_chunks_job_idx ON job_chunks (job_id)",
+    """CREATE TABLE IF NOT EXISTS resume_chunks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, client_id TEXT, candidate_id TEXT NOT NULL,
+        section TEXT NOT NULL, content TEXT NOT NULL, embedding TEXT NOT NULL)""",
+    "CREATE INDEX IF NOT EXISTS resume_chunks_candidate_idx ON resume_chunks (candidate_id)",
+    """CREATE TABLE IF NOT EXISTS resume_profiles (
+        client_id TEXT NOT NULL, content_hash TEXT NOT NULL, parsed TEXT NOT NULL, source_candidate_id TEXT,
+        PRIMARY KEY (client_id, content_hash))""",
+    "CREATE TABLE IF NOT EXISTS job_profiles (job_id TEXT PRIMARY KEY, parsed TEXT NOT NULL)",
+)
+
+
+def _sqlite(db: Session) -> bool:
+    """True (after making sure the local-development tables exist) when running on SQLite."""
+    if not _is_sqlite(db):
+        return False
+    for sql in _SQLITE_DDL:
+        db.execute(text(sql))
+    return True
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
 
 
 def _vec(values: list[float]) -> str:
@@ -75,7 +117,13 @@ def ensure_tables() -> None:
 
 def _replace(db: Session, table: str, owner_col: str, owner_id: str, client_id: str | None, rows) -> int:
     db.execute(text(f"DELETE FROM {table} WHERE {owner_col} = :o"), {"o": owner_id})
-    if rows:  # one multi-row INSERT = one network round trip instead of one per chunk
+    if rows and _is_sqlite(db):
+        for section, content, vector in rows:
+            db.execute(
+                text(f"INSERT INTO {table} (client_id, {owner_col}, section, content, embedding) VALUES (:c, :o, :s, :t, :e)"),
+                {"c": client_id, "o": owner_id, "s": section, "t": content, "e": json.dumps(vector)},
+            )
+    elif rows:  # one multi-row INSERT = one network round trip instead of one per chunk
         values, params = [], {"c": client_id, "o": owner_id}
         for i, (section, content, vector) in enumerate(rows):
             values.append(f"(:c, :o, :s{i}, :t{i}, CAST(:e{i} AS vector))")
@@ -90,19 +138,19 @@ def _replace(db: Session, table: str, owner_col: str, owner_id: str, client_id: 
 
 def replace_job_chunks(db: Session, job_id: str, client_id: str | None, rows) -> int:
     """rows = [(section, content, vector)]; replaces every chunk of the job."""
-    if not _is_postgres(db):
+    if not (_is_postgres(db) or _sqlite(db)):
         return 0
     return _replace(db, "job_chunks", "job_id", job_id, client_id, rows)
 
 
 def replace_resume_chunks(db: Session, candidate_id: str, client_id: str | None, rows) -> int:
-    if not _is_postgres(db):
+    if not (_is_postgres(db) or _sqlite(db)):
         return 0
     return _replace(db, "resume_chunks", "candidate_id", candidate_id, client_id, rows)
 
 
 def job_has_chunks(db: Session, job_id: str) -> bool:
-    if not _is_postgres(db):
+    if not (_is_postgres(db) or _sqlite(db)):
         return False
     return bool(db.execute(text("SELECT 1 FROM job_chunks WHERE job_id = :j LIMIT 1"), {"j": job_id}).first())
 
@@ -112,6 +160,8 @@ def match_job_to_resume(db: Session, job_id: str, candidate_id: str, top_k: int 
 
     Returns [{section, content, matches: [{section, content, sim}]}] in job-chunk order.
     """
+    if _sqlite(db):
+        return _match_sqlite(db, job_id, candidate_id, top_k)
     rows = db.execute(
         text(
             """
@@ -138,10 +188,37 @@ def match_job_to_resume(db: Session, job_id: str, candidate_id: str, top_k: int 
     return list(out.values())
 
 
+def _match_sqlite(db: Session, job_id: str, candidate_id: str, top_k: int) -> list[dict]:
+    jobs = db.execute(
+        text("SELECT id, section, content, embedding FROM job_chunks WHERE job_id = :j ORDER BY id"), {"j": job_id}
+    ).all()
+    resume = [
+        (r.section, r.content, json.loads(r.embedding))
+        for r in db.execute(
+            text("SELECT section, content, embedding FROM resume_chunks WHERE candidate_id = :c ORDER BY id"),
+            {"c": candidate_id},
+        ).all()
+    ]
+    out = []
+    for j in jobs:
+        jvec = json.loads(j.embedding)
+        ranked = sorted(((_cosine(jvec, vec), sec, content) for sec, content, vec in resume), key=lambda t: -t[0])[:top_k]
+        if ranked:  # pgvector's lateral join yields no row for a job chunk when the resume has no chunks
+            out.append({"section": j.section, "content": j.content,
+                        "matches": [{"section": sec, "content": content, "sim": float(sim)} for sim, sec, content in ranked]})
+    return out
+
+
 # ---- parse-once caches -------------------------------------------------------------------------
 
 def get_resume_profile(db: Session, client_id: str | None, content_hash: str) -> tuple[dict, str | None] | None:
     """The already-parsed resume for this exact file (and the candidate whose vectors hold it), if any."""
+    if _sqlite(db):
+        row = db.execute(
+            text("SELECT parsed, source_candidate_id FROM resume_profiles WHERE client_id = :c AND content_hash = :h"),
+            {"c": client_id or "", "h": content_hash},
+        ).first()
+        return (json.loads(row.parsed), row.source_candidate_id) if row else None
     if not _is_postgres(db):
         return None
     row = db.execute(
@@ -152,6 +229,13 @@ def get_resume_profile(db: Session, client_id: str | None, content_hash: str) ->
 
 
 def save_resume_profile(db: Session, client_id: str | None, content_hash: str, parsed: dict, candidate_id: str) -> None:
+    if _sqlite(db):
+        db.execute(
+            text("INSERT OR REPLACE INTO resume_profiles (client_id, content_hash, parsed, source_candidate_id) VALUES (:c, :h, :p, :s)"),
+            {"c": client_id or "", "h": content_hash, "p": json.dumps(parsed), "s": candidate_id},
+        )
+        db.commit()
+        return
     if not _is_postgres(db):
         return
     db.execute(
@@ -167,7 +251,7 @@ def save_resume_profile(db: Session, client_id: str | None, content_hash: str, p
 
 
 def resume_chunk_count(db: Session, candidate_id: str) -> int:
-    if not _is_postgres(db):
+    if not (_is_postgres(db) or _sqlite(db)):
         return 0
     return db.execute(
         text("SELECT count(*) FROM resume_chunks WHERE candidate_id = :c"), {"c": candidate_id}
@@ -176,7 +260,7 @@ def resume_chunk_count(db: Session, candidate_id: str) -> int:
 
 def copy_resume_chunks(db: Session, from_candidate: str, to_candidate: str, client_id: str | None) -> int:
     """Give a new candidate row the vectors of an already-embedded identical resume (no Gemini call)."""
-    if not _is_postgres(db) or from_candidate == to_candidate:
+    if not (_is_postgres(db) or _sqlite(db)) or from_candidate == to_candidate:
         return 0
     db.execute(text("DELETE FROM resume_chunks WHERE candidate_id = :t"), {"t": to_candidate})
     result = db.execute(
@@ -191,6 +275,10 @@ def copy_resume_chunks(db: Session, from_candidate: str, to_candidate: str, clie
 
 
 def save_job_profile(db: Session, job_id: str, parsed: dict) -> None:
+    if _sqlite(db):
+        db.execute(text("INSERT OR REPLACE INTO job_profiles (job_id, parsed) VALUES (:j, :p)"), {"j": job_id, "p": json.dumps(parsed)})
+        db.commit()
+        return
     if not _is_postgres(db):
         return
     db.execute(
@@ -204,6 +292,9 @@ def save_job_profile(db: Session, job_id: str, parsed: dict) -> None:
 
 
 def get_job_profile(db: Session, job_id: str) -> dict | None:
+    if _sqlite(db):
+        row = db.execute(text("SELECT parsed FROM job_profiles WHERE job_id = :j"), {"j": job_id}).first()
+        return json.loads(row.parsed) if row else None
     if not _is_postgres(db):
         return None
     row = db.execute(text("SELECT parsed FROM job_profiles WHERE job_id = :j"), {"j": job_id}).first()

@@ -38,7 +38,7 @@ DEFAULT_PLAN = "free"
 
 def get_plan(user: User) -> PlanLimits:
     """Unknown or legacy plan names (e.g. the old 'Pro' default) fall back to Free."""
-    return PLANS.get((user.plan or "").strip().lower(), PLANS[DEFAULT_PLAN])
+    return PLANS.get((user.workspace_plan_owner.plan or "").strip().lower(), PLANS[DEFAULT_PLAN])
 
 
 def _month_start() -> datetime:
@@ -49,13 +49,13 @@ def _month_start() -> datetime:
 def profiles_used_this_month(db: Session, user: User) -> int:
     return (
         db.query(Candidate)
-        .filter(Candidate.user_id == user.id, Candidate.created_at >= _month_start())
+        .filter(Candidate.user_id == user.workspace_owner_id, Candidate.created_at >= _month_start())
         .count()
     )
 
 
 def jobs_used(db: Session, user: User) -> int:
-    return db.query(Job).filter(Job.user_id == user.id).count()
+    return db.query(Job).filter(Job.user_id == user.workspace_owner_id).count()
 
 
 def usage_summary(db: Session, user: User) -> dict:
@@ -63,7 +63,7 @@ def usage_summary(db: Session, user: User) -> dict:
     used = profiles_used_this_month(db, user)
     return {
         "plan": plan.name,
-        "plan_status": user.plan_status,
+        "plan_status": user.workspace_plan_owner.plan_status,
         "limits": {
             "monthly_profiles": plan.monthly_profiles,
             "files_per_upload": plan.files_per_upload,
@@ -80,7 +80,7 @@ def usage_summary(db: Session, user: User) -> dict:
 
 
 def _require_active(user: User) -> None:
-    if (user.plan_status or "").lower() != "active":
+    if (user.workspace_plan_owner.plan_status or "").lower() != "active":
         raise HTTPException(status_code=402, detail="Your plan is not active. Renew it to continue.")
 
 

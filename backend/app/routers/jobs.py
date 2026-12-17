@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app import plans
+from app import employment_types, job_prompt, plans
 from app.auth import generate_job_code
 from app.cache import invalidate_client
 from app.config import get_settings
@@ -46,6 +46,7 @@ def _job_out(job: Job, db: Session) -> JobOut:
         department=job.department,
         location=job.location,
         employment_type=job.employment_type,
+        employment_types=employment_types.parse(job.employment_type),
         experience=job.experience,
         description=job.description,
         skills=job.skills,
@@ -64,8 +65,8 @@ def list_jobs(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    repair_profile_job_codes(db, current_user.client_id)
-    q = db.query(Job).filter(Job.user_id == current_user.id)
+    repair_profile_job_codes(db, current_user.workspace_client_id)
+    q = db.query(Job).filter(Job.user_id == current_user.workspace_owner_id)
     if status_filter and status_filter.lower() not in {"all", "all jobs"}:
         q = q.filter(Job.status == status_filter)
     jobs = q.order_by(Job.created_at.desc()).all()
@@ -114,6 +115,11 @@ def generate_job_description(
     current_user: User = Depends(get_current_user),
 ):
     """Draft a full job posting from a short prompt. Nothing is saved; the client reviews, edits and publishes."""
+    # First, before anything that can cost an AI request: empty, meaningless or off-topic prompts are refused.
+    problem = job_prompt.check(payload.prompt)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+
     from app.rag import gemini
 
     if not get_settings().gemini_api_key.strip():
@@ -153,11 +159,11 @@ def create_job(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    limit = max_jobs(current_user.plan)
-    if limit is not None and db.query(Job).filter(Job.user_id == current_user.id).count() >= limit:
+    limit = max_jobs(current_user.workspace_plan_owner.plan)
+    if limit is not None and db.query(Job).filter(Job.user_id == current_user.workspace_owner_id).count() >= limit:
         raise HTTPException(
             status_code=403,
-            detail=f"You've reached your {limit}-job limit on the {(current_user.plan or '').strip().title()} plan. Upgrade your plan to create more jobs.",
+            detail=f"You've reached your {limit}-job limit on the {(current_user.workspace_plan_owner.plan or '').strip().title()} plan. Upgrade your plan to create more jobs.",
         )
     plans.check_job_allowed(db, current_user)  # also rejects an inactive plan
     job_code = generate_job_code()
@@ -166,8 +172,8 @@ def create_job(
 
     job = Job(
         job_code=job_code,
-        user_id=current_user.id,
-        client_id=current_user.client_id,
+        user_id=current_user.workspace_owner_id,
+        client_id=current_user.workspace_client_id,
         title=payload.title.strip(),
         department=payload.department,
         location=payload.location,
@@ -181,7 +187,7 @@ def create_job(
     )
     db.add(job)
     db.commit()
-    invalidate_client(current_user.client_id)
+    invalidate_client(current_user.workspace_client_id)
     db.refresh(job)
     _index_job_safely(db, job)
     return _job_out(job, db)
@@ -193,7 +199,7 @@ def get_job(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.id).first()
+    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.workspace_owner_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return _job_out(job, db)
@@ -206,7 +212,7 @@ def get_job_requirements(
     db: Session = Depends(get_db),
 ):
     """Authenticated client view of job requirements used for screening."""
-    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.id).first()
+    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.workspace_owner_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return JobRequirementOut(
@@ -232,7 +238,7 @@ def update_job(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.id).first()
+    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.workspace_owner_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
@@ -242,14 +248,17 @@ def update_job(
         if len(title) < 2:
             raise HTTPException(status_code=422, detail="Job title must be at least 2 characters")
         data["title"] = title
-    if "employmentType" in data:
-        job.employment_type = data.pop("employmentType")
+    if "employmentTypes" in data or "employmentType" in data:
+        chosen = data.pop("employmentTypes", None) or data.pop("employmentType", None)
+        data.pop("employmentType", None)
+        data.pop("employmentTypes", None)
+        job.employment_type = employment_types.join(employment_types.normalize(chosen))
     changed = set(data)
     for key, value in data.items():
         setattr(job, key, value)
 
     db.commit()
-    invalidate_client(current_user.client_id)
+    invalidate_client(current_user.workspace_client_id)
     db.refresh(job)
     if _CONTENT_FIELDS & changed:
         _index_job_safely(db, job)
@@ -262,10 +271,10 @@ def delete_job(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.id).first()
+    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.workspace_owner_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     db.delete(job)
     db.commit()
-    invalidate_client(current_user.client_id)
+    invalidate_client(current_user.workspace_client_id)
     return None

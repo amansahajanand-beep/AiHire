@@ -1,3 +1,4 @@
+import { PRIVACY_PATH, PRIVACY_TITLE, TERMS_PATH, TERMS_TITLE } from './titles';
 // Text of the Privacy Policy and Terms & Conditions pages.
 // DRAFT: written from how the product actually works, but it is not legal advice - have it reviewed by your
 // lawyer before relying on it. Update CONTACT_EMAIL / LEGAL_UPDATED below when anything changes.
@@ -8,9 +9,11 @@ export const LEGAL_UPDATED = 'December 2, 2026';
 /* A section body is a list of blocks: a string is a paragraph, { list: [...] } is a bullet list. */
 
 export const PRIVACY = {
-  path: '/privacy-policy',
+  path: PRIVACY_PATH,
+  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
+  shareImage: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
   title: 'Privacy Policy',
-  metaTitle: 'Privacy Policy | HireScop',
+  metaTitle: PRIVACY_TITLE,
   metaDescription:
     'How HireScop collects, uses, stores and protects personal data, including resumes and candidate information processed by our AI recruitment software.',
   intro:
@@ -132,9 +135,11 @@ export const PRIVACY = {
 };
 
 export const TERMS = {
-  path: '/terms-and-conditions',
+  path: TERMS_PATH,
+  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
+  shareImage: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
   title: 'Terms & Conditions',
-  metaTitle: 'Terms & Conditions | HireScop',
+  metaTitle: TERMS_TITLE,
   metaDescription:
     'The terms that apply when you use HireScop, the AI recruitment software for screening resumes, ranking candidates and shortlisting.',
   intro:

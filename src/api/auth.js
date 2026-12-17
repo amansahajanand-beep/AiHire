@@ -48,9 +48,17 @@ export function getCurrentUser() {
   return getStoredUser();
 }
 
-export const verifyEmail = (token) => apiPostJson('/api/auth/verify-email', { token });
+// A 404 here is never a normal answer from the current API (it answers 200, 400 or 503), so it means the server behind this
+// site has no email-verification routes (an older deployment, or a dev proxy pointing at one): say that, not a bare "Not Found".
+const NO_VERIFICATION_API = 'Email verification is not available on this server right now. Please try again later or contact support.';
+const explainMissingRoute = (e) => {
+  if (e && e.status === 404) e.message = NO_VERIFICATION_API;
+  throw e;
+};
 
-export const resendVerification = (email) => apiPostJson('/api/auth/resend-verification', { email });
+export const verifyEmail = (token) => apiPostJson('/api/auth/verify-email', { token }).catch(explainMissingRoute);
+
+export const resendVerification = (email) => apiPostJson('/api/auth/resend-verification', { email }).catch(explainMissingRoute);
 
 export const forgotPassword = (email) => apiPostJson('/api/auth/forgot-password', { email });
 
@@ -76,8 +84,9 @@ export async function removeAvatar() {
   return user;
 }
 
-export async function updateProfile({ name, phone }) {
-  const user = await apiPatchJson('/api/auth/me', { name, phone });
+export async function updateProfile({ name, phone, company }) {
+  // fields left undefined are not sent, so the server only changes what was edited
+  const user = await apiPatchJson('/api/auth/me', { name, phone, company });
   setAuthSession({ user });
   return user;
 }

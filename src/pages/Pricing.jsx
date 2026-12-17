@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { checkSession, hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
@@ -52,8 +52,8 @@ function goToCard(event, id) {
 const SESSION_NOTICE_EVENT = 'hirescop:session-unconfirmed';
 
 /**
- * Get Started gate for paid plans. Signed-in visitors continue to `to`; signed-out visitors are sent to /login and
- * come back to `returnTo` (the plan travels in its ?plan= query) once they sign up or sign in.
+ * Get Started gate for paid plans. Signed-in visitors continue to `to`; signed-out visitors are sent to the sign-up page
+ * (/register) and come back to `returnTo` (the plan travels in its ?plan= query) once they sign up or sign in.
  */
 export function useGetStarted() {
   const navigate = useNavigate();
@@ -69,10 +69,10 @@ export function useGetStarted() {
         else navigate(to);
       } else if (status === 'invalid') {
         setPostAuthTarget(returnTo);
-        navigate('/login');
+        navigate('/register');
       } else {
         // The server did not confirm the session (timeout / error). Never treat that as signed in, and do not bounce
-        // someone who may well be signed in to the login page either: tell them and let them retry.
+        // someone who may well be signed in to the sign-up page either: tell them and let them retry.
         window.dispatchEvent(new CustomEvent(SESSION_NOTICE_EVENT));
       }
     } finally {
@@ -84,18 +84,25 @@ export function useGetStarted() {
 
 const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
 // Icon tile shown before each plan name.
-const PLAN_ICONS = { free: Rocket, starter: Star, growth: Crown, enterprise: Gem };
-const PREMIUM_BADGE ='rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white';
+const PLAN_ICONS = { free: Rocket, starter: Star, growth: TrendingUp, enterprise: Gem };
+/** Marks the Advanced Intelligence add-on: a crown tile (same look as the plan icons) in place of the old PREMIUM pill. */
+function PremiumMark() {
+  return (
+    <span role="img" aria-label="Premium" title="Premium" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+      <Crown className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+    </span>
+  );
+}
 
 /* ----------------------------------------------------------- plan cards */
 
 function Mark({ on }) {
   return on ? (
-    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-indigo-400 text-indigo-600" aria-label="Included">
+    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-indigo-400 text-indigo-600" role="img" aria-label="Included">
       <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
     </span>
   ) : (
-    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-500" aria-label="Not included">
+    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-500" role="img" aria-label="Not included">
       <X className="h-3 w-3" strokeWidth={3} aria-hidden />
     </span>
   );
@@ -103,7 +110,7 @@ function Mark({ on }) {
 
 function DetailValue({ value }) {
   if (value === true) return <Check className="h-4 w-4 text-emerald-700" strokeWidth={3} aria-label="Included" />;
-  if (value === null) return <span aria-label="Not available">—</span>;
+  if (value === null) return <span role="img" aria-label="Not available">—</span>;
   return value;
 }
 
@@ -213,7 +220,7 @@ function PlanCard({ plan, onPick }) {
       <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700">Plan details</p>
       <dl className="mt-2 divide-y divide-slate-100 text-[12px]">
         {plan.details.map(([label, value]) => (
-          <div key={label} className={`flex items-start justify-between gap-2 py-2 ${label === 'Integrations' ? 'xl:min-h-[53px]' : ''}`}>
+          <div key={label} className="flex items-start justify-between gap-2 py-2">
             <dt className="text-slate-700">{label}</dt>
             <dd className="flex min-h-[1.25em] items-center justify-end text-right font-bold text-slate-900">
               <DetailValue value={value} />
@@ -223,16 +230,16 @@ function PlanCard({ plan, onPick }) {
         {plan.comingSoon && (
           <div className="flex items-center justify-between gap-3 py-2.5">
             <dt className="text-slate-700">{plan.comingSoon}</dt>
-            <dd className="rounded-md bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-800">Coming Soon</dd>
+            <dd className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">Coming Soon</dd>
           </div>
         )}
       </dl>
 
       <div className="mt-auto pt-5">
         <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[14px] font-bold leading-tight text-indigo-700">{ADVANCED.title}</p>
-            <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+          <div className="flex items-center gap-2.5">
+            <PremiumMark />
+            <p className="min-w-0 text-[14px] font-bold leading-tight text-indigo-700">{ADVANCED.title}</p>
           </div>
           {plan.advanced.price && (
             <p className="mt-1 text-[12px] text-slate-700">
@@ -331,17 +338,25 @@ function StickyPlanBar({ onPick, cardsRef }) {
                 plan.popular ? 'border-indigo-600 bg-indigo-50/60' : 'border-slate-200/80 bg-white'
               }`}
             >
-              <a href={`#plan-${plan.id}`} className="min-w-0 leading-tight">
+              <a href={`#plan-${plan.id}`} className="-mx-2 flex min-h-10 min-w-0 flex-col justify-center px-2 leading-tight">
                 <span className="block truncate text-[11px] font-bold text-indigo-600 sm:text-[13px]">{plan.name}</span>
                 <span className="block truncate text-[11px] font-extrabold text-slate-900 sm:text-[14px]">
                   {plan.priceLead ? `${plan.priceLead} ` : ''}{plan.price}
-                  {plan.per && <span className="hidden text-[11px] font-medium text-slate-600 lg:inline"> {plan.per}</span>}
+                  {plan.per && plan.priceLead ? (
+                    <>
+                      {/* Long unit (Enterprise): the bar shows a short form on wide screens; the full text stays for screen readers. */}
+                      <span className="sr-only"> {plan.per}</span>
+                      <span aria-hidden="true" className="hidden text-[11px] font-medium text-slate-600 min-[1292px]:inline"> {plan.per.replace(/\s*Screening/i, '')}</span>
+                    </>
+                  ) : (
+                    plan.per && <span className="hidden text-[11px] font-medium text-slate-600 lg:inline"> {plan.per}</span>
+                  )}
                 </span>
               </a>
               <PlanCta
                 plan={plan}
                 onPick={onPick}
-                className="hidden shrink-0 items-center justify-center rounded-lg px-3 py-1.5 text-[12px] font-semibold text-white lg:inline-flex"
+                className="btn-3d btn-grad-3d hidden min-h-10 shrink-0 items-center justify-center rounded-lg px-4 py-2 text-[13px] font-semibold text-white lg:inline-flex"
               />
             </li>
           ))}
@@ -417,14 +432,20 @@ function DurationOption({ plan, option, selected, onSelect }) {
 // Outline icon shown before the plan title on the duration card (Starter and Growth).
 const DURATION_ICONS = { starter: UsersRound, growth: TrendingUp };
 
-/** Proceed to Pay button, secure-checkout line and terms text. The button is display-only for now. */
+/** Proceed to Pay button, secure-checkout line and terms text. Only local development records a (test) purchase; with no payment gateway yet, the live site explains that nothing was charged or changed. */
 function PayBlock({ plan, option, advanced }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [noGateway, setNoGateway] = useState(false);
   // Local development only, until the payment gateway exists: record the purchase (plan + invoice) as if it was paid.
   const pay = async () => {
-    if (!import.meta.env.DEV || busy) return;
+    if (busy) return;
+    if (!import.meta.env.DEV) {
+      // No payment gateway is connected yet: say so, instead of a click that silently does nothing. The plan is NOT changed.
+      setNoGateway(true);
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -452,6 +473,12 @@ function PayBlock({ plan, option, advanced }) {
       </button>
 
       {error && <p role="alert" className="mt-3 text-center text-[12px] text-red-600">{error}</p>}
+      {noGateway && (
+        <p role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-[12.5px] leading-relaxed text-amber-900">
+          Online payment isn&rsquo;t available yet, so nothing was charged and your plan has not changed. To upgrade now,{' '}
+          <Link to="/contact-us" className="font-semibold underline underline-offset-2">contact us</Link> and we&rsquo;ll set it up for you.
+        </p>
+      )}
       <p className="mt-4 flex items-center justify-center gap-2 font-mono text-[12px] font-medium leading-snug text-indigo-700">
         <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true">
           <Check className="h-3 w-3" strokeWidth={3.5} />
@@ -531,7 +558,7 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[15px] font-bold text-indigo-700">Add {ADVANCED.title}</span>
-            <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+            <PremiumMark />
           </span>
           <span className="mt-1 block text-[12.5px] text-slate-700">
             +<strong className="font-bold text-slate-900">{inr(plan.addOn)}</strong> for 30 days. Renew whenever you need it.
@@ -674,7 +701,7 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[15px] font-bold text-indigo-700">Add {ADVANCED.title}</span>
-              <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+              <PremiumMark />
             </span>
             <span className="mt-1 block text-[12.5px] text-slate-700">
               +<strong className="font-bold text-slate-900">{inr(plan.addOn)}</strong> for 30 days. Renew whenever you need it.
@@ -837,6 +864,29 @@ function PlanPickerModal({ initialPlan, onClose }) {
 
 /* ----------------------------------------------------------------- page */
 
+// One JSON-LD block, indented so it is easy to read in DevTools, with an HTML comment above it saying which schema it is
+// (React cannot render comments itself, so the ref callback inserts it next to the <script>).
+function JsonLd({ schema }) {
+  const label = schema['@type'];
+  const addLabel = useCallback(
+    (el) => {
+      if (!el || !el.parentNode) return;
+      const prev = el.previousSibling;
+      if (prev && prev.nodeType === 8) return;
+      el.parentNode.insertBefore(document.createComment(` Structured data (${label}) `), el);
+    },
+    [label],
+  );
+  return (
+    <script
+      ref={addLabel}
+      data-plans-ld={label.toLowerCase()}
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema, null, 2) }}
+    />
+  );
+}
+
 export default function Pricing() {
   useDocumentMeta(PRICING_SEO);
   useWithoutHeadTags('meta[name="keywords"]'); // the site-wide keywords from index.html do not belong on the pricing page
@@ -875,7 +925,7 @@ export default function Pricing() {
   return (
     <div className="min-w-0 max-w-full overflow-x-clip pb-4">
       {[PRODUCT_JSON_LD, BREADCRUMB_JSON_LD, FAQ_JSON_LD].map((schema) => (
-        <script key={schema['@type']} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+        <JsonLd key={schema['@type']} schema={schema} />
       ))}
       <PageHero tag={PRICING_HERO.tag} title={PRICING_HERO.h1} accent={PRICING_HERO.accent} body={PRICING_HERO.body} />
       <StickyPlanBar onPick={setPickerPlan} cardsRef={cardsRef} />

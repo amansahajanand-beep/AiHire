@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { resetPassword } from '../api/auth';
 import logo from '../assets/logo.png';
+import PasswordEyeButton from '../components/auth/PasswordEyeButton';
+import { PASSWORD_INPUT_PROPS } from '../components/auth/passwordInputProps';
 
 const inputClass =
   'w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent';
@@ -45,7 +47,9 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 sm:p-10">
-        <img src={logo} alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain mb-8" />
+        <Link to="/" aria-label="HireScop home" className="mb-8 inline-flex">
+          <img src={logo} alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain" />
+        </Link>
 
         {done ? (
           <div className="text-center">
@@ -73,25 +77,21 @@ export default function ResetPassword() {
                 <div className="relative">
                   <input
                     type={show ? 'text' : 'password'}
+                    {...PASSWORD_INPUT_PROPS}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
                     autoComplete="new-password"
                     className={inputClass}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShow(!show)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                  <PasswordEyeButton shown={show} onToggle={() => setShow(!show)} />
                 </div>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Confirm new password</label>
                 <input
                   type={show ? 'text' : 'password'}
+                    {...PASSWORD_INPUT_PROPS}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat your password"

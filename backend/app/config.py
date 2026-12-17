@@ -18,6 +18,10 @@ class Settings(BaseSettings):
         "https://ai-hire-theta.vercel.app,https://ai-hire-9or8.vercel.app"
     )
     # DigitalOcean Spaces (S3-compatible) for resume files. Keep the Space private.
+    # Development only: STORAGE_BACKEND=local keeps resumes on disk under LOCAL_STORAGE_DIR (default backend/local_storage) instead
+    # of in the Space. It is never chosen automatically and is refused when APP_ENV=production.
+    storage_backend: str = ""
+    local_storage_dir: str = "local_storage"
     spaces_key: str = ""
     spaces_secret: str = ""
     spaces_bucket: str = ""
@@ -45,6 +49,7 @@ class Settings(BaseSettings):
 
     # Where the React app is served; used to build links in emails (and checkout returns).
     frontend_url: str = "http://localhost:5173"
+    workspace_invite_expire_days: int = 7
     # Outgoing email (password reset). Leave SMTP_HOST empty in dev: the reset link is logged instead.
     smtp_host: str = ""
     smtp_port: int = 587
@@ -56,6 +61,8 @@ class Settings(BaseSettings):
     # SMTP_FROM_EMAIL is the sender of verification emails (falls back to SMTP_FROM, then SMTP_USER).
     smtp_secure: bool = False
     smtp_from_email: str = ""
+    # Inbox that receives Contact-form messages. No default: while empty, POST /api/contact answers 503 and sends nothing.
+    contact_to_email: str = ""
     # Email verification for new sign-ups: link lifetime, and the minimum gap between two sends to the same address.
     email_verification_expire_hours: int = 24
     email_verification_resend_seconds: int = 60

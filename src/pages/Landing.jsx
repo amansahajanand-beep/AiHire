@@ -214,6 +214,57 @@ function ProductMockup() {
   );
 }
 
+/* Phones: the 16:9 hero picture shrinks to about 340 px wide, so its text becomes unreadable. Below 640 px this real-text
+   version of the same screen (same six candidates and scores as the picture) is shown instead; the picture and video are hidden. */
+const PHONE_REC = {
+  Recommended: 'Recommended',
+  'Consider after Technical Interview': 'Consider after interview',
+  'Below 60: Not Recommended': 'Not recommended',
+};
+function PhoneHeroMock() {
+  return (
+    <div className="sm:hidden relative mt-10 mx-auto max-w-[440px]" role="img" aria-label={HERO_IMAGE_ALT}>
+      <div className="absolute inset-x-8 -bottom-5 h-20 rounded-[50%] blur-3xl" style={{ background: 'rgba(129,104,238,0.28)' }} aria-hidden />
+      <div className="relative rounded-[22px] border border-slate-200/90 bg-white p-1.5 shadow-[0_24px_60px_-24px_rgba(31,20,80,0.35)]" aria-hidden>
+        <div className="rounded-[17px] border border-slate-200/80 bg-white overflow-hidden text-left">
+          <div className="relative flex items-center h-9 px-4 border-b border-slate-100 bg-slate-50/60">
+            <span className="flex gap-1.5">
+              {[0, 1, 2].map((i) => <span key={i} className="w-2 h-2 rounded-full bg-slate-200" />)}
+            </span>
+            <span className="absolute left-1/2 -translate-x-1/2 font-mono text-[10px] text-slate-700 bg-slate-100 rounded-md px-3 py-0.5 whitespace-nowrap">
+              app.hirescop.com/resume-screening
+            </span>
+          </div>
+          <div className="p-3.5">
+            <p className="text-[17px] font-semibold leading-tight text-slate-900">Full Stack Developer</p>
+            <p className="mt-1 font-mono text-[11px] text-slate-600">JOB-A10486 · Resume screening</p>
+            <p className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-[12px] font-medium text-emerald-700">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" /> Analysis complete: 6 candidates ranked
+            </p>
+            <div className="mt-3 rounded-xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+              {candidates.map((c) => (
+                <div key={c.rank} className={`flex items-center gap-3 px-3 py-2.5 ${c.rank === '01' ? 'bg-slate-50' : ''}`}>
+                  <span className="max-[359px]:hidden w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-semibold flex items-center justify-center shrink-0">{c.initials}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block truncate text-[14px] font-semibold leading-tight text-slate-900">{c.name}</span>
+                    <span className={`mt-1 inline-block max-w-full truncate rounded px-1.5 py-0.5 text-[11px] leading-tight ${REC_PILL[c.rec]}`}>{PHONE_REC[c.rec]}</span>
+                  </span>
+                  <span className="w-[52px] shrink-0 text-right">
+                    <span className={`block text-[16px] font-bold leading-none tabular-nums ${TONE[c.tone].text}`}>{c.score}%</span>
+                    <span className="mt-1.5 block h-1 rounded-full bg-slate-100 overflow-hidden">
+                      <span className={`block h-full rounded-full ${TONE[c.tone].bar}`} style={{ width: `${c.score}%` }} />
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* The hero video (1.6 MB) is only requested once the page has finished loading and the browser is idle, and not on
    data-saver or very slow connections. Until then the poster image (the real LCP element) has the connection to itself. */
 function useHeroVideoReady() {
@@ -221,6 +272,7 @@ function useHeroVideoReady() {
   useEffect(() => {
     const conn = navigator.connection;
     if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || '')) return undefined;
+    if (window.matchMedia?.('(max-width: 639px)').matches) return undefined; // phones show the readable mock-up below instead of the video
     let idle;
     let timer;
     const start = () => {
@@ -254,7 +306,7 @@ function Hero() {
         }}
       />
       <div className={`${WRAP} relative pt-10 sm:pt-14 text-center`}>
-        <span className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-white border border-indigo-100 text-[11px] font-medium text-indigo-700 shadow-sm">
+        <span className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-white border border-indigo-100 text-[12px] font-medium text-indigo-700 shadow-sm">
           <Sparkles className="w-3 h-3" /> {HERO.tag}
         </span>
 
@@ -267,8 +319,9 @@ function Hero() {
           <StartFreeButton />
         </div>
 
+        {HERO_VIDEO_SRC && <PhoneHeroMock />}
         {HERO_VIDEO_SRC ? (
-          <div className="relative mt-10 max-w-[1000px] mx-auto rounded-[22px] border border-slate-200/90 bg-white p-1.5 shadow-[0_24px_60px_-24px_rgba(31,20,80,0.35)]">
+          <div className="relative mt-10 hidden sm:block max-w-[1000px] mx-auto rounded-[22px] border border-slate-200/90 bg-white p-1.5 shadow-[0_24px_60px_-24px_rgba(31,20,80,0.35)]">
             {/* Landscape 16:9. The poster is a real <img> (with alt text) so it is indexable; the video plays over it. */}
             <div className="relative aspect-video overflow-hidden rounded-[17px] bg-slate-900">
               {/* LCP element: in the HTML from the start, high fetch priority, never lazy. Smaller WebP sizes for small screens. */}
@@ -357,7 +410,7 @@ function ZigZagRow({ id, h2, body, cta, visualCta, visual, reverse, first, child
 function StrugglingSection() {
   return (
     <section className={`${WRAP} ${SECTION}`}>
-      <ZigZagRow id="struggling" first visualCta h2={STRUGGLING.h2} body={STRUGGLING.body} visual={<SectionImage src="/images/struggling-candidates.webp" alt="HireScop turns 248 unreviewed applications into a ranked shortlist of top candidates" />} />
+      <ZigZagRow id="struggling" first visualCta h2={STRUGGLING.h2} body={STRUGGLING.body} visual={<SectionImage src="/images/struggling-candidates.webp" alt="Struggling to Find the Right Candidates" />} />
     </section>
   );
 }
@@ -386,38 +439,37 @@ const STEP_IMAGE_SRCS = [
 const STEP_IMAGES = STEP_IMAGE_SRCS.map((src, i) => [src, STEPS.items[i].title.replace(/^\d+\.\s*/, '')]);
 
 function StepImage({ active, warm = false }) {
-  // Wide screens swap one picture as you scroll, so warm the cache: the other step pictures are fetched once the page has loaded and the browser is idle.
-  useEffect(() => {
-    if (!warm) return undefined;
-    const load = () => STEP_IMAGES.forEach(([src]) => { const img = new Image(); img.src = src; });
-    let idle;
-    let timer;
-    const start = () => {
-      if ('requestIdleCallback' in window) idle = requestIdleCallback(load, { timeout: 5000 });
-      else timer = setTimeout(load, 3000);
-    };
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
-    return () => {
-      window.removeEventListener('load', start);
-      if (idle) cancelIdleCallback(idle);
-      clearTimeout(timer);
-    };
-  }, [warm]);
   return (
     <div className="relative w-full aspect-[8/5] overflow-hidden rounded-2xl border border-indigo-100/80 bg-[#F5F2FE] shadow-[0_28px_60px_-24px_rgba(31,20,80,0.45)]">
       {/* Alt text is the step's title. */}
-      <img
-        key={active}
-        src={STEP_IMAGES[active][0]}
-        alt={STEP_IMAGES[active][1]}
-        width="1152"
-        height="720"
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover"
-        style={warm ? { animation: 'hs-up 450ms ease-out both' } : undefined}
-      />
+      {warm ? (
+        // Wide screens: all five pictures sit stacked in the frame and only the active one is shown. Nothing is rebuilt when the step
+        // changes, so there is no blank wait for a new picture to load, and the browser fetches all five as soon as the frame nears the screen.
+        STEP_IMAGES.map(([src, alt], i) => (
+          <img
+            key={src}
+            src={src}
+            alt={alt}
+            aria-hidden={i === active ? undefined : true}
+            width="1152"
+            height="720"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-out motion-reduce:transition-none"
+            style={{ opacity: i === active ? 1 : 0 }}
+          />
+        ))
+      ) : (
+        <img
+          src={STEP_IMAGES[active][0]}
+          alt={STEP_IMAGES[active][1]}
+          width="1152"
+          height="720"
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      )}
     </div>
   );
 }
@@ -464,7 +516,7 @@ function Steps() {
         }}
       >
         <div className="text-center">
-          <p className="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-white border border-indigo-100 font-mono text-[10px] tracking-[0.14em] uppercase text-indigo-600 shadow-sm">
+          <p className="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-white border border-indigo-100 font-mono text-[12px] tracking-[0.14em] uppercase text-indigo-600 shadow-sm">
             <span className="relative flex w-1.5 h-1.5">
               <span className="absolute inset-0 rounded-full bg-indigo-400 animate-ping" />
               <span className="relative w-1.5 h-1.5 rounded-full bg-indigo-500" />
@@ -527,7 +579,7 @@ function Accountable() {
   const icons = [ClipboardCheck, History, Lock];
   return (
     <section className={`${WRAP} ${SECTION}`}>
-      <ZigZagRow id="accountable" first h2={ACCOUNTABLE.h2} body={ACCOUNTABLE.body} reverse visual={<SectionImage src="/images/accountable-recruitment-process.webp" alt="HireScop shortlist decision with an automatic activity history and Admin, Recruiter and Viewer role permissions" />}>
+      <ZigZagRow id="accountable" first h2={ACCOUNTABLE.h2} body={ACCOUNTABLE.body} reverse visual={<SectionImage src="/images/accountable-recruitment-process.webp" alt="Clean and accountable Recruitment Process" />}>
         <ul className="mt-6 space-y-4">
           {ACCOUNTABLE.items.map((item, i) => {
             const Icon = icons[i];
@@ -577,34 +629,49 @@ function CardGrid({ id, h2, items, icons }) {
 
 /* -------------------------------------------------------------- compare */
 
+/* Shows **text** in bold (used by the comparison table); everything else is plain text. */
+function RichText({ text }) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith('**') ? <strong key={i} className="font-semibold text-slate-900">{part.slice(2, -2)}</strong> : part,
+  );
+}
+
 function Compare() {
   return (
-    <section id="compare" className={`${WRAP} ${SECTION}`}>
+    <section id="compare" className={`${WRAP} ${SECTION} mb-14 sm:mb-20`}>
       <h2 className={`${H2} text-center mx-auto max-w-[760px]`}><Colored text={COMPARE.h2} /></h2>
-      <div className={`${CARD} mt-11 overflow-x-auto`}>
-        <table className="lp-table w-full table-fixed text-left text-[11.5px] sm:text-[12.5px]">
+      <div className={`${CARD} border-slate-400! mt-11 overflow-x-auto`}>
+        <table className="lp-table w-full table-fixed text-left text-[12px] max-[359px]:text-[11.5px] sm:text-[12.5px]">
           <caption className="sr-only">{COMPARE.h2}</caption>
+          {/* From tablet width up the first column is wide enough for its one-line heading; the other two share the rest. */}
+          <colgroup>
+            <col className="max-sm:w-[35%] max-[359px]:w-[36%] md:w-[36%] lg:w-[28%]" />
+            <col className="max-sm:w-[32.5%] max-[359px]:w-[32%]" />
+            <col className="max-sm:w-[32.5%] max-[359px]:w-[32%]" />
+          </colgroup>
           <thead>
             <tr className="bg-slate-50 text-slate-900">
               {COMPARE.head.map((h, i) => (
                 <th
                   key={h}
                   scope="col"
-                  className={`px-2.5 sm:px-5 py-3.5 sm:py-4 text-center font-extrabold tracking-tight text-[12px] sm:text-[14.5px] ${
-                    i === 2 ? 'text-indigo-700 bg-indigo-100/70 border-b-2 border-indigo-500' : 'border-b-2 border-slate-300'
+                  className={`px-2 max-[359px]:px-1 sm:px-5 py-3.5 sm:py-4 text-center font-extrabold tracking-tight text-[12px] sm:text-[14.5px] ${
+                    i === 2 ? 'text-indigo-700 bg-indigo-100/70 border-b-2 border-indigo-500' : 'border-b-2 border-slate-400'} ${i === 0 ? 'border-r border-r-slate-300' : ''
                   }`}
                 >
-                  {h}
+                  {i === 0 ? (
+                    <span className="block bg-gradient-to-r from-indigo-700 via-violet-600 to-fuchsia-600 bg-clip-text text-center text-[12px] max-sm:normal-case max-sm:tracking-normal sm:text-[13px] font-black uppercase tracking-[0.1em] text-transparent md:whitespace-nowrap">{h}</span>
+                  ) : h}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-300">
             {COMPARE.rows.map(([a, b, c]) => (
               <tr key={a} className="align-top">
-                <th scope="row" className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-left font-medium text-slate-900 w-[24%] sm:w-[22%] break-words">{a}</th>
-                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-800 w-[38%] sm:w-[39%] break-words">{b}</td>
-                <td className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-slate-800 bg-indigo-50/40 w-[38%] sm:w-[39%] break-words">{c}</td>
+                <th scope="row" className="px-2 max-[359px]:px-1 sm:px-5 py-2 sm:py-2.5 leading-snug text-left font-bold text-slate-900 w-[24%] sm:w-[22%] break-words border-r border-slate-300">{a}</th>
+                <td className="px-2 max-[359px]:px-1 sm:px-5 py-2 sm:py-2.5 leading-snug text-slate-700 w-[38%] sm:w-[39%] break-words"><RichText text={b} /></td>
+                <td className="px-2 max-[359px]:px-1 sm:px-5 py-2 sm:py-2.5 leading-snug text-slate-800 bg-indigo-50/40 w-[38%] sm:w-[39%] break-words"><RichText text={c} /></td>
               </tr>
             ))}
           </tbody>
@@ -619,25 +686,26 @@ function Compare() {
 const REVIEW_MS = 650; // slide duration
 const REVIEW_EVERY = 3600; // time between automatic slides
 
-/* Continuously moving review showcase: an endless track (three copies of the list, re-centred invisibly after each slide)
-   with the active card centred, enlarged and highlighted. One timer drives the auto-advance; manual actions restart it. */
+/* Continuously moving review showcase: an endless loop with the active card centred, enlarged and highlighted.
+   Every review is rendered exactly once; each card is placed by its distance from the active one, and the card that
+   wraps from one end to the other jumps without a transition (it is off screen on both sides).
+   One timer drives the auto-advance; manual actions restart it. */
 export function Reviews() {
   const section = useRef(null);
   const view = useRef(null);
   const items = REVIEWS.items;
   const count = items.length;
-  const slides = [...items, ...items, ...items];
 
   const [seen, setSeen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [nudge, setNudge] = useState(0); // bumped on manual actions so auto-advance waits a full interval
   const [width, setWidth] = useState(0);
-  const [pos, setPos] = useState(count); // index into `slides`; the middle copy is [count, 2 * count)
-  const [animate, setAnimate] = useState(true);
+  const [pos, setPos] = useState(0); // ever-growing step counter; the active review is pos modulo count
+  const [prevPos, setPrevPos] = useState(0); // the step before the latest move (tells which card wrapped around)
   const [drag, setDrag] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [reduced, setReduced] = useState(false);
-  const posRef = useRef(count);
+  const posRef = useRef(0);
   const busy = useRef(false);
   const busyTimer = useRef(null);
   const press = useRef(null);
@@ -645,30 +713,37 @@ export function Reviews() {
 
   const perView = width >= 860 ? 3 : width >= 560 ? 2 : 1;
   const slot = width ? (perView === 1 ? width * 0.84 : width / perView) : 0;
-  const active = pos % count;
-  const offset = width / 2 - slot / 2 - pos * slot + drag;
+  const mod = (n) => ((n % count) + count) % count;
+  const active = mod(pos);
+  const offset = width / 2 - slot / 2 + drag;
+  // where card `i` sits relative to the active one: -floor(count / 2) .. +ceil(count / 2) - 1
+  const lowest = -Math.floor(count / 2);
+  const rel = (i, p) => mod(i - p - lowest) + lowest;
 
-  const setPosition = (v) => { posRef.current = v; setPos(v); };
+  const setPosition = (v) => { setPrevPos(posRef.current); posRef.current = v; setPos(v); };
 
-  // after a slide, silently jump back to the equivalent card in the middle copy (identical look, so no visible jump)
-  const settle = () => {
-    busy.current = false;
-    const p = posRef.current;
-    if (p >= count && p < 2 * count) return;
-    setAnimate(false);
-    setPosition((p % count + count) % count + count);
-    requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
-  };
-  const move = (delta) => {
-    if (busy.current || !delta) return;
+  // moves one slide at a time (a longer jump is a short chain of single slides)
+  // `force` (arrow and dot clicks) interrupts a slide that is still settling, so a click is never ignored.
+  const move = (delta, force = false) => {
+    if (!delta) return;
+    if (busy.current) {
+      if (!force) return;
+      clearTimeout(busyTimer.current);
+    }
     busy.current = true;
-    setPosition(posRef.current + delta);
-    clearTimeout(busyTimer.current);
-    busyTimer.current = setTimeout(settle, reduced ? 30 : REVIEW_MS + 60);
+    const dir = delta > 0 ? 1 : -1;
+    let left = Math.abs(delta);
+    const gap = reduced ? 30 : REVIEW_MS + 60;
+    const step = () => {
+      setPosition(posRef.current + dir);
+      left -= 1;
+      busyTimer.current = setTimeout(left > 0 ? step : () => { busy.current = false; }, gap);
+    };
+    step();
   };
-  const manual = (delta) => { setNudge((n) => n + 1); move(delta); };
+  const manual = (delta) => { setNudge((n) => n + 1); move(delta, true); };
   const goTo = (i) => {
-    let d = i - (posRef.current % count);
+    let d = i - mod(posRef.current);
     if (d > count / 2) d -= count;
     if (d < -count / 2) d += count;
     manual(d);
@@ -745,7 +820,7 @@ export function Reviews() {
       setDragging(true);
       try { view.current?.setPointerCapture(st.id); } catch { /* not capturable: keep dragging without capture */ }
     }
-    if (moved.current) setDrag(dx);
+    if (moved.current) setDrag(Math.max(-slot, Math.min(slot, dx)));
   };
   const onPointerEnd = (e) => {
     const st = press.current;
@@ -761,17 +836,16 @@ export function Reviews() {
   };
 
   const arrow =
-    'w-10 h-10 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-800 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all duration-200 hover:bg-indigo-600 hover:border-indigo-600 hover:text-white hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_8px_18px_-8px_rgba(107,71,230,0.5)] active:scale-95';
+    'w-[42px] h-[42px] shrink-0 lg:h-10 lg:w-10 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-800 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all duration-200 hover:bg-indigo-600 hover:border-indigo-600 hover:text-white hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_8px_18px_-8px_rgba(107,71,230,0.5)] active:scale-95';
   const reveal = seen ? 'hs-up' : 'opacity-0';
   const hold = { onMouseEnter: () => setPaused(true), onMouseLeave: () => setPaused(false), onFocus: () => setPaused(true), onBlur: () => setPaused(false) };
   const slideMs = reduced ? 0 : REVIEW_MS;
-  // highlight changes animate, except during the invisible re-centre jump (otherwise the card would visibly dip)
-  const tm = animate && !reduced ? 'duration-500' : 'duration-0';
+  const tm = reduced ? 'duration-0' : 'duration-500';
 
   return (
     <section id="reviews" ref={section} className={`${WRAP} ${SECTION}`}>
       <div className={`mx-auto max-w-[640px] text-center ${reveal}`}>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-indigo-700">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-indigo-700">
           <Star className="w-3 h-3 fill-indigo-600 text-indigo-600" aria-hidden /> Reviews
         </span>
         <h2 className={`${H2} mt-4`}><Colored text={REVIEWS.h2} /></h2>
@@ -793,19 +867,26 @@ export function Reviews() {
           className="flex items-stretch will-change-transform"
           style={{
             transform: `translate3d(${offset}px,0,0)`,
-            transition: animate && !dragging ? `transform ${slideMs}ms cubic-bezier(0.22, 0.8, 0.28, 1)` : 'none',
+            transition: dragging ? 'none' : `transform ${slideMs}ms cubic-bezier(0.22, 0.8, 0.28, 1)`,
           }}
         >
-          {slides.map((r, i) => {
-            const on = i === pos;
-            const k = i % count;
+          {items.map((r, i) => {
+            const d = rel(i, pos);
+            const on = d === 0;
+            const k = i;
+            // the card that wraps from one end to the other must not slide across the visible area
+            const wrapped = Math.abs(d - rel(i, prevPos)) > count / 2;
             return (
               <div
-                key={`${r.name}-${i}`}
-                aria-hidden={i < count || i >= 2 * count ? true : undefined}
-                onClick={() => { const d = i - posRef.current; if (d && Math.abs(d) <= 2) manual(d); }}
+                key={r.name}
+                onClick={() => { if (d && Math.abs(d) <= 2) manual(d); }}
                 className="shrink-0 px-2 sm:px-2.5"
-                style={{ width: slot }}
+                style={{
+                  width: slot,
+                  zIndex: on ? 10 : undefined,
+                  transform: `translate3d(${(d - i) * slot}px,0,0)`,
+                  transition: wrapped ? 'none' : `transform ${slideMs}ms cubic-bezier(0.22, 0.8, 0.28, 1)`,
+                }}
               >
                 <figure
                   className={`lp-card relative h-full overflow-hidden p-6 sm:p-7 flex flex-col rounded-3xl border bg-gradient-to-b from-white to-indigo-50/40 transition-[transform,opacity,box-shadow,border-color] ease-out ${tm} ${
@@ -848,9 +929,9 @@ export function Reviews() {
       </div>
 
       {/* controls: arrows + progress dots */}
-      <div className="mt-1 flex items-center justify-center gap-4" {...hold}>
+      <div className="mt-1 flex items-center justify-center gap-1 min-[375px]:gap-2 min-[414px]:gap-4 max-[359px]:gap-0" {...hold}>
         <button type="button" aria-label="Previous reviews" onClick={() => manual(-1)} className={arrow}><ChevronLeft className="w-4 h-4" /></button>
-        <div className="flex items-center gap-1.5" role="tablist" aria-label="Review position">
+        <div className="flex items-center" role="tablist" aria-label="Review position">
           {items.map((r, i) => (
             <button
               key={r.name}
@@ -859,8 +940,11 @@ export function Reviews() {
               aria-selected={i === active}
               aria-label={`Review ${i + 1}`}
               onClick={() => goTo(i)}
-              className={`relative before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] h-2 rounded-full transition-all duration-500 ${i === active ? 'w-8 bg-gradient-to-r from-indigo-500 to-indigo-700 shadow-[0_2px_8px_-1px_rgba(107,71,230,0.6)]' : 'w-2 bg-indigo-100 hover:bg-indigo-300'}`}
-            />
+              className="group flex h-11 w-9 max-[359px]:w-[30px] items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              {/* The small dot is only the picture; the button around it (36 x 44 px) is the tap target. */}
+              <span className={`block h-2 shrink-0 rounded-full transition-all duration-500 ${i === active ? 'w-8 bg-gradient-to-r from-indigo-500 to-indigo-700 shadow-[0_2px_8px_-1px_rgba(107,71,230,0.6)]' : 'w-2 bg-indigo-100 group-hover:bg-indigo-300'}`} />
+            </button>
           ))}
         </div>
         <button type="button" aria-label="Next reviews" onClick={() => manual(1)} className={arrow}><ChevronRight className="w-4 h-4" /></button>

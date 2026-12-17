@@ -357,7 +357,7 @@ export default function PlatformTour() {
   if (!open) return null;
 
   const btn =
-    'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 disabled:opacity-40 disabled:pointer-events-none';
+    'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-ui font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:opacity-40 disabled:pointer-events-none';
   const motion = 'transition-all duration-300 ease-out motion-reduce:transition-none';
 
   return createPortal(
@@ -390,10 +390,10 @@ export default function PlatformTour() {
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <PartyPopper className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
             </span>
-            <h2 id="tour-title" className="mt-3 text-[18px] font-bold tracking-tight text-slate-900">
+            <h2 id="tour-title" className="mt-3 dialog-title">
               You&rsquo;re all set!
             </h2>
-            <p id="tour-body" className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
+            <p id="tour-body" className="mt-1.5 text-ui text-slate-600">
               That&rsquo;s the HireScop tour. Create your first job, upload resumes, and let AI shortlist your candidates.
             </p>
             <button
@@ -408,23 +408,23 @@ export default function PlatformTour() {
         ) : (
           <>
             <div className="flex items-start justify-between gap-3">
-              <p className="font-mono text-[10.5px] tracking-wider text-indigo-600" aria-live="polite">
+              <p className="eyebrow text-indigo-600!" aria-live="polite">
                 STEP {index + 1} OF {total} · {step.section.toUpperCase()}
               </p>
               <button
                 type="button"
                 onClick={() => close(true)}
                 aria-label="Close tour"
-                className="-mr-1 -mt-1 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                className="tap-target -mr-1 -mt-1 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <h2 id="tour-title" className="mt-1.5 text-[16px] font-bold tracking-tight text-slate-900">
+            <h2 id="tour-title" className="mt-1.5 dialog-title">
               {step.title}
             </h2>
-            <p id="tour-body" className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
+            <p id="tour-body" className="mt-1.5 text-ui text-slate-600">
               {usedFallback && step.fallbackBody ? step.fallbackBody : step.body}
             </p>
 

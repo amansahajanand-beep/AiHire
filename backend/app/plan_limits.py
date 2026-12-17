@@ -25,6 +25,14 @@ def max_jobs(plan: str | None) -> int | None:
     return _MAX_JOBS.get((plan or "").strip().lower())
 
 
+# Users (seats) in one workspace, the owner included, from the pricing page "Users" row: Free 1, Starter 1, Growth 2, Enterprise 5.
+_MAX_USERS = {"free": 1, "starter": 1, "growth": 2, "enterprise": 5}
+
+
+def max_users(plan: str | None) -> int:
+    return _MAX_USERS.get((plan or "").strip().lower(), _MAX_USERS["free"])
+
+
 # Resume formats: Growth and Enterprise accept PDF + Word documents; Free and Starter are PDF only (pricing page "Resume format").
 _ALLOWS_DOCS = {"growth", "enterprise"}
 

@@ -173,7 +173,7 @@ export const TOUR_STEPS = [
     route: '/hiring-activity',
     target: '[data-tour="activity-range"]',
     title: 'Date range',
-    body: 'This is the period the activity below covers.',
+    body: 'This is the period the activity below covers. Open it to see Today, This week, This month, Since purchase, or pick your own dates.',
   },
   {
     section: 'Hiring Activity',

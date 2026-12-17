@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Briefcase, FileText, Layers, Users, ArrowUpRight } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Briefcase, FileText, Layers, Users, ArrowUpRight, Sparkles } from 'lucide-react';
 import { getPlanInfo } from '../../utils/planInfo';
 import ExtraProfiles, { extraProfilePrice } from './ExtraProfiles';
 import { fetchScreeningUsage } from '../../api/resume';
+
+/** The "Need More Profile Screenings?" box is highlighted once this many (or fewer) monthly screenings are left. */
+const LOW_SCREENINGS_LEFT = 10;
 
 /**
  * The four plan limits as cards with usage bars. `usage` holds what the app can really count (screenings this month,
@@ -28,12 +31,25 @@ export default function PlanUsageTiles({ plan, usage = {}, className = '' }) {
   const scr = info.screenings;
   const monthlyExhausted = monthly && typeof monthly.limit === 'number' && monthly.used >= monthly.limit;
   const exhausted = extraPrice != null && (monthlyExhausted || (scr?.value && typeof monthlyUsed === 'number' && monthlyUsed >= scr.value));
-  // Arriving from the "Monthly Limit Reached" popup / screening panel: bring the quantity box into view.
+  // Running low: 10 or fewer monthly screenings left (but not zero). The same box is shown, highlighted, saying how many
+  // are left, so the user can top up before hitting the limit. A fixed count, so it means the same on every plan size.
+  const monthlyLimit = monthly && typeof monthly.limit === 'number' ? monthly.limit : (scr && !scr.unlimited ? scr.value : null);
+  const lowRemaining = extraPrice != null && !exhausted && typeof monthlyLimit === 'number' && monthlyLimit > 0
+    && typeof monthlyUsed === 'number' && monthlyLimit - monthlyUsed <= LOW_SCREENINGS_LEFT;
+  const low = lowRemaining ? { remaining: Math.max(0, monthlyLimit - monthlyUsed), limit: monthlyLimit } : null;
+  // Arriving from the "Monthly Limit Reached" popup / screening panel: bring the quantity box into view and flash a ring
+  // around it for a moment, so it is clear which box the button led to.
   const location = useLocation();
   const extraRef = useRef(null);
+  const [flash, setFlash] = useState(false);
+  const arrived = exhausted && Boolean(location.state?.extraProfiles);
   useEffect(() => {
-    if (exhausted && location.state?.extraProfiles) extraRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [exhausted, location.state]);
+    if (!arrived) return undefined;
+    extraRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const start = setTimeout(() => setFlash(true), 350); // after the scroll has begun, so the ring is seen on arrival
+    const stop = setTimeout(() => setFlash(false), 3200);
+    return () => { clearTimeout(start); clearTimeout(stop); };
+  }, [arrived]);
   return (
     <div className={className}>
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
@@ -47,25 +63,25 @@ export default function PlanUsageTiles({ plan, usage = {}, className = '' }) {
               <span className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
                 <Icon className="w-3.5 h-3.5 text-indigo-600" strokeWidth={1.8} />
               </span>
-              <span className="text-xs font-medium text-slate-600 leading-snug">{label}</span>
+              <span className="text-meta font-semibold text-slate-700">{label}</span>
             </div>
             <p className="mt-3.5 flex items-baseline gap-1.5 flex-wrap">
               {limit ? (
                 <>
                   {typeof used === 'number' && !limit.unlimited ? (
                     <>
-                      <span className="text-[26px] font-bold tracking-tight tabular-nums text-slate-900 leading-none">{used}</span>
-                      <span className="text-xs text-slate-500">of {limit.text}</span>
+                      <span className="text-kpi font-bold tracking-tight tabular-nums text-slate-900 leading-none">{used}</span>
+                      <span className="text-meta text-slate-500">of {limit.text}</span>
                     </>
                   ) : (
                     <>
-                      <span className="text-[26px] font-bold tracking-tight tabular-nums text-slate-900 leading-none">{limit.text}</span>
-                      <span className="text-xs text-slate-500">{typeof used === 'number' ? `${used} ${unit}` : unit}</span>
+                      <span className="text-kpi font-bold tracking-tight tabular-nums text-slate-900 leading-none">{limit.text}</span>
+                      <span className="text-meta text-slate-500">{typeof used === 'number' ? `${used} ${unit}` : unit}</span>
                     </>
                   )}
                 </>
               ) : (
-                <span className="text-[15px] font-semibold text-slate-400 leading-none py-1.5" title="This limit is not listed for this plan">Not specified</span>
+                <span className="text-ui font-semibold text-slate-500 leading-none py-1.5" title="This limit is not listed for this plan">Not specified</span>
               )}
             </p>
             {counted ? (
@@ -73,13 +89,13 @@ export default function PlanUsageTiles({ plan, usage = {}, className = '' }) {
                 <div className="mt-3.5 h-1.5 rounded-full bg-indigo-50 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={`${label} used`}>
                   <div className={`h-full rounded-full transition-all ${full ? 'bg-rose-500' : 'bg-indigo-600'}`} style={{ width: `${pct}%` }} />
                 </div>
-                <p className="mt-1.5 font-mono text-[10.5px] text-slate-500">{Math.round(pct)}% used</p>
+                <p className="mt-1.5 font-mono text-meta text-slate-500">{Math.round(pct)}% used</p>
               </>
             ) : (
               <div className="mt-3.5 h-1.5 rounded-full bg-indigo-50/60" aria-hidden="true" />
             )}
             {key === 'screenings' && extraPrice != null && counted && (
-              <dl data-screening-detail className="mt-2.5 space-y-0.5 text-[11.5px] text-slate-600">
+              <dl data-screening-detail className="mt-2.5 space-y-0.5 text-meta text-slate-600">
                 <div className="flex justify-between gap-2"><dt>Included monthly</dt><dd className="font-semibold text-slate-900">{limit.text}</dd></div>
                 <div className="flex justify-between gap-2"><dt>Remaining</dt><dd className="font-semibold text-slate-900">{Math.max(0, limit.value - used)}</dd></div>
                 <div className="flex justify-between gap-2"><dt>After the limit</dt><dd className="font-semibold text-slate-900">₹{extraPrice} / extra profile</dd></div>
@@ -89,7 +105,7 @@ export default function PlanUsageTiles({ plan, usage = {}, className = '' }) {
         );
       })}
     </div>
-    {exhausted && <div ref={extraRef}><ExtraProfiles planId={info.id} className="mt-3.5" /></div>}
+    {(exhausted || low) && <div ref={extraRef} data-extra-flash={flash ? 'on' : undefined} className={`mt-3.5 rounded-2xl ${flash ? 'extra-flash' : ''}`}><ExtraProfiles planId={info.id} low={low} /></div>}
     </div>
   );
 }
@@ -97,24 +113,36 @@ export default function PlanUsageTiles({ plan, usage = {}, className = '' }) {
 /** Dashboard card: current plan name + status, the four limits, and an upgrade link for plans below the top one. */
 export function PlanUsageCard({ plan, status, usage }) {
   const info = getPlanInfo(plan);
+  const navigate = useNavigate();
   const active = !status || String(status).toLowerCase() === 'active';
   return (
-    <section data-tour="dash-plan" className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-indigo-50/40 p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
+    <section id="plan-usage" data-tour="dash-plan" className="scroll-mt-20 rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-indigo-50/40 p-5 sm:p-6 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">Plan &amp; Usage</h2>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+          <h2 className="card-title">Plan &amp; Usage</h2>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-2.5 py-1 text-meta font-semibold text-white">
             {info.name} Plan
           </span>
           {status && (
-            <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${active ? 'text-emerald-600' : 'text-amber-600'}`}>
+            <span className={`inline-flex items-center gap-1 text-meta font-medium ${active ? 'text-emerald-600' : 'text-amber-600'}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-emerald-500' : 'bg-amber-500'}`} /> {status}
             </span>
           )}
         </div>
-        {!info.isTop && (
-          <Link to="/pricing" className="inline-flex items-center gap-1 text-[12px] font-semibold text-indigo-600 hover:text-indigo-700">
-            {info.isFree ? 'See plans' : 'Upgrade plan'} <ArrowUpRight className="h-3.5 w-3.5" />
+        {info.isFree ? (
+          // Free: a filled button (it navigates, so the address is not shown in the status bar on hover).
+          <button
+            type="button"
+            onClick={() => navigate('/pricing')}
+            data-upgrade-plan
+            className="btn-3d btn-primary-3d inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-ui font-semibold text-white hover:bg-indigo-700 lg:h-9"
+          >
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            Upgrade Plan
+          </button>
+        ) : !info.isTop && (
+          <Link to="/pricing" className="inline-flex items-center gap-1 text-meta font-semibold text-indigo-600 hover:text-indigo-700">
+            Upgrade Plan <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         )}
       </div>

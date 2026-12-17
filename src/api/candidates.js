@@ -47,13 +47,26 @@ export async function getHiringPipeline({ period = 'all' } = {}) {
   return data?.stages || [];
 }
 
-export async function getHiringActivity({ type, limit = 50 } = {}) {
+// Returns the feed plus the real totals (every event, not just the ones in the feed).
+export async function getHiringActivityData({ type, limit = 50, from, to } = {}) {
   const params = new URLSearchParams();
   if (type && type !== 'All') params.set('type', type);
   if (limit) params.set('limit', String(limit));
+  // Optional period (ISO strings): only events inside it are listed and counted.
+  if (from) params.set('date_from', from);
+  if (to) params.set('date_to', to);
   const qs = params.toString() ? `?${params}` : '';
   const data = await apiGet(`/api/hiring-activity${qs}`);
-  return data?.activities || [];
+  return {
+    activities: data?.activities || [],
+    total: typeof data?.total === 'number' ? data.total : null,
+    counts: data?.counts || null,
+    performers: data?.performers || null,
+  };
+}
+
+export async function getHiringActivity(opts = {}) {
+  return (await getHiringActivityData(opts)).activities;
 }
 
 function mapCandidate(c) {
@@ -90,7 +103,8 @@ function mapCandidate(c) {
     interviewQuestions: c.interview_questions || [],
     aiConfidence: c.ai_confidence,
     humanEvaluation: c.human_evaluation,
-    humanNote: c.human_note,
+    humanNote: c.human_note, // the general note (Edit Note)
+    humanNotes: c.human_notes || {}, // one note per action: Shortlisted, Human Review, Rejected
     availability: c.availability,
     skills: c.skills || [],
     education: c.education || [],

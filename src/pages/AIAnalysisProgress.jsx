@@ -35,7 +35,7 @@ export default function AIAnalysisProgress() {
   return (
     <div className="max-w-5xl mx-auto py-4">
       <div className="mb-10">
-        <h1 className="text-2xl font-bold text-slate-900">AI is analyzing candidates...</h1>
+        <h1 className=" font-bold text-slate-900">AI is analyzing candidates...</h1>
         <p className="text-slate-500 mt-1">This may take a few moments.</p>
       </div>
 
@@ -64,8 +64,8 @@ export default function AIAnalysisProgress() {
                   {(isComplete || isActive) ? <Check className="w-4 h-4" strokeWidth={3} /> : null}
                 </div>
                 <div className="pt-1">
-                  <p className={`text-sm font-medium ${
-                    isComplete ? 'text-slate-800' : isActive ? 'text-indigo-700 font-semibold' : 'text-slate-400'
+                  <p className={`text-ui font-medium ${
+                    isComplete ? 'text-slate-800' : isActive ? 'text-indigo-700 font-semibold' : 'text-slate-500'
                   }`}>
                     {step}
                   </p>
@@ -100,8 +100,8 @@ export default function AIAnalysisProgress() {
           <Network className="w-5 h-5 text-indigo-600" />
         </div>
         <div>
-          <p className="text-sm font-semibold text-slate-900">Analysis in Progress</p>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-ui font-semibold text-slate-900">Analysis in Progress</p>
+          <p className="text-ui text-slate-500 mt-0.5">
             Please don&apos;t close this window. We&apos;ll notify you once the analysis is complete.
             {fileCount ? ` Processing ${fileCount} resumes.` : ''}
           </p>

@@ -94,6 +94,84 @@ def send_verification_email(to_email: str, name: str, verify_url: str) -> bool:
         return False
 
 
+def _one_line(value: str, limit: int) -> str:
+    """Header-safe text: line breaks (header injection) and control characters become spaces."""
+    return " ".join("".join(ch if ch.isprintable() else " " for ch in (value or "")).split())[:limit]
+
+
+def send_contact_email(to_email: str, name: str, visitor_email: str, subject: str, message: str) -> bool:
+    """Sends a Contact-form message to the business inbox through the configured SMTP account. The visitor's address is
+    the Reply-To (never the From, which must stay the authenticated sender). True only when the SMTP server accepted it."""
+    s = get_settings()
+    if not s.smtp_host or not to_email:
+        return False
+    clean_name, clean_subject = _one_line(name, 80), _one_line(subject, 120)
+    msg = EmailMessage()
+    msg["Subject"] = f"[HireScop contact] {clean_subject}"
+    msg["From"] = s.smtp_from_email or s.smtp_from or s.smtp_user
+    msg["To"] = to_email
+    msg["Reply-To"] = visitor_email
+    msg.set_content(
+        f"New message from the HireScop contact form.\n\nName: {clean_name}\nEmail: {visitor_email}\n"
+        f"Subject: {clean_subject}\n\nMessage:\n{message}\n\n--\nReply to this email to answer the visitor directly."
+    )
+    try:
+        server = _smtp_connection(s)
+        with server:
+            if s.smtp_user:
+                server.login(s.smtp_user, s.smtp_password)
+            refused = server.send_message(msg)
+        return not refused
+    except Exception as exc:
+        logger.error("Failed to send a contact-form email (%s)", type(exc).__name__)
+        return False
+
+
+def send_invite_email(to_email: str, inviter_name: str, workspace: str, role: str, accept_url: str, days: int, existing_account: bool = False) -> bool:
+    """Emails a workspace invitation link. True only when the SMTP server accepted it. The link carries the secret token, so it is
+    never logged. Without SMTP_HOST nothing can be sent: returns False."""
+    from html import escape
+
+    s = get_settings()
+    if not s.smtp_host:
+        logger.warning("SMTP is not configured (SMTP_HOST empty): invitation for %s was NOT sent", to_email)
+        return False
+    who, ws = _one_line(inviter_name, 80) or "A teammate", _one_line(workspace, 80) or "their workspace"
+    msg = EmailMessage()
+    msg["Subject"] = _one_line(f"{who} invited you to {ws} on HireScop", 150)
+    msg["From"] = s.smtp_from_email or s.smtp_from or s.smtp_user
+    msg["To"] = to_email
+    msg.set_content(
+        f"{who} invited you to join {ws} on HireScop as {role}.\n\nAccept the invitation "
+        + ("and sign in with your existing HireScop password" if existing_account else "and create your account")
+        + f" here (the link expires in {days} days and can be used once):\n\n{accept_url}\n\n"
+        "If you weren't expecting this, you can ignore this email.\n\nHireScop"
+    )
+    u = escape(accept_url, quote=True)
+    msg.add_alternative(
+        f"""<!doctype html><html><body style="margin:0;padding:24px;background:#f4f2fe;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e3defb;border-radius:12px"><tr><td style="padding:28px 32px">
+<div style="font-size:24px;font-weight:700;color:#6b47e6">HireScop</div>
+<h1 style="font-size:20px;margin:16px 0 8px">You're invited to join {escape(ws)}</h1>
+<p style="font-size:15px;line-height:1.6;color:#334155;margin:0 0 20px">{escape(who)} invited you to HireScop as <b>{escape(role)}</b>.{" You already have a HireScop account, so you only need to sign in with your password." if existing_account else ""}</p>
+<a href="{u}" style="display:inline-block;background:#6b47e6;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">Accept invitation</a>
+<p style="font-size:13px;line-height:1.6;color:#64748b;margin:20px 0 0">Or copy this link:<br><a href="{u}" style="color:#6b47e6;word-break:break-all">{u}</a></p>
+<p style="font-size:12px;color:#94a3b8;margin:16px 0 0">The link expires in {days} days and can be used once. If you weren't expecting this, ignore this email.</p>
+</td></tr></table></body></html>""",
+        subtype="html",
+    )
+    try:
+        server = _smtp_connection(s)
+        with server:
+            if s.smtp_user:
+                server.login(s.smtp_user, s.smtp_password)
+            refused = server.send_message(msg)
+        return not refused
+    except Exception as exc:
+        logger.error("Failed to send an invitation email (%s)", type(exc).__name__)
+        return False
+
+
 def smtp_status() -> dict:
     """Safe SMTP diagnostic: says what is configured without ever returning the password or the full sender/user address."""
     import os

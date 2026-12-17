@@ -10,8 +10,10 @@ import useNoindex from '../hooks/useNoindex';
 
 const FORGOT_PASSWORD_SEO = {
   title: ROUTE_TITLES['/forgot-password'],
-  description: 'Forgot your HireScop password? Reset it securely to regain access to your account and continue your recruitment activities',
+  description: 'Forgot your HireScop password? Reset it securely to regain access to your account and continue your recruitment activities.',
   path: '/forgot-password',
+  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
+  image: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
 };
 
 export default function ForgotPassword() {
@@ -41,7 +43,9 @@ export default function ForgotPassword() {
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 sm:p-10">
-        <img src={logo} alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain mb-8" />
+        <Link to="/" aria-label="HireScop home" className="mb-8 inline-flex">
+          <img src={logo} alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain" />
+        </Link>
 
         {sent ? (
           <div className="text-center">
@@ -82,7 +86,7 @@ export default function ForgotPassword() {
           </>
         )}
 
-        <Link to="/login" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+        <Link to="/login" className="tap-target mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700">
           <ArrowLeft className="w-4 h-4" /> Back to sign in
         </Link>
       </div>

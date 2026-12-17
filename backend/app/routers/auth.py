@@ -1,6 +1,8 @@
+import logging
 from datetime import datetime, timedelta
+from urllib.parse import urlparse
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app import plans
@@ -38,22 +40,62 @@ from app.schemas import (
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 
-def _issue_verification_email(db: Session, user: User) -> bool:
+def user_out(user: User) -> UserOut:
+    """The user as the API returns it. A workspace member sees the plan of the workspace they work in (the owner's)."""
+    out = UserOut.model_validate(user)
+    owner = user.workspace_plan_owner
+    out.plan, out.plan_status = owner.plan, owner.plan_status
+    out.role = user.role or "Admin"
+    out.is_workspace_member = bool(user.owner_id)
+    return out
+
+
+logger = logging.getLogger("hireai.auth")
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+# Public tunnel hosts used to try the site from a phone or another computer. Accepted only when APP_ENV is not production.
+_DEV_TUNNEL_SUFFIXES = (".trycloudflare.com", ".ngrok-free.dev", ".ngrok-free.app", ".ngrok.io")
+
+
+def _link_base(request: Request) -> str:
+    """Address the emailed link should open. Normally FRONTEND_URL, but when the person signed up from another address of the
+    site (a phone on the network, a tunnel), the link has to open there too: "localhost" on their device is not this computer.
+    The browser's Origin header is used only if it is FRONTEND_URL, one of CORS_ORIGINS, or (outside production) a dev tunnel,
+    so a forged Origin can never point the link at an arbitrary site."""
+    cfg = get_settings()
+    base = cfg.frontend_url.rstrip("/")
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    parsed = urlparse(origin)
+    if not origin or parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.path or parsed.query or parsed.fragment:
+        return base
+    if origin == base or origin in {o.rstrip("/") for o in cfg.cors_origin_list}:
+        return origin
+    if cfg.app_env.lower() != "production" and parsed.scheme == "https" and parsed.hostname.endswith(_DEV_TUNNEL_SUFFIXES):
+        return origin
+    return base
+
+
+def _issue_verification_email(db: Session, user: User, base: str | None = None) -> bool:
     """Stores a fresh single-use token (hash and expiry only) and emails the link. Any earlier link stops working.
     Returns True when the SMTP server accepted the email."""
     cfg = get_settings()
+    base = (base or cfg.frontend_url).rstrip("/")
+    # On a live server whose link address is still localhost, every emailed link would open on the reader's own computer and
+    # fail, so refuse to send it and say so (the sign-up screen then reports "not sent" honestly).
+    if cfg.app_env.lower() == "production" and (urlparse(base).hostname or "") in _LOCAL_HOSTS:
+        logger.error("The verification link address is %r while APP_ENV=production: it would point at localhost, so the email was NOT sent. Set FRONTEND_URL to the public site address.", base)
+        return False
     token, token_hash = new_email_verification_token()
     now = datetime.utcnow()
     user.email_verification_token_hash = token_hash
     user.email_verification_expires_at = now + timedelta(hours=cfg.email_verification_expire_hours)
     user.email_verification_sent_at = now
     db.commit()
-    url = f"{cfg.frontend_url.rstrip('/')}/verify-email?token={token}"
+    url = f"{base}/verify-email?token={token}"
     return send_verification_email(user.email, user.name, url)
 
 
 @router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == payload.email.lower()).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -78,7 +120,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.refresh(user)
 
     # No access token: the account stays locked until the emailed link is opened.
-    sent = _issue_verification_email(db, user)
+    sent = _issue_verification_email(db, user, _link_base(request))
     return RegisterResponse(
         message="Account created. We sent a verification link to your email." if sent else "Account created, but the verification email could not be sent. Use Resend to try again.",
         email=user.email,
@@ -96,7 +138,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=403, detail="Please verify your email address before logging in.")
 
     token = create_access_token(user.id)
-    return AuthResponse(access_token=token, user=UserOut.model_validate(user))
+    return AuthResponse(access_token=token, user=user_out(user))
 
 
 @router.post("/verify-email")
@@ -123,21 +165,26 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/resend-verification")
-def resend_verification(payload: ResendVerificationRequest, db: Session = Depends(get_db)):
+def resend_verification(payload: ResendVerificationRequest, request: Request, db: Session = Depends(get_db)):
     """Always answers the same way so it can't be used to discover which emails are registered. An unverified account gets a
     new link (the previous one stops working); a repeat inside the cooldown is ignored."""
+    if not get_settings().smtp_host:
+        # Server-wide (the same for every address), so saying it reveals nothing about which emails are registered.
+        raise HTTPException(status_code=503, detail="Email delivery is not configured on this server, so a verification email cannot be sent right now.")
     user = db.query(User).filter(User.email == payload.email.lower()).first()
     if user and not user.email_verified:
         gap = get_settings().email_verification_resend_seconds
         sent_at = user.email_verification_sent_at
         if sent_at is None or (datetime.utcnow() - sent_at).total_seconds() >= gap:
-            _issue_verification_email(db, user)
+            if not _issue_verification_email(db, user, _link_base(request)):
+                # Never say "sent" when the mail server did not accept it. (This is only visible for a real unverified account.)
+                raise HTTPException(status_code=503, detail="We couldn't send the verification email right now. Please try again in a few minutes.")
     return {"message": "If that email belongs to an unverified account, a new verification link has been sent."}
 
 
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
-    return UserOut.model_validate(current_user)
+    return user_out(current_user)
 
 
 @router.get("/plan")
@@ -153,7 +200,7 @@ def complete_tour(db: Session = Depends(get_db), current_user: User = Depends(ge
         current_user.tour_completed = True
         db.commit()
         db.refresh(current_user)
-    return UserOut.model_validate(current_user)
+    return user_out(current_user)
 
 
 @router.post("/forgot-password")
@@ -199,22 +246,24 @@ def update_profile(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Updates name and phone. Email is intentionally not editable."""
+    """Updates name, phone and company. Email is intentionally not editable."""
     fields = payload.model_fields_set
     if "name" in fields and payload.name is not None:
         current_user.name = payload.name.strip()
     if "phone" in fields:
         raw = (payload.phone or "").strip()
         if raw:
-            digits = "".join(ch for ch in raw if ch.isdigit())
-            if not 10 <= len(digits) <= 15:
-                raise HTTPException(status_code=422, detail="Enter a valid phone number (10-15 digits)")
-            current_user.phone = ("+" if raw.startswith("+") else "") + digits
+            # Exactly 10 digits, nothing else (no +, spaces or letters).
+            if not (raw.isascii() and raw.isdigit() and len(raw) == 10):
+                raise HTTPException(status_code=422, detail="Phone number must be exactly 10 digits")
+            current_user.phone = raw
         else:
             current_user.phone = None
+    if "company" in fields:
+        current_user.company = (payload.company or "").strip() or None
     db.commit()
     db.refresh(current_user)
-    return UserOut.model_validate(current_user)
+    return user_out(current_user)
 
 
 _AVATAR_PREFIXES = ("data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")
@@ -231,7 +280,7 @@ def set_avatar(
     current_user.avatar = payload.image
     db.commit()
     db.refresh(current_user)
-    return UserOut.model_validate(current_user)
+    return user_out(current_user)
 
 
 @router.delete("/avatar", response_model=UserOut)
@@ -239,4 +288,4 @@ def remove_avatar(db: Session = Depends(get_db), current_user: User = Depends(ge
     current_user.avatar = None
     db.commit()
     db.refresh(current_user)
-    return UserOut.model_validate(current_user)
+    return user_out(current_user)

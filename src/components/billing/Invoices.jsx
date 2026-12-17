@@ -140,15 +140,15 @@ export default function Invoices({ panelClass, reloadKey = 0 }) {
 
   return (
     <section id="invoices" className="scroll-mt-6">
-      <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">Invoices</h2>
-      <p className="text-[11px] text-slate-500 mt-1">An invoice is created for every plan or extra-profile purchase.</p>
+      <h2 className="card-title">Invoices</h2>
+      <p className="text-meta text-slate-500 mt-1">An invoice is created for every plan or extra-profile purchase.</p>
       <div className={`${panelClass} mt-4`}>
         {error ? (
-          <p className="text-sm text-slate-500 py-6 text-center">{error}</p>
+          <p className="text-ui text-slate-500 py-6 text-center">{error}</p>
         ) : items === null ? (
-          <p className="text-sm text-slate-400 py-6 text-center">Loading invoices...</p>
+          <p className="text-ui text-slate-500 py-6 text-center">Loading invoices...</p>
         ) : shown.length === 0 ? (
-          <p className="text-sm text-slate-400 py-6 text-center">No invoices yet. They appear here after you purchase a plan.</p>
+          <p className="text-ui text-slate-500 py-6 text-center">No invoices yet. They appear here after you purchase a plan.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {shown.map((e) => (
@@ -158,15 +158,15 @@ export default function Invoices({ panelClass, reloadKey = 0 }) {
                 </span>
                 <span className="min-w-0 flex-1 basis-40 leading-tight">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span data-invoice-number className="text-[13px] font-semibold text-slate-900">{e.number}</span>
-                    <span data-invoice-status className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_STYLE[e.status].chip}`}>{e.status}</span>
+                    <span data-invoice-number className="text-ui font-semibold text-slate-900">{e.number}</span>
+                    <span data-invoice-status className={`rounded-full px-2 py-0.5 text-meta font-semibold ${STATUS_STYLE[e.status].chip}`}>{e.status}</span>
                   </span>
-                  <span data-invoice-meta className="block text-[11px] text-slate-500 mt-0.5">
+                  <span data-invoice-meta className="block text-meta text-slate-500 mt-0.5">
                     {TYPE_LABEL[e.type]} · {day(e.date)}
                     {e.preview && <span className="ml-1.5 font-semibold text-indigo-600">· UI preview, not a real invoice</span>}
                   </span>
                 </span>
-                <button type="button" onClick={() => download(e)} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                <button type="button" onClick={() => download(e)} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 text-meta font-medium text-slate-800 hover:bg-slate-50">
                   <Download className="w-3.5 h-3.5" strokeWidth={2} /> Download Invoice
                 </button>
               </li>

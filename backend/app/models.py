@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON
+from sqlalchemy import String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,9 +38,44 @@ class User(Base):
     email_verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     email_verification_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    # Workspace sharing: NULL = this account owns its own workspace (its jobs, candidates, plan). Otherwise this account is a
+    # member the owner invited, and works on the owner's data. Accounts that existed before these columns were added are owners.
+    owner_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    role: Mapped[str] = mapped_column(String(20), default="Admin", server_default="Admin")  # "Admin" | "Member"
 
     jobs: Mapped[list["Job"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     candidates: Mapped[list["Candidate"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
+    workspace_owner: Mapped["User | None"] = relationship("User", remote_side="User.id", foreign_keys="User.owner_id")
+
+    @property
+    def workspace_owner_id(self) -> str:
+        """Whose jobs and candidates this account works on: its own, or the inviting owner's."""
+        return self.owner_id or self.id
+
+    @property
+    def workspace_client_id(self) -> str:
+        return self.workspace_owner.client_id if self.owner_id and self.workspace_owner else self.client_id
+
+    @property
+    def workspace_plan_owner(self) -> "User":
+        """The account whose plan and billing apply: the owner for a member, the account itself otherwise."""
+        return self.workspace_owner if self.owner_id and self.workspace_owner else self
+
+
+class WorkspaceInvite(Base):
+    """An emailed invitation to join an owner's workspace. Only a SHA-256 hash of the link token is stored."""
+
+    __tablename__ = "workspace_invites"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    email: Mapped[str] = mapped_column(String(255), index=True)
+    role: Mapped[str] = mapped_column(String(20), default="Member")
+    token_hash: Mapped[str] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | accepted | revoked
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    accepted_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 
 class Job(Base):
@@ -168,3 +203,16 @@ class Invoice(Base):
     period_end: Mapped[datetime] = mapped_column(DateTime)
     bill_to: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class AutomationSetting(Base):
+    """One saved ON/OFF choice per user per automation agent. A missing row means "never changed", so the agent keeps its default."""
+
+    __tablename__ = "automation_settings"
+    __table_args__ = (UniqueConstraint("user_id", "agent_id", name="uq_automation_user_agent"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    agent_id: Mapped[str] = mapped_column(String(40))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

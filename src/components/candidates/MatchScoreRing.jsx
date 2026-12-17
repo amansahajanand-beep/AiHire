@@ -34,12 +34,12 @@ export default function MatchScoreRing({ score, size = 180, label = 'Excellent M
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-4xl font-bold text-slate-900 leading-none">{score}</span>
-          <span className="text-sm font-medium text-slate-400 mt-1">/100</span>
+          <span className="text-hero font-bold text-slate-900">{score}</span>
+          <span className="text-ui font-medium text-slate-500 mt-1">/100</span>
         </div>
       </div>
       {showLabel ? (
-        <p className={`mt-4 text-base font-bold ${labelColor}`}>{label || statusLabel}</p>
+        <p className={`mt-4 text-heading font-semibold ${labelColor}`}>{label || statusLabel}</p>
       ) : null}
     </div>
   );

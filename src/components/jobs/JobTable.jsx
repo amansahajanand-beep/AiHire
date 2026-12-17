@@ -11,13 +11,13 @@ export default function JobTable({ jobs }) {
       <table className="w-full">
         <thead>
           <tr className="border-b border-slate-100">
-            <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-4">Job Title</th>
-            <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-4">Location</th>
-            <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-4">Candidates</th>
-            <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-4">Avg Match Score</th>
-            <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-4">Status</th>
-            <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-4">Created On</th>
-            <th className="text-right text-xs font-medium text-slate-500 uppercase tracking-wider py-3 px-4">Actions</th>
+            <th className="text-left text-label font-semibold text-slate-500 uppercase tracking-wider py-3 px-4">Job Title</th>
+            <th className="text-left text-label font-semibold text-slate-500 uppercase tracking-wider py-3 px-4">Location</th>
+            <th className="text-left text-label font-semibold text-slate-500 uppercase tracking-wider py-3 px-4">Candidates</th>
+            <th className="text-left text-label font-semibold text-slate-500 uppercase tracking-wider py-3 px-4">Avg Match Score</th>
+            <th className="text-left text-label font-semibold text-slate-500 uppercase tracking-wider py-3 px-4">Status</th>
+            <th className="text-left text-label font-semibold text-slate-500 uppercase tracking-wider py-3 px-4">Created On</th>
+            <th className="text-right text-label font-semibold text-slate-500 uppercase tracking-wider py-3 px-4">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-50">
@@ -27,28 +27,28 @@ export default function JobTable({ jobs }) {
               <tr key={job.id} className="hover:bg-slate-50/50 transition-colors">
                 <td className="py-3 px-4">
                   <div>
-                    <p className="text-sm font-medium text-slate-900">{job.title}</p>
-                    <p className="text-xs text-slate-400">{job.department}</p>
+                    <p className="text-ui font-medium text-slate-900">{job.title}</p>
+                    <p className="text-meta text-slate-500">{job.department}</p>
                   </div>
                 </td>
                 <td className="py-3 px-4">
-                  <span className="text-sm text-slate-600">{job.location}</span>
+                  <span className="text-ui text-slate-600">{job.location}</span>
                 </td>
                 <td className="py-3 px-4">
-                  <span className="text-sm font-medium text-slate-700">{job.candidates}</span>
+                  <span className="text-ui font-medium text-slate-700">{job.candidates}</span>
                 </td>
                 <td className="py-3 px-4">
                   {job.avgScore > 0 ? (
-                    <span className={`text-sm font-semibold ${scoreColors.text}`}>{job.avgScore}%</span>
+                    <span className={`text-ui font-semibold ${scoreColors.text}`}>{job.avgScore}%</span>
                   ) : (
-                    <span className="text-sm text-slate-400">—</span>
+                    <span className="text-ui text-slate-500">—</span>
                   )}
                 </td>
                 <td className="py-3 px-4">
                   <Badge className={getStatusColor(job.status)}>{job.status}</Badge>
                 </td>
                 <td className="py-3 px-4">
-                  <span className="text-sm text-slate-500">{formatDate(job.createdOn)}</span>
+                  <span className="text-ui text-slate-500">{formatDate(job.createdOn)}</span>
                 </td>
                 <td className="py-3 px-4 text-right">
                   <div className="flex items-center justify-end gap-1">
