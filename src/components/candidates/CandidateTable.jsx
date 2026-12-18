@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Clock3, UserCheck, UserX } from 'lucide-react';
-import { getInitials, formatDate, humanReviewLabel } from '../../utils/helpers';
+import { getInitials, formatDate, parseServerDate, humanReviewLabel, decisionNote, isScreeningFailed, SCREENING_FAILED } from '../../utils/helpers';
 import { BUCKET_STYLE, recommendationBucket } from '../../utils/recommendation';
 import HumanReviewLabel from './HumanReviewLabel';
 
@@ -13,9 +13,9 @@ const statusDisplay = {
 };
 
 function formatTime(dateStr) {
-  const d = new Date(dateStr);
+  const d = parseServerDate(dateStr);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }).toLowerCase();
 }
 
 function formatScreeningStatus(status) {
@@ -33,7 +33,7 @@ export function candidateCsvRow(candidate) {
     candidate.name,
     candidate.job,
     candidate.score,
-    statusDisplay[candidate.status] || candidate.status,
+    isScreeningFailed(candidate) ? SCREENING_FAILED : statusDisplay[candidate.status] || candidate.status,
     humanReviewLabel(candidate.humanEvaluation),
     formatDate(candidate.screenedOn),
     formatTime(candidate.screenedOn),
@@ -59,10 +59,10 @@ const REVIEW_STYLE = {
   Shortlisted: { icon: UserCheck, color: 'text-emerald-600' },
   Rejected: { icon: UserX, color: 'text-red-600' },
   'Human Review': { icon: Clock3, color: 'text-amber-600' },
-  'N/A': { icon: Clock3, color: 'text-slate-400' },
+  'N/A': { icon: Clock3, color: 'text-slate-500' },
 };
 
-const TH = 'text-left py-2.5 px-4';
+const TH = 'text-center py-2.5 px-4';
 
 // Score colours on this page: green from 70%, amber 60-69%, red below 60%.
 function scoreTone(score) {
@@ -75,74 +75,76 @@ export default function CandidateTable({ candidates, showJob = true, showScreene
   const navigate = useNavigate();
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[1000px]">
+    <div data-tour="candidates-table" className="overflow-x-auto rounded-xl border border-slate-300 bg-white">
+      <table className="w-full min-w-[1000px] [&_th]:border-r [&_td]:border-r [&_th]:border-slate-200/80 [&_td]:border-slate-200/80 [&_th:last-child]:border-r-0 [&_td:last-child]:border-r-0">
         <thead>
-          <tr className="border-y border-slate-100">
+          <tr className="border-b border-slate-300 bg-slate-100 [&_th]:bg-slate-100 [&_th]:text-slate-900">
             <th className={`${TH} px-5`}>{showJob ? 'Candidate · Applied For' : 'Candidate'}</th>
             <th className={TH}>Match Score</th>
             <th className={TH}>Recommendation</th>
             <th className={TH}>Human Review</th>
             {showScreenedOn && <th className={TH}>Screened On</th>}
             <th className={TH}>Status</th>
-            <th className="text-right py-2.5 px-5">Action</th>
+            <th className="text-center py-2.5 px-5">Action</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
-          {candidates.map((candidate) => {
-            const displayStatus = statusDisplay[candidate.status] || candidate.status;
+        <tbody className="divide-y divide-slate-200">
+          {candidates.map((candidate, rowIndex) => {
+            const failed = isScreeningFailed(candidate);
+            const displayStatus = failed ? SCREENING_FAILED : statusDisplay[candidate.status] || candidate.status;
             const score = Number(candidate.score) || 0;
             const tone = scoreTone(score);
-            const bucket = BUCKET_STYLE[recommendationBucket(candidate.status)];
+            const bucket = BUCKET_STYLE[failed ? 'not' : recommendationBucket(candidate.status)];
             const review = REVIEW_STYLE[humanReviewLabel(candidate.humanEvaluation)] || REVIEW_STYLE['N/A'];
             const ReviewIcon = review.icon;
             const statusText = candidate.isDuplicate ? 'Duplicate' : formatScreeningStatus(candidate.screeningStatus);
             return (
-              <tr key={candidate.id} className="h-12 hover:bg-slate-50/60 transition-colors">
-                <td className="align-middle py-2 px-5">
-                  <div className="flex items-center gap-3">
+              <tr key={candidate.id} className="h-12 hover:bg-indigo-50/60 transition-colors">
+                <td className="align-middle text-center py-2 px-5">
+                  <div className="flex items-center justify-center gap-3">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${avatarTint(candidate.name)}`}>
-                      <span className="text-[11px] font-semibold">{getInitials(candidate.name)}</span>
+                      <span className="text-meta font-semibold">{getInitials(candidate.name)}</span>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-slate-900 truncate">{candidate.name}</p>
-                      {showJob && <p className="text-[11px] text-slate-500 truncate">{candidate.job}</p>}
+                    <div className="min-w-0 text-left">
+                      <p className="text-ui font-semibold text-slate-900 truncate">{candidate.name}</p>
+                      {showJob && <p className="text-meta text-slate-500 truncate">{candidate.job}</p>}
                     </div>
                   </div>
                 </td>
-                <td className="align-middle py-2 px-4">
-                  <span className={`inline-flex items-center justify-center min-w-[42px] h-6 rounded-md text-xs font-semibold tabular-nums ${tone.chip}`}>
+                <td className="align-middle text-center py-2 px-4">
+                  <span className={`inline-flex items-center justify-center min-w-[42px] h-6 rounded-md text-meta font-semibold tabular-nums ${tone.chip}`}>
                     {score}%
                   </span>
                 </td>
-                <td className="align-middle py-2 px-4">
-                  <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium ${bucket.pill}`}>
+                <td className="align-middle text-center py-2 px-4">
+                  <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-meta font-medium ${bucket.pill}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${bucket.dot}`} />
                     {displayStatus}
                   </span>
                 </td>
-                <td className="align-middle py-2 px-4">
+                <td className="align-middle text-center py-2 px-4">
                   <span className={`inline-flex items-center gap-1.5 ${review.color}`}>
                     <ReviewIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
-                    <HumanReviewLabel evaluation={candidate.humanEvaluation} note={candidate.humanNote} className="text-xs" />
+                    <HumanReviewLabel evaluation={candidate.humanEvaluation} note={decisionNote(candidate)} className="text-meta" />
                   </span>
                 </td>
                 {showScreenedOn && (
-                  <td className="align-middle py-2 px-4">
-                    <p className="text-xs font-medium text-slate-800 whitespace-nowrap">{formatDate(candidate.screenedOn)}</p>
-                    <p className="font-mono text-[10.5px] text-slate-400 mt-0.5">{formatTime(candidate.screenedOn)}</p>
+                  <td className="align-middle text-center py-2 px-4">
+                    <p className="text-meta font-medium text-slate-800 whitespace-nowrap">{formatDate(candidate.screenedOn)}</p>
+                    <p className="font-mono text-meta text-slate-500 mt-0.5">{formatTime(candidate.screenedOn)}</p>
                   </td>
                 )}
-                <td className="align-middle py-2 px-4">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+                <td className="align-middle text-center py-2 px-4">
+                  <span className="inline-flex items-center gap-1.5 text-meta text-slate-700">
                     <span className={`w-1.5 h-1.5 rounded-full ${candidate.isDuplicate ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                     {statusText}
                   </span>
                 </td>
-                <td className="align-middle py-2 px-5 text-right">
+                <td className="align-middle py-2 px-5 text-center">
                   <button
+                    data-tour={rowIndex === 0 ? 'candidate-report' : undefined}
                     onClick={() => navigate(`/candidates/${candidate.id}`)}
-                    className="h-8 px-3.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-colors"
+                    className="h-8 px-3.5 rounded-lg border border-slate-200 bg-white text-meta font-medium text-slate-800 hover:bg-slate-50 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-colors"
                   >
                     View
                   </button>

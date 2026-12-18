@@ -7,7 +7,7 @@ import useClickOutside from '../../hooks/useClickOutside';
  * `label`, `className`, `icon`), so every page that uses it keeps working. The list opens directly under the
  * field, left-aligned with it, at least as wide as the field.
  */
-export default function FilterDropdown({ label, value, options, onChange, className = '', icon: Icon }) {
+export default function FilterDropdown({ label, value, options, onChange, className = '', icon: Icon, highlighted = false, ...rest }) {
   const [open, setOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
   const [active, setActive] = useState(-1);
@@ -64,21 +64,21 @@ export default function FilterDropdown({ label, value, options, onChange, classN
   }, [open, active]);
 
   return (
-    <div className={`relative ${className}`} ref={wrapRef}>
-      {label && <label className="block text-xs font-medium text-slate-500 mb-1">{label}</label>}
+    <div {...rest} className={`relative ${className}`} ref={wrapRef}>
+      {label && <label className="block text-meta font-medium text-slate-500 mb-1">{label}</label>}
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? close() : openList())}
         onKeyDown={onKeyDown}
-        className={`w-full flex items-center gap-2 text-left h-[38px] pl-3 pr-2.5 text-[13px] font-medium text-slate-800 border rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none transition-colors ${
-          open ? 'border-indigo-400 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-slate-300 focus-visible:ring-2 focus-visible:ring-indigo-200 focus-visible:border-indigo-400'
+        className={`w-full flex items-center gap-2 text-left h-[38px] pl-3 pr-2.5 text-ui font-medium border rounded-xl ${highlighted ? 'bg-indigo-50 text-indigo-700' : 'bg-white text-slate-800'} shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none transition-colors ${
+          open ? 'border-indigo-400 ring-2 ring-indigo-200' : (highlighted ? 'border-indigo-300 hover:border-indigo-400' : 'border-slate-200 hover:border-slate-300') + ' focus-visible:ring-2 focus-visible:ring-indigo-200 focus-visible:border-indigo-400'
         }`}
       >
-        {Icon && <Icon className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.8} />}
+        {Icon && <Icon className={`w-3.5 h-3.5 ${highlighted ? 'text-indigo-600' : 'text-slate-500'} shrink-0`} strokeWidth={1.8} />}
         <span className="flex-1 min-w-0 truncate">{selected ? selected.label : ''}</span>
-        <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 ${highlighted ? 'text-indigo-500' : 'text-slate-400'} shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
@@ -99,7 +99,7 @@ export default function FilterDropdown({ label, value, options, onChange, classN
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(item)}
-                className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-[13px] cursor-pointer ${
+                className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-ui cursor-pointer ${
                   i === active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700'
                 } ${isSelected ? 'font-semibold' : 'font-normal'}`}
               >

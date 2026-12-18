@@ -69,3 +69,13 @@ def generate_client_id() -> str:
 
 def generate_job_code() -> str:
     return f"JOB-{secrets.token_hex(3).upper()}"
+
+
+def new_email_verification_token() -> tuple[str, str]:
+    """(token for the email link, SHA-256 hash to store). The token itself is never saved."""
+    token = secrets.token_urlsafe(32)
+    return token, hash_email_verification_token(token)
+
+
+def hash_email_verification_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

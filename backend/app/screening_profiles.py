@@ -558,13 +558,54 @@ def split_summary_markers(summary: str | None) -> tuple[str | None, str | None, 
     return clean, note or None, avail or None
 
 
+# One note per workflow action. They ride in the same stored note text as the general note, each in its own block:
+#   <general note>\n\n[Shortlisted note]\n<text>\n\n[Human Review note]\n<text>\n\n[Rejected note]\n<text>
+# so no schema change is needed and rows saved before this existed (a plain note) read as the general note.
+ACTION_NOTE_KEYS = ("Shortlisted", "Human Review", "Rejected")
+_ACTION_NOTE_RE = re.compile(r"(?:^|\n\n)\[(Shortlisted|Human Review|Rejected) note\]\n")
+
+
+def action_note_key(evaluation: str | None) -> str | None:
+    """The action a human evaluation belongs to ("rejected" -> "Rejected"), or None for any other value."""
+    wanted = (evaluation or "").strip().lower()
+    return next((k for k in ACTION_NOTE_KEYS if k.lower() == wanted), None)
+
+
+def split_action_notes(stored: str | None) -> tuple[str | None, dict[str, str]]:
+    """Stored note text -> (general note, {action: note}). A plain legacy note comes back as the general note."""
+    if not stored:
+        return None, {}
+    parts = _ACTION_NOTE_RE.split(stored)
+    general = parts[0].strip() or None
+    notes: dict[str, str] = {}
+    for i in range(1, len(parts) - 1, 2):
+        text = parts[i + 1].strip()
+        if text:
+            notes[parts[i]] = text
+    return general, notes
+
+
+def join_action_notes(general: str | None, notes: dict[str, str]) -> str:
+    """The inverse of split_action_notes. A note that happens to contain a block header cannot start a new block."""
+    def clean(text: str) -> str:
+        return _ACTION_NOTE_RE.sub(lambda m: m.group(0).replace("[", "(", 1).replace("]", ")", 1), text.strip())
+
+    chunks = [clean(general)] if general and general.strip() else []
+    for key in ACTION_NOTE_KEYS:
+        text = (notes.get(key) or "").strip()
+        if text:
+            chunks.append(f"[{key} note]\n{clean(text)}")
+    return "\n\n".join(chunks)
+
+
 def screened_to_candidate_dict(row: ScreenedProfile, job_title: str | None = None) -> dict[str, Any]:
     total = parse_score_value(row.total_score)
     experience = parse_score_value(row.experience_score)
     skill = parse_score_value(row.skill_score)
     stability = parse_score_value(row.stability_score)
     education = parse_score_value(row.education_score)
-    clean_summary, human_note, availability = split_summary_markers(row.summary)
+    clean_summary, stored_note, availability = split_summary_markers(row.summary)
+    human_note, human_notes = split_action_notes(stored_note)
     summary_strengths, summary_weaknesses = extract_strengths_weaknesses(clean_summary)
     risk_level, risk_points = split_risk_flag(row.risk_flag)
     strengths = parse_text_list(row.strength) or summary_strengths
@@ -628,6 +669,7 @@ def screened_to_candidate_dict(row: ScreenedProfile, job_title: str | None = Non
         "ai_confidence": row.ai_confident,
         "human_evaluation": row.human_evaluation,
         "human_note": human_note,
+        "human_notes": human_notes,
         "availability": availability,
         "screened_on": screened_on,
         "created_at": screened_on or datetime.utcnow(),

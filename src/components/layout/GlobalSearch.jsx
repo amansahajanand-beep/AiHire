@@ -100,13 +100,8 @@ export default function GlobalSearch() {
         onKeyDown={handleKeyDown}
         placeholder="Search jobs and candidates..."
         aria-label="Search jobs and candidates"
-        className="w-full pl-10 pr-12 h-9 text-[13px] border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 placeholder:text-slate-400"
+        className="w-full pl-10 pr-12 h-9 text-ui border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 placeholder:text-slate-500"
       />
-      {!query && (
-        <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none font-mono text-[10px] text-slate-500 bg-slate-100 border border-slate-200 rounded-md px-1.5 py-px">
-          ⌘K
-        </kbd>
-      )}
       {query && (
         <button
           type="button"
@@ -115,7 +110,7 @@ export default function GlobalSearch() {
             inputRef.current?.focus();
           }}
           aria-label="Clear search"
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+          className="tap-target absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
         >
           <X className="w-4 h-4" />
         </button>
@@ -125,12 +120,12 @@ export default function GlobalSearch() {
         <>
           <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-xl border border-slate-200 shadow-lg z-50 max-h-96 overflow-y-auto py-1">
             {!hasResults ? (
-              <p className="px-4 py-6 text-sm text-center text-slate-400">No jobs or candidates match &ldquo;{query.trim()}&rdquo;</p>
+              <p className="px-4 py-6 text-ui text-center text-slate-500">No jobs or candidates match &ldquo;{query.trim()}&rdquo;</p>
             ) : (
               <>
                 {candidateResults.length > 0 && (
                   <div>
-                    <p className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Candidates</p>
+                    <p className="px-4 pt-2 pb-1 text-label font-semibold uppercase tracking-wide text-slate-500">Candidates</p>
                     {candidateResults.map((c) => (
                       <button
                         key={c.id}
@@ -142,17 +137,17 @@ export default function GlobalSearch() {
                           <User className="w-4 h-4" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-slate-800 truncate">{c.name}</span>
-                          <span className="block text-xs text-slate-500 truncate">{[c.job, c.email].filter(Boolean).join(' · ')}</span>
+                          <span className="block text-ui font-semibold text-slate-800 truncate">{c.name}</span>
+                          <span className="block text-meta text-slate-500 truncate">{[c.job, c.email].filter(Boolean).join(' · ')}</span>
                         </span>
-                        {c.score > 0 && <span className="text-xs font-semibold text-slate-500 shrink-0">{c.score}%</span>}
+                        {c.score > 0 && <span className="text-meta font-semibold text-slate-500 shrink-0">{c.score}%</span>}
                       </button>
                     ))}
                   </div>
                 )}
                 {jobResults.length > 0 && (
                   <div>
-                    <p className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Jobs</p>
+                    <p className="px-4 pt-2 pb-1 text-label font-semibold uppercase tracking-wide text-slate-500">Jobs</p>
                     {jobResults.map((j) => (
                       <button
                         key={j.id}
@@ -164,10 +159,10 @@ export default function GlobalSearch() {
                           <Briefcase className="w-4 h-4" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-slate-800 truncate">{j.title}</span>
-                          <span className="block text-xs text-slate-500 truncate">{[j.department, j.location].filter(Boolean).join(' · ')}</span>
+                          <span className="block text-ui font-semibold text-slate-800 truncate">{j.title}</span>
+                          <span className="block text-meta text-slate-500 truncate">{[j.department, j.location].filter(Boolean).join(' · ')}</span>
                         </span>
-                        <span className="text-xs text-slate-400 shrink-0">{j.status}</span>
+                        <span className="text-meta text-slate-500 shrink-0">{j.status}</span>
                       </button>
                     ))}
                   </div>

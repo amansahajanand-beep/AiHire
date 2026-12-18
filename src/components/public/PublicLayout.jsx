@@ -14,9 +14,23 @@ export default function PublicLayout() {
   }, [pathname, hash]);
   const showFooter = SHOW_FOOTER_ON_HOME || pathname !== '/';
   return (
-    <div className="min-h-screen bg-[#FBFBFD] text-slate-900 flex flex-col">
+    <div className="public-site min-h-screen bg-[#FBFBFD] text-slate-900 flex flex-col">
+      {/* First stop in the Tab order. Hidden until focused, then shown just below the sticky header (not over the logo).
+          Moves focus to <main> so the next Tab starts inside the page content. */}
+      <a
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          const main = document.getElementById('main-content');
+          main?.focus();
+          main?.scrollIntoView?.({ block: 'start' });
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-[76px] focus:z-[100] focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-2 focus:outline-offset-2 focus:outline-indigo-300"
+      >
+        Skip to main content
+      </a>
       <PublicHeader />
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 scroll-mt-[72px] outline-none">
         <Outlet />
       </main>
       {showFooter && <PublicFooter />}

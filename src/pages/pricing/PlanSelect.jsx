@@ -103,7 +103,7 @@ export default function PlanSelect({ plans, value, onChange }) {
         role="listbox"
         aria-label="Plans"
         tabIndex={-1}
-        className={`absolute right-0 top-full z-30 mt-2 w-[min(15rem,calc(100vw-3rem))] origin-top-right rounded-xl border border-indigo-100 bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(79,70,229,0.28),0_2px_6px_rgba(18,18,28,0.06)] transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none ${
+        className={`absolute right-0 top-full z-30 mt-1.5 w-[min(9.5rem,calc(100vw-3rem))] origin-top-right rounded-xl border border-indigo-100 bg-white p-1 shadow-[0_16px_40px_-12px_rgba(79,70,229,0.28),0_2px_6px_rgba(18,18,28,0.06)] transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none ${
           open ? 'visible translate-y-0 scale-100 opacity-100' : 'invisible -translate-y-1 scale-95 opacity-0'
         }`}
       >
@@ -117,12 +117,12 @@ export default function PlanSelect({ plans, value, onChange }) {
               aria-selected={isSelected}
               onClick={() => choose(i)}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 transition-colors duration-150 ${
+              className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 transition-colors duration-150 ${
                 isSelected ? 'bg-indigo-50' : active === i ? 'bg-slate-50' : ''
               } ${open && active === i ? 'ring-1 ring-inset ring-indigo-200' : ''}`}
             >
-              <span className="min-w-0 text-[14px] font-semibold text-slate-900">{p.name}</span>
-              {isSelected && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-indigo-600" strokeWidth={2.5} />}
+              <span className="min-w-0 text-[13px] font-semibold text-slate-900">{p.name}</span>
+              {isSelected && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-indigo-600" strokeWidth={2.5} />}
             </li>
           );
         })}

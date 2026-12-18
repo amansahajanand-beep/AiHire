@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo-header.webp'; // same small logo as the header
 import { FOOTER_COLUMNS } from '../../config/site';
 
 const linkClass = 'bounce-link inline-flex items-center text-[13px] leading-snug font-medium text-slate-900 hover:text-indigo-700';
@@ -59,7 +59,7 @@ function SocialLinks() {
             target="_blank"
             rel="noopener noreferrer nofollow"
             aria-label={label}
-            className="btn-3d w-9 h-9 rounded-lg border border-slate-300 bg-white text-slate-800 hover:text-indigo-700 hover:border-indigo-300 inline-flex items-center justify-center"
+            className="btn-3d w-11 h-11 lg:w-10 lg:h-10 rounded-full border border-slate-300 bg-white text-slate-800 hover:text-indigo-700 hover:border-indigo-300 inline-flex items-center justify-center"
           >
             {icon}
           </a>
@@ -72,10 +72,10 @@ function SocialLinks() {
 function BrandBlock({ className = '' }) {
   return (
     <div className={className}>
-      <Link to="/" className="inline-flex items-center" aria-label="HireScop home">
-        <img src={logo} alt="HireScop" width="170" height="52" className="h-9 w-auto max-w-[170px] object-contain" />
+      <Link to="/" className="inline-flex min-h-11 items-center lg:min-h-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2" aria-label="HireScop home">
+        <img src={logo} alt="HireScop" width="380" height="132" className="h-9 w-auto max-w-[190px] object-contain md:h-10" />
       </Link>
-      <p className="mt-3 text-[13px] font-medium text-slate-800">AI-Powered Hiring Intelligence.</p>
+      <p className="mt-3.5 text-[13.5px] font-medium leading-snug text-slate-800 sm:text-[14px]">AI-Powered Hiring Intelligence.</p>
     </div>
   );
 }
@@ -89,8 +89,8 @@ function FooterSection({ col, open, onToggle, renderLink, desktop }) {
   // A heading with no links under it has nothing to expand, so it stays a plain label (no dead button).
   if (col.items.length === 0) {
     return (
-      <div className="min-w-0 border-b border-slate-200/80 lg:border-b-0">
-        <p className={`${headingClass} flex min-h-12 items-center lg:min-h-11`}>{col.label}</p>
+      <div className="min-w-0 border-b border-slate-200/80 md:border-b-0">
+        <p className={`${headingClass} flex min-h-12 items-center md:min-h-11`}>{col.label}</p>
       </div>
     );
   }
@@ -136,7 +136,7 @@ function FooterSection({ col, open, onToggle, renderLink, desktop }) {
         className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
       >
         <div className="overflow-hidden">
-          <ul className="space-y-0 pb-3 lg:space-y-1">
+          <ul className="space-y-0 pb-3 md:space-y-1">
             {col.items.map((item) => (
               <li key={item.label}>{renderLink(item)}</li>
             ))}
@@ -147,9 +147,9 @@ function FooterSection({ col, open, onToggle, renderLink, desktop }) {
   );
 }
 
-const DESKTOP_QUERY = '(min-width: 1024px)';
+const DESKTOP_QUERY = '(min-width: 768px)';
 
-// True on laptop-sized screens and up (Tailwind lg); the footer dropdowns only exist below that.
+// True on tablets and up (Tailwind md); the footer dropdowns only exist on phones, below that.
 function useIsDesktop() {
   const get = () => typeof window !== 'undefined' && window.matchMedia(DESKTOP_QUERY).matches;
   const [desktop, setDesktop] = useState(get);
@@ -166,7 +166,7 @@ function useIsDesktop() {
 export default function PublicFooter() {
   const { pathname, hash } = useLocation();
   const desktop = useIsDesktop();
-  // Sections open and close independently. All start closed below laptop width; a tap opens one (laptops show all five).
+  // Sections open and close independently. All start closed on phones; a tap opens one (tablets and up show all five).
   const [openSections, setOpenSections] = useState(() => new Set());
   const toggle = (label) =>
     setOpenSections((prev) => {
@@ -187,27 +187,27 @@ export default function PublicFooter() {
 
   const renderLink = (item) =>
     item.soon ? (
-      <span className="inline-flex items-center min-h-10 lg:min-h-8 text-[13px] leading-snug font-medium text-slate-800 cursor-default">{item.label}</span>
+      <span className="inline-flex items-center min-h-11 lg:min-h-8 text-[13px] leading-snug font-medium text-slate-800 cursor-default">{item.label}</span>
     ) : (
       <Link
         to={item.to}
         onClick={() => handleHashClick(item.to)}
-        className={`${linkClass} min-h-10 lg:min-h-8 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2`}
+        className={`${linkClass} min-h-11 min-w-11 lg:min-h-8 lg:min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2`}
       >
         {item.label}
       </Link>
     );
 
   return (
-    <footer className="mt-10 overflow-x-clip border-t border-slate-200 bg-white backdrop-blur-md">
-      <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-8 pb-6">
+    <footer className="mt-10 overflow-x-clip border-t border-slate-200 bg-[#F8F7FE]">
+      <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-10 pb-6">
         <BrandBlock className="text-left" />
 
-        {/* Dropdowns below laptop width (stacked on phones, two columns on tablets); on laptops all five columns are open. */}
+        {/* Dropdowns stacked on phones; from tablet width all five columns are open. */}
         {FOOTER_COLUMNS.length > 0 && (
           <nav
             aria-label="Footer"
-            className="mt-6 grid grid-cols-1 items-start gap-x-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-6"
+            className="mt-8 grid grid-cols-1 items-start gap-x-8 md:grid-cols-5 md:gap-x-6"
           >
             {FOOTER_COLUMNS.map((col) => (
               <FooterSection
@@ -222,9 +222,28 @@ export default function PublicFooter() {
           </nav>
         )}
 
-        <div className="mt-8 pt-6 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
-          <p className="text-[12.5px] text-slate-800 text-center">© 2026 HireScop. All rights reserved.</p>
+      </div>
+
+      {/* Oversized, faded brand name that fades out towards the bottom; decorative only. */}
+      <div aria-hidden="true" className="pointer-events-none mt-6 select-none text-center sm:-mt-6 lg:-mt-12">
+        <span
+          className="block bg-gradient-to-b from-indigo-300/30 via-indigo-200/20 to-indigo-200/8 bg-clip-text font-extrabold leading-[1.08] tracking-[-0.04em] text-transparent"
+          style={{ fontSize: 'clamp(56px, 17.5vw, 260px)' }}
+        >
+          HireScop
+        </span>
+      </div>
+
+      <div className="relative w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pb-6 mt-2 sm:-mt-8">
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
           <SocialLinks />
+          <ul className="flex items-center gap-2 text-[13px] font-medium text-slate-800">
+            <li><Link to="/privacy-policy" className="inline-flex min-h-11 items-center px-2 hover:text-indigo-700 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Privacy Policy</Link></li>
+            <li><Link to="/terms-and-conditions" className="inline-flex min-h-11 items-center px-2 hover:text-indigo-700 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Terms &amp; Conditions</Link></li>
+          </ul>
+        </div>
+        <div className="mt-5 border-t border-slate-200 pt-4">
+          <p className="text-[12.5px] text-slate-700 text-center sm:text-left">© 2026 HireScop. All rights reserved.</p>
         </div>
       </div>
     </footer>

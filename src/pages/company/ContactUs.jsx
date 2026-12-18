@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
 import { ROUTE_TITLES } from '../../config/routeTitles';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
@@ -42,6 +42,17 @@ function Field({ id, label, error, hint, children }) {
 
 const EMPTY = { name: '', email: '', subject: '', message: '' };
 
+// FastAPI answers { detail: '…' } (a list for field validation errors); show its message only when it is a plain string.
+async function errorMessage(res) {
+  const fallback = 'Something went wrong and your message was not sent. Please try again.';
+  try {
+    const data = await res.json();
+    if (typeof data?.detail === 'string') return data.detail;
+    if (res.status === 422) return 'Please check your details and try again.';
+  } catch { /* no JSON body */ }
+  return fallback;
+}
+
 export default function ContactUs() {
   useDocumentMeta({
     title: ROUTE_TITLES['/contact-us'],
@@ -54,6 +65,8 @@ export default function ContactUs() {
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: 'idle', message: '' });
   const sending = status.type === 'sending';
+  const inFlight = useRef(false); // blocks a second submit in the same tick, before the disabled button has rendered
+  const honeypot = useRef(null);
 
   const set = (key) => (ev) => {
     const value = ev.target.value;
@@ -63,6 +76,7 @@ export default function ContactUs() {
 
   const onSubmit = async (ev) => {
     ev.preventDefault();
+    if (inFlight.current) return;
     const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length) {
@@ -70,13 +84,7 @@ export default function ContactUs() {
       document.getElementById(Object.keys(found)[0])?.focus();
       return;
     }
-    if (!CONTACT_ENDPOINT) {
-      setStatus({
-        type: 'error',
-        message: 'The contact form is not connected to an inbox yet, so your message was not sent. Please try again later.',
-      });
-      return;
-    }
+    inFlight.current = true;
     setStatus({ type: 'sending', message: '' });
     try {
       const res = await fetch(CONTACT_ENDPOINT, {
@@ -87,13 +95,19 @@ export default function ContactUs() {
           email: values.email.trim(),
           subject: values.subject.trim(),
           message: values.message.trim(),
+          website: honeypot.current?.value || '',
         }),
       });
-      if (!res.ok) throw new Error(`Request failed (${res.status})`);
+      if (!res.ok) {
+        setStatus({ type: 'error', message: await errorMessage(res) });
+        return;
+      }
       setValues(EMPTY);
       setStatus({ type: 'success', message: 'Thank you. Your message has been sent and we will get back to you soon.' });
     } catch {
       setStatus({ type: 'error', message: 'Something went wrong and your message was not sent. Please check your connection and try again.' });
+    } finally {
+      inFlight.current = false;
     }
   };
 
@@ -126,7 +140,7 @@ export default function ContactUs() {
               </div>
             )}
 
-            <form onSubmit={onSubmit} noValidate className="mt-6 space-y-5">
+            <form onSubmit={onSubmit} noValidate className="relative mt-6 space-y-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field id="name" label="Name" error={errors.name}>
                   <input id="name" name="name" type="text" autoComplete="name" maxLength={LIMITS.name} value={values.name} onChange={set('name')} placeholder="Your full name" className={`${FIELD} h-11 ${border('name')}`} {...aria('name')} />
@@ -141,6 +155,11 @@ export default function ContactUs() {
               <Field id="message" label="Message" error={errors.message} hint={`${values.message.length}/${LIMITS.message}`}>
                 <textarea id="message" name="message" rows={6} maxLength={LIMITS.message} value={values.message} onChange={set('message')} placeholder="Tell us a little about your question…" className={`${FIELD} py-3 resize-y min-h-[140px] ${border('message')}`} {...aria('message')} />
               </Field>
+              {/* Honeypot: hidden from people and screen readers; bots fill it, and the server then drops the message. */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label htmlFor="website">Website</label>
+                <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" ref={honeypot} />
+              </div>
               <button type="submit" disabled={sending} className={`${PRIMARY_BTN} w-full sm:w-auto disabled:opacity-70 disabled:cursor-not-allowed`} style={PRIMARY_BG}>
                 {sending ? 'Sending…' : <>Send Message <Send className="w-3.5 h-3.5" aria-hidden /></>}
               </button>

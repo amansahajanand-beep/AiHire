@@ -1,5 +1,8 @@
-// The Vite proxy only exists in `npm run dev`; deployed builds must call the API directly.
-const useProxy = import.meta.env.DEV && import.meta.env.VITE_USE_PROXY !== 'false';
+// The Vite proxy exists in `npm run dev`, and in `vite preview` when the build was made with VITE_PREVIEW_PROXY=true
+// (see preview.proxy in vite.config.js; use it to try a production build through a tunnel). Normal deployed builds
+// leave that flag unset and call the API directly.
+const useProxy =
+  (import.meta.env.DEV && import.meta.env.VITE_USE_PROXY !== 'false') || import.meta.env.VITE_PREVIEW_PROXY === 'true';
 
 export const apiConfig = {
   // When proxy is on, browser calls same-origin /api → Vite → FastAPI
@@ -22,6 +25,10 @@ export function setAuthSession({ access_token, user }) {
 export function clearAuthSession() {
   localStorage.removeItem('hireai_token');
   localStorage.removeItem('hireai_user');
+  // Saved list filters belong to the signed-in person; never carry them over to the next one.
+  try {
+    Object.keys(sessionStorage).filter((k) => k.startsWith('hireai_candidate_filters')).forEach((k) => sessionStorage.removeItem(k));
+  } catch { /* storage unavailable */ }
 }
 
 export function getStoredUser() {

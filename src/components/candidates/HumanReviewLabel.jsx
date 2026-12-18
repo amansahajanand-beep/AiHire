@@ -3,7 +3,7 @@ import { StickyNote } from 'lucide-react';
 import { humanReviewLabel } from '../../utils/helpers';
 
 /** The human decision; hovering shows the recruiter's note (the reason) when there is one. */
-export default function HumanReviewLabel({ evaluation, note, className = 'text-sm text-slate-600' }) {
+export default function HumanReviewLabel({ evaluation, note, className = 'text-ui text-slate-600' }) {
   const [pos, setPos] = useState(null);
   const label = humanReviewLabel(evaluation);
   const text = (note || '').trim();
@@ -35,8 +35,8 @@ export default function HumanReviewLabel({ evaluation, note, className = 'text-s
           style={{ left: pos.left, top: pos.top }}
           className="fixed z-[100] w-72 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3 text-left shadow-lg"
         >
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1">Note</span>
-          <span className="block text-sm text-slate-700 whitespace-pre-wrap leading-snug">{text}</span>
+          <span className="block text-label font-semibold uppercase tracking-wide text-slate-500 mb-1">Note</span>
+          <span className="block text-ui text-slate-700 whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</span>
         </span>
       )}
     </span>

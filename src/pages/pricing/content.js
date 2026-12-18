@@ -1,8 +1,10 @@
 // Pricing page content. Source of truth: "HireScop - Pages Content, Issues - DD.pdf" (text on pages 1-5 and the two
 // pricing design images on pages 2 and 3). Nothing here is invented; edit the values here to change the page.
 
+import { PRICING_TITLE } from './seoTitle';
+
 export const PRICING_SEO = {
-  title: 'HireScop Pricing: Free, Starter, Growth & Enterprise Plans',
+  title: PRICING_TITLE,
   description:
     'HireScop pricing for AI resume screening. Start free, no card needed. Save with 6 and 12-month plans. Add Advanced Intelligence when needed.',
   path: '/pricing',
@@ -43,6 +45,17 @@ export const PLANS = [
     details: [
       ['Profile screenings per month', '10'],
       ['Extra profiles', null],
+      ['Users', '1'],
+      ['Create jobs', '1'],
+      ['AI Agents', '3'],
+      ['CVs analyzed in single scanning', '5'],
+      ['Fast resume screening using AI', true],
+      ['CV / Resume parsing', true],
+      ['Hiring pipeline', true],
+      ['Resume format', 'PDF'],
+      ['Space storage', '64MB'],
+      ['Customer support', null],
+      ['Integrations', null],
     ],
     advanced: { price: null, items: [false, false, false] },
   },
@@ -194,7 +207,7 @@ export const PRICING_FAQS = {
     },
     {
       q: '6. What is Advanced Intelligence?',
-      a: 'It is an optional add-on for deeper reports. It adds 100-Point Evaluation, Risk / Gap Flags, Career Progression and Role-specific Interview Questions. The Free plan does not include it.',
+      a: 'It is an optional add-on for deeper reports. It adds Risk / Gap Flags, Career Progression and Role-specific Interview Questions. The Free plan does not include it.',
     },
     {
       q: '7. Can I buy Advanced Intelligence for one month only?',

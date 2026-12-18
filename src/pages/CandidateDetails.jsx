@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronDown, Download, CheckCircle2, Diamond,
-  FileText, GraduationCap,
+  FileText, GraduationCap, Target, BarChart3, ThumbsUp, AlertTriangle, StickyNote, MessageSquareText, Crown,
 } from 'lucide-react';
 import Card from '../components/ui/Card';
 import MatchScoreRing from '../components/candidates/MatchScoreRing';
 import MatchBreakdown from '../components/candidates/MatchBreakdown';
-import LoadingState from '../components/ui/LoadingState';
+import { DetailSkeleton } from '../components/ui/Skeleton';
 import HumanReviewLabel from '../components/candidates/HumanReviewLabel';
-import { getInitials, formatDate } from '../utils/helpers';
+import { getInitials, formatDate, parseServerDate, decisionNote, isScreeningFailed, SCREENING_FAILED } from '../utils/helpers';
+import PremiumBadge from '../components/ui/PremiumBadge';
+import AdvancedIntelligenceDialog from '../components/billing/AdvancedIntelligenceDialog';
+import useAdvancedIntelligenceGate from '../hooks/useAdvancedIntelligenceGate';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchCandidateById, patchCandidateWorkflow } from '../store/slices/candidatesSlice';
 import { downloadCandidateReportPdf } from '../utils/candidateReport';
@@ -24,6 +27,11 @@ const tabs = [
   { id: 'skills', label: 'Skills' },
 ];
 
+const REASON_REQUIRED = 'Rejection reason is required.';
+
+// Order and wording for listing each action's note (read-only) in the Edit Note dialog.
+const ACTION_NOTE_LABELS = [['Shortlisted', 'Shortlist'], ['Human Review', 'Move to Review'], ['Rejected', 'Reject']];
+
 const ACTION_TITLES = {
   Shortlisted: 'Shortlist candidate',
   'Human Review': 'Move to review',
@@ -31,7 +39,7 @@ const ACTION_TITLES = {
 };
 
 function formatScreenedTime(dateStr) {
-  const d = new Date(dateStr);
+  const d = parseServerDate(dateStr);
   if (Number.isNaN(d.getTime())) return '';
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
@@ -39,15 +47,45 @@ function formatScreenedTime(dateStr) {
   return `${hh}:${mm}:${ss}`;
 }
 
+
+/** Blurs a section's body while it is locked; a click anywhere on it calls `onUnlock` (opens the Advanced Intelligence popup). */
+function LockedBlur({ locked, onUnlock, label, name, children }) {
+  return (
+    // The content always sits in the same light inner panel as the AI Match Breakdown card; locked, it is also blurred.
+    <div className="relative rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
+      <div className={locked ? 'pointer-events-none select-none blur-[6px]' : ''} aria-hidden={locked || undefined}>{children}</div>
+      {locked && (
+        <button
+          type="button"
+          data-locked-section={name}
+          onClick={onUnlock}
+          aria-label={label}
+          className="absolute inset-0 flex items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <span className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-white px-3 py-1.5 text-center text-meta font-semibold text-indigo-700 shadow-sm ring-1 ring-indigo-200">
+            <Crown className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            Unlock with Advanced Intelligence
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function CandidateDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const { showPremiumBadge, evaluationLocked, weakAreasLocked, planId: gatePlanId } = useAdvancedIntelligenceGate(); // Advanced Intelligence prompt on the actions: Free, Starter, Growth or Enterprise without the add-on
   const [activeTab, setActiveTab] = useState('overview');
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [premiumOpen, setPremiumOpen] = useState(false); // Advanced Intelligence popup opened from the PREMIUM icon
+  const openPremium = () => { setActionsOpen(false); setPremiumOpen(true); };
   const [saving, setSaving] = useState(false);
   const [pendingAction, setPendingAction] = useState(null); // { evaluation | null, title }
   const [noteText, setNoteText] = useState('');
+  const [noteError, setNoteError] = useState(''); // rejecting needs a reason
+  const noteRef = useRef(null);
   const [saveError, setSaveError] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
@@ -55,6 +93,14 @@ export default function CandidateDetails() {
   const candidate = entry?.data || null;
   const loading = (!entry || entry.status === 'loading') && !candidate;
   const error = entry?.error || '';
+
+  // The note box grows with what is typed (the CSS max-height then makes it scroll inside the box) and shrinks back when text is removed.
+  useEffect(() => {
+    const el = noteRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [noteText, pendingAction]);
 
   useEffect(() => {
     if (id) dispatch(fetchCandidateById({ id, force: true }));
@@ -64,12 +110,21 @@ export default function CandidateDetails() {
   const openNoteDialog = (evaluation) => {
     setActionsOpen(false);
     setSaveError('');
-    setNoteText(candidate?.humanNote || '');
+    setNoteError('');
+    // Each action shows only its own note; Edit Note (no action) is the general note.
+    setNoteText((evaluation ? candidate?.humanNotes?.[evaluation] : candidate?.humanNote) || '');
     setPendingAction({ evaluation, title: evaluation ? ACTION_TITLES[evaluation] : 'Add note' });
   };
 
   const handleSave = async () => {
     const { evaluation } = pendingAction;
+    if (saving) return;
+    // A rejection must come with a reason (spaces alone do not count). The dialog stays open until it has one.
+    if (evaluation === 'Rejected' && !noteText.trim()) {
+      setNoteError(REASON_REQUIRED);
+      noteRef.current?.focus();
+      return;
+    }
     setSaving(true);
     setSaveError('');
     try {
@@ -98,31 +153,36 @@ export default function CandidateDetails() {
     }
   };
 
-  if (loading) return <LoadingState message="Loading candidate..." />;
+  if (loading) return <DetailSkeleton label="Loading candidate" />;
 
   if (!candidate) {
     return (
       <div className="text-center py-12">
         <p className="text-slate-500">{error || 'Candidate not found.'}</p>
-        <button onClick={() => navigate('/candidates')} className="mt-4 text-indigo-600 text-sm font-medium">
+        <button onClick={() => navigate('/candidates')} className="mt-4 text-indigo-600 text-ui font-medium">
           Back to Candidates
         </button>
       </div>
     );
   }
 
+  const failed = isScreeningFailed(candidate);
   const strengths = candidate.strengths?.length
     ? candidate.strengths
-    : candidate.screeningStatus !== 'completed'
-      ? ['Screening in progress...']
-      : ['See AI Summary below'];
+    : failed
+      ? [SCREENING_FAILED]
+      : candidate.screeningStatus !== 'completed'
+        ? ['Screening in progress...']
+        : ['See AI Summary below'];
   const weaknesses = candidate.weaknesses?.length
     ? candidate.weaknesses
-    : candidate.screeningStatus !== 'completed'
-      ? ['Waiting for screening result']
-      : candidate.risk
-        ? [`Risk flag: ${candidate.risk}`]
-        : ['No weak areas returned yet'];
+    : failed
+      ? ['No result: the screening did not complete']
+      : candidate.screeningStatus !== 'completed'
+        ? ['Waiting for screening result']
+        : candidate.risk
+          ? [`Risk flag: ${candidate.risk}`]
+          : ['No weak areas returned yet'];
   const screenedOn = candidate.screenedOn ? formatDate(candidate.screenedOn) : '—';
   const screenedTime = candidate.screenedOn ? formatScreenedTime(candidate.screenedOn) : '';
   const showAnalysis = activeTab === 'overview';
@@ -131,7 +191,7 @@ export default function CandidateDetails() {
     <div className="space-y-5">
       <button
         onClick={() => navigate('/candidates')}
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 transition-colors"
+        className="btn-3d btn-secondary-3d inline-flex items-center gap-1.5 pl-3 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-ui font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap"
       >
         <ChevronLeft className="w-4 h-4" />
         Back to Candidates
@@ -140,37 +200,44 @@ export default function CandidateDetails() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 flex items-center justify-center shrink-0 shadow-sm ring-4 ring-white">
-            <span className="text-xl font-bold text-white">{getInitials(candidate.name)}</span>
+            <span className="text-kpi font-bold text-white">{getInitials(candidate.name)}</span>
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 leading-tight">{candidate.name}</h1>
-            <p className="text-sm text-slate-500 mt-0.5">{candidate.job || '—'}</p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-slate-400">
+            <h1 className=" font-bold text-slate-900">{candidate.name}</h1>
+            <p className="text-read text-slate-500 mt-0.5">{candidate.job || '—'}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-ui text-slate-500">
               <span>
-                Applied for: <span className="text-slate-600 font-medium">{candidate.job || '—'}</span>
+                <span className="font-semibold">Applied for:</span>{' '}
+                <span className="text-slate-600 font-medium">{candidate.job || '—'}</span>
               </span>
               <span className="hidden sm:inline text-slate-300">·</span>
               <span>
-                Screened on: <span className="text-slate-600 font-medium">{screenedOn}</span>
+                <span className="font-semibold">Screened on:</span>{' '}
+                <span className="text-slate-600 font-medium">{screenedOn}</span>
                 {screenedTime ? (
                   <span className="ml-4">
-                    Time: <span className="text-slate-600 font-medium">{screenedTime}</span>
+                    <span className="font-semibold">Time:</span>{' '}
+                    <span className="text-slate-600 font-medium">{screenedTime}</span>
                   </span>
                 ) : null}
               </span>
               <span className="hidden sm:inline text-slate-300">·</span>
-              <span className="text-slate-600">Current Location: {candidate.location || '—'}</span>
+              <span className="text-slate-600">
+                <span className="font-semibold">Current Location:</span> {candidate.location || '—'}
+              </span>
               <span className="hidden sm:inline text-slate-300">·</span>
               <span className="text-slate-600">
-                Human Review:{' '}
+                <span className="font-semibold">Human Review:</span>{' '}
                 <HumanReviewLabel
                   evaluation={candidate.humanEvaluation}
-                  note={candidate.humanNote}
+                  note={decisionNote(candidate)}
                   className="text-slate-600"
                 />
               </span>
               <span className="hidden sm:inline text-slate-300">·</span>
-              <span className="text-indigo-600 font-medium">{candidate.status || candidate.screeningStatus}</span>
+              <span className={failed ? 'text-red-600 font-medium' : 'text-indigo-600 font-medium'}>
+                {failed ? SCREENING_FAILED : candidate.status || candidate.screeningStatus}
+              </span>
             </div>
           </div>
         </div>
@@ -179,7 +246,7 @@ export default function CandidateDetails() {
           <button
             onClick={handleDownloadPdf}
             disabled={downloading}
-            className="btn-3d btn-secondary-3d inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="btn-3d btn-secondary-3d inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-ui font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4 text-slate-400" />
             {downloading ? 'Generating...' : 'Download PDF'}
@@ -188,7 +255,7 @@ export default function CandidateDetails() {
           <button
             onClick={() => setActionsOpen(!actionsOpen)}
             disabled={saving}
-            className="btn-3d btn-secondary-3d inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="btn-3d btn-secondary-3d inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-ui font-medium text-slate-800 hover:bg-slate-50"
           >
             Actions
             <ChevronDown className="w-4 h-4 text-slate-400" />
@@ -196,14 +263,26 @@ export default function CandidateDetails() {
           {actionsOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setActionsOpen(false)} />
-              <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-lg border border-slate-200 shadow-lg py-1 z-50">
-                <button onClick={() => openNoteDialog('Shortlisted')} className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Shortlist</button>
-                <button onClick={() => openNoteDialog('Human Review')} className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Move to Review</button>
-                <button onClick={() => openNoteDialog('Rejected')} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Reject</button>
-                <div className="my-1 border-t border-slate-100" />
-                <button onClick={() => openNoteDialog(null)} className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                  {candidate.humanNote ? 'Edit Note' : 'Add Note'}
+              <div className={`absolute right-0 top-full mt-1.5 ${showPremiumBadge ? 'w-56' : 'w-48'} bg-white rounded-lg border border-slate-200 shadow-lg py-1.5 z-50`}>
+                {showPremiumBadge && (
+                  <>
+                    <button type="button" data-premium-header onClick={openPremium} className="flex w-[calc(100%-1rem)] mx-2 items-center gap-2 rounded-lg px-3 py-1.5 text-left whitespace-nowrap text-meta font-semibold text-indigo-800 bg-indigo-100 transition-colors hover:bg-indigo-200">
+                      <PremiumBadge />
+                      <span>Advanced Intelligence</span>
+                    </button>
+                    <div className="my-1 mx-3 border-t border-slate-200" />
+                  </>
+                )}
+                <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Shortlisted'))} className="flex items-center justify-between gap-3 w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-[0_3px_8px_-2px_rgba(90,56,204,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 text-slate-700"><span>Shortlist</span></button>
+                <div className="my-1 mx-3 border-t border-slate-200" />
+                <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Human Review'))} className="flex items-center justify-between gap-3 w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-[0_3px_8px_-2px_rgba(90,56,204,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 text-slate-700"><span>Move to Review</span></button>
+                <div className="my-1 mx-3 border-t border-slate-200" />
+                <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Rejected'))} className="block w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-red-200 hover:bg-red-50 hover:text-red-700 hover:shadow-[0_3px_8px_-2px_rgba(220,38,38,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 text-red-600">Reject</button>
+                <div className="my-1 mx-3 border-t border-slate-200" />
+                <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog(null))} className="flex items-center justify-between gap-3 w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-[0_3px_8px_-2px_rgba(90,56,204,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 text-slate-700">
+                  <span>{candidate.humanNote ? 'Edit Note' : 'Add Note'}</span>
                 </button>
+                
               </div>
             </>
           )}
@@ -211,37 +290,65 @@ export default function CandidateDetails() {
         </div>
       </div>
 
+      {premiumOpen && <AdvancedIntelligenceDialog planId={gatePlanId} onClose={() => setPremiumOpen(false)} />}
+
       {pendingAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true">
-            <h2 className="text-lg font-bold text-slate-900">{pendingAction.title}</h2>
-            <p className="text-sm text-slate-500 mt-1">
-              {pendingAction.evaluation
-                ? 'Add a note explaining the reason for this action (optional).'
-                : 'Add remarks or feedback about this candidate.'}
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true">
+            <h2 className="dialog-title">{pendingAction.title}</h2>
+            <p className="text-ui text-slate-500 mt-1">
+              {pendingAction.evaluation === 'Rejected'
+                ? 'Add a note explaining the reason for rejecting this candidate (required).'
+                : pendingAction.evaluation
+                  ? 'Add a note explaining the reason for this action (optional).'
+                  : 'Add remarks or feedback about this candidate.'}
             </p>
             <textarea
+              ref={noteRef}
               autoFocus
               rows={5}
               value={noteText}
-              onChange={(e) => setNoteText(e.target.value)}
+              onChange={(e) => {
+                setNoteText(e.target.value);
+                if (noteError && e.target.value.trim()) setNoteError('');
+              }}
               maxLength={2000}
               placeholder="Write your note here…"
-              className="mt-4 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              aria-invalid={!!noteError}
+              aria-describedby={noteError ? 'note-error' : undefined}
+              className={`mt-4 block w-full min-h-[7.5rem] max-h-64 resize-y overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border px-3 py-2 text-ui text-slate-800 focus:outline-none focus:ring-2 ${
+                noteError
+                  ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                  : 'border-slate-200 focus:border-indigo-500 focus:ring-indigo-100'
+              }`}
             />
-            {saveError && <p className="mt-2 text-sm text-red-600">{saveError}</p>}
+            {noteError && <p id="note-error" role="alert" className="mt-2 text-ui text-red-600">{noteError}</p>}
+            {saveError && <p className="mt-2 text-ui text-red-600">{saveError}</p>}
+            {!pendingAction.evaluation && ACTION_NOTE_LABELS.some(([key]) => candidate.humanNotes?.[key]) && (
+              <div data-action-notes className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-label font-semibold uppercase tracking-wide text-slate-500">Notes from other actions</p>
+                <dl className="mt-2 space-y-2.5">
+                  {ACTION_NOTE_LABELS.filter(([key]) => candidate.humanNotes?.[key]).map(([key, label]) => (
+                    <div key={key}>
+                      <dt className="text-meta font-semibold text-slate-700">{label}</dt>
+                      <dd className="mt-0.5 text-read text-slate-600 whitespace-pre-wrap [overflow-wrap:anywhere]">{candidate.humanNotes[key]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => setPendingAction(null)}
                 disabled={saving}
-                className="btn-3d btn-secondary-3d px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="btn-3d btn-secondary-3d px-4 py-2 rounded-lg border border-slate-200 bg-white text-ui font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className={`btn-3d px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50 ${
+                className={`btn-3d px-4 py-2 rounded-lg text-ui font-semibold text-white disabled:opacity-50 ${
                   pendingAction.evaluation === 'Rejected' ? 'btn-danger-3d bg-red-600 hover:bg-red-700' : 'btn-primary-3d bg-indigo-600 hover:bg-indigo-700'
                 }`}
               >
@@ -252,8 +359,8 @@ export default function CandidateDetails() {
         </div>
       )}
 
-      {error && <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-4 py-3">{error}</div>}
-      {downloadError && <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-4 py-3">{downloadError}</div>}
+      {error && <div className="text-ui text-red-600 bg-red-50 border border-red-100 rounded-lg px-4 py-3">{error}</div>}
+      {downloadError && <div className="text-ui text-red-600 bg-red-50 border border-red-100 rounded-lg px-4 py-3">{downloadError}</div>}
 
       <div className="border-b border-slate-200 overflow-x-auto">
         <div className="flex min-w-max">
@@ -261,13 +368,19 @@ export default function CandidateDetails() {
             <button
               key={tabId}
               onClick={() => setActiveTab(tabId)}
-              className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
+              className={`px-4 py-3 text-ui border-b-2 -mb-px transition-colors ${
                 activeTab === tabId
-                  ? 'border-indigo-600 text-indigo-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'
+                  ? 'font-bold border-indigo-600 text-indigo-600'
+                  : 'font-medium border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
-              {label}
+              {/* The hidden bold copy (::before) reserves the bold width, so switching tabs never shifts the row. */}
+              <span
+                data-label={label}
+                className="inline-flex flex-col items-center before:content-[attr(data-label)] before:font-bold before:h-0 before:overflow-hidden before:invisible before:pointer-events-none"
+              >
+                {label}
+              </span>
             </button>
           ))}
         </div>
@@ -276,83 +389,96 @@ export default function CandidateDetails() {
       {showAnalysis && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="!p-6">
-            <h3 className="text-base font-bold text-slate-900 mb-6">AI Match Score</h3>
+            <h3 className="flex items-center gap-2 card-title mb-6"><Target className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />AI Match Score</h3>
             <div className="flex flex-col items-center pb-2">
               <MatchScoreRing score={candidate.score || 0} size={176} showLabel={false} />
-              <p className="text-sm text-slate-500 mt-3 text-center max-w-xs leading-relaxed">
-                {candidate.status || candidate.humanEvaluation || 'Screened profile'}
+              <p className="text-ui text-slate-500 mt-3 text-center max-w-xs">
+                {failed ? SCREENING_FAILED : candidate.status || candidate.humanEvaluation || 'Screened profile'}
               </p>
             </div>
           </Card>
 
           <Card className="!p-6">
-            <h3 className="text-base font-bold text-slate-900 mb-6">AI Match Breakdown</h3>
-            <MatchBreakdown breakdown={candidate.breakdown} />
+            <h3 className="flex items-center gap-2 card-title mb-4"><BarChart3 className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />AI Match Breakdown</h3>
+            {/* Outer card = this Card; the scores sit in an inner panel. Starter and Free have no 100-Point Evaluation: the bars
+                and scores stay blurred (category names readable) and the unlock button sits on top of them, until the Advanced Intelligence add-on is bought. */}
+            <div className="relative rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
+              <MatchBreakdown breakdown={candidate.breakdown} blurScores={evaluationLocked} onUnlock={evaluationLocked ? openPremium : undefined} />
+            </div>
           </Card>
 
           <Card className="!p-6">
-            <h3 className="text-base font-bold text-slate-900 mb-4">Strengths</h3>
-            <ul className="space-y-3.5">
-              {strengths.map((s) => (
-                <li key={s} className="flex items-start gap-3">
-                  <CheckCircle2 className="w-[18px] h-[18px] text-emerald-500 mt-0.5 shrink-0" />
-                  <span className="text-sm text-slate-600 leading-snug">{s}</span>
-                </li>
-              ))}
-            </ul>
+            <h3 className="flex items-center gap-2 card-title mb-4"><ThumbsUp className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Strengths</h3>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
+              <ul className="space-y-3.5">
+                {strengths.map((s) => (
+                  <li key={s} className="flex items-start gap-3">
+                    <CheckCircle2 className="w-[18px] h-[18px] text-emerald-500 mt-0.5 shrink-0" />
+                    <span className="text-read text-slate-600">{s}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </Card>
 
           <Card className="!p-6">
-            <h3 className="text-base font-bold text-slate-900 mb-4">Missing / Weak Areas</h3>
-            <ul className="space-y-3.5">
-              {weaknesses.map((w) => (
-                <li key={w} className="flex items-start gap-3">
-                  <Diamond className="w-3.5 h-3.5 text-red-500 fill-red-500 mt-1 shrink-0" />
-                  <span className="text-sm text-slate-600 leading-snug">{w}</span>
-                </li>
-              ))}
-            </ul>
+            <h3 className="flex items-center gap-2 card-title mb-4"><AlertTriangle className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Missing / Weak Areas</h3>
+            {/* Free: the findings stay blurred until the Advanced Intelligence add-on is bought. */}
+            <LockedBlur locked={weakAreasLocked} onUnlock={openPremium} name="Missing / Weak Areas" label="Unlock the Missing / Weak Areas findings with Advanced Intelligence">
+              <ul className="space-y-3.5">
+                {weaknesses.map((w) => (
+                  <li key={w} className="flex items-start gap-3">
+                    <Diamond className="w-3.5 h-3.5 text-red-500 fill-red-500 mt-1 shrink-0" />
+                    <span className="text-read text-slate-600">{w}</span>
+                  </li>
+                ))}
+              </ul>
+            </LockedBlur>
           </Card>
 
           <Card className="!p-6 lg:col-span-2">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-bold text-slate-900">Recruiter Note</h3>
+              <h3 className="flex items-center gap-2 card-title"><StickyNote className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Recruiter Note</h3>
               <button
-                onClick={() => openNoteDialog(null)}
-                className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog(null))}
+                className="tap-target text-ui font-medium text-indigo-600 hover:text-indigo-700"
               >
                 {candidate.humanNote ? 'Edit' : 'Add note'}
               </button>
             </div>
             {candidate.humanNote ? (
-              <p className="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed">{candidate.humanNote}</p>
+              <p className="text-read text-slate-600 whitespace-pre-wrap [overflow-wrap:anywhere]">{candidate.humanNote}</p>
             ) : (
-              <p className="text-sm text-slate-400">No note yet. Add remarks or the reason for your decision.</p>
+              <p className="text-ui text-slate-500">No note yet. Add remarks or the reason for your decision.</p>
             )}
           </Card>
 
           {(candidate.summary || candidate.growthPattern) && (
             <Card className="!p-6 lg:col-span-2">
-              <h3 className="text-base font-bold text-slate-900 mb-3">Executive Summary</h3>
-              {candidate.growthPattern && (
-                <p className="text-sm text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 mb-3">
-                  Growth Pattern: {candidate.growthPattern}
+              <h3 className="flex items-center gap-2 card-title mb-3"><FileText className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Executive Summary</h3>
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
+                {candidate.growthPattern && (
+                  <p className="text-ui text-indigo-700 bg-indigo-50 rounded-lg px-3 py-2 mb-3">
+                    Growth Pattern: {candidate.growthPattern}
+                  </p>
+                )}
+                <p className="text-read text-slate-600 whitespace-pre-wrap">
+                  {candidate.summary || candidate.remarks}
                 </p>
-              )}
-              <p className="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed">
-                {candidate.summary || candidate.remarks}
-              </p>
+              </div>
             </Card>
           )}
 
           {(candidate.interviewQuestions || []).length > 0 && (
             <Card className="!p-6 lg:col-span-2">
-              <h3 className="text-base font-bold text-slate-900 mb-4">Interview Questions</h3>
-              <ol className="space-y-3 list-decimal list-inside">
-                {candidate.interviewQuestions.map((q) => (
-                  <li key={q} className="text-sm text-slate-600 leading-snug">{q}</li>
-                ))}
-              </ol>
+              <h3 className="flex items-center gap-2 card-title mb-4"><MessageSquareText className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Interview Questions</h3>
+              <LockedBlur locked={weakAreasLocked} onUnlock={openPremium} name="Interview Questions" label="Unlock the Interview Questions with Advanced Intelligence">
+                <ol className="space-y-3 list-decimal list-inside">
+                  {candidate.interviewQuestions.map((q) => (
+                    <li key={q} className="text-read text-slate-600">{q}</li>
+                  ))}
+                </ol>
+              </LockedBlur>
             </Card>
           )}
         </div>
@@ -360,21 +486,21 @@ export default function CandidateDetails() {
 
       {activeTab === 'resume' && (
         <Card className="!p-6">
-          <h3 className="text-base font-bold text-slate-900 mb-1">Resume</h3>
-          <p className="text-sm text-slate-500 mb-6">{candidate.resumeFilename || 'No file name'}</p>
-          <div className="bg-slate-50 rounded-xl p-10 text-center border border-slate-100">
+          <h3 className="card-title mb-1">Resume</h3>
+          <p className="text-ui text-slate-500 mb-6">{candidate.resumeFilename || 'No file name'}</p>
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-8 text-center sm:p-10">
             <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             {candidate.resumeUrl ? (
               <a
                 href={candidate.resumeUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                className="tap-target text-ui font-medium text-indigo-600 hover:text-indigo-700"
               >
                 Open Resume URL
               </a>
             ) : (
-              <p className="text-sm text-slate-500">Resume URL not available yet.</p>
+              <p className="text-ui text-slate-500">Resume URL not available yet.</p>
             )}
           </div>
         </Card>
@@ -382,18 +508,19 @@ export default function CandidateDetails() {
 
       {activeTab === 'experience' && (
         <Card className="!p-6">
-          <h3 className="text-base font-bold text-slate-900 mb-4">Work Experience</h3>
+          <h3 className="card-title mb-4">Work Experience</h3>
           {(candidate.experienceHistory || []).length === 0 ? (
-            <p className="text-sm text-slate-400">No experience details returned from screening yet.</p>
+            <p className="text-ui text-slate-500">No experience details returned from screening yet.</p>
           ) : (
-            <div className="space-y-6">
+            // Same light inner panel as the AI Match Breakdown card.
+            <div className="space-y-6 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5">
               {candidate.experienceHistory.map((exp, i) => (
                 <div key={i} className="relative pl-6 pb-6 border-l-2 border-indigo-100 last:pb-0">
                   <div className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 bg-indigo-500 rounded-full" />
-                  <h4 className="text-sm font-semibold text-slate-900">{exp.title}</h4>
-                  <p className="text-sm text-indigo-600 mt-0.5">{exp.company}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{exp.duration}</p>
-                  <p className="text-sm text-slate-600 mt-2">{exp.description}</p>
+                  <h4 className="text-ui font-semibold text-slate-900">{exp.title}</h4>
+                  <p className="text-ui text-indigo-600 mt-0.5">{exp.company}</p>
+                  <p className="text-meta text-slate-500 mt-0.5">{exp.duration}</p>
+                  <p className="text-read text-slate-600 mt-2">{exp.description}</p>
                 </div>
               ))}
             </div>
@@ -403,18 +530,19 @@ export default function CandidateDetails() {
 
       {activeTab === 'education' && (
         <Card className="!p-6">
-          <h3 className="text-base font-bold text-slate-900 mb-4">Education</h3>
+          <h3 className="card-title mb-4">Education</h3>
           {(candidate.education || []).length === 0 ? (
-            <p className="text-sm text-slate-400">No education details returned yet.</p>
+            <p className="text-ui text-slate-500">No education details returned yet.</p>
           ) : (
-            <div className="space-y-3">
+            // Same light inner panel as the AI Match Breakdown card.
+            <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5">
               {candidate.education.map((edu, i) => (
-                <div key={i} className="flex items-start gap-4 p-4 bg-slate-50 rounded-xl">
+                <div key={i} className="flex items-start gap-4 p-1">
                   <GraduationCap className="w-5 h-5 text-indigo-500 mt-0.5" />
                   <div>
-                    <h4 className="text-sm font-semibold text-slate-900">{edu.degree}</h4>
-                    <p className="text-sm text-slate-500">{edu.school}</p>
-                    <p className="text-xs text-slate-400">{edu.year}</p>
+                    <h4 className="text-ui font-semibold text-slate-900">{edu.degree}</h4>
+                    <p className="text-ui text-slate-500">{edu.school}</p>
+                    <p className="text-meta text-slate-500">{edu.year}</p>
                   </div>
                 </div>
               ))}
@@ -425,13 +553,14 @@ export default function CandidateDetails() {
 
       {activeTab === 'skills' && (
         <Card className="!p-6">
-          <h3 className="text-base font-bold text-slate-900 mb-4">Skills</h3>
-          <div className="flex flex-wrap gap-2">
+          <h3 className="card-title mb-4">Skills</h3>
+          {/* Same light inner panel as the AI Match Breakdown card. */}
+          <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5">
             {(candidate.skills || []).length === 0 ? (
-              <p className="text-sm text-slate-400">No skills list returned yet.</p>
+              <p className="text-ui text-slate-500">No skills list returned yet.</p>
             ) : (
               candidate.skills.map((skill) => (
-                <span key={skill} className="px-3 py-1.5 bg-indigo-50 text-indigo-700 text-sm font-medium rounded-lg border border-indigo-100">
+                <span key={skill} className="px-3 py-1.5 bg-indigo-50 text-indigo-700 text-ui font-medium rounded-lg border border-indigo-100">
                   {skill}
                 </span>
               ))

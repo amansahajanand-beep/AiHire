@@ -16,6 +16,14 @@ export async function register({ name, email, password, confirmPassword, company
   return data;
 }
 
+/**
+ * Sign-up that does NOT start a session: the new user is sent to the Thank You page and signs in from the Login page.
+ * It calls the same endpoint as register() and returns the server's answer untouched (the access token in it is discarded).
+ */
+export async function registerWithoutSignIn({ name, email, password, confirmPassword, company, city, country }) {
+  return apiPostJson('/api/auth/register', { name, email, password, confirmPassword, company, city, country });
+}
+
 /** Login — matches frontend fields: email, password */
 export async function login({ email, password }) {
   const data = await apiPostJson('/api/auth/login', { email, password });
@@ -39,6 +47,18 @@ export function logout() {
 export function getCurrentUser() {
   return getStoredUser();
 }
+
+// A 404 here is never a normal answer from the current API (it answers 200, 400 or 503), so it means the server behind this
+// site has no email-verification routes (an older deployment, or a dev proxy pointing at one): say that, not a bare "Not Found".
+const NO_VERIFICATION_API = 'Email verification is not available on this server right now. Please try again later or contact support.';
+const explainMissingRoute = (e) => {
+  if (e && e.status === 404) e.message = NO_VERIFICATION_API;
+  throw e;
+};
+
+export const verifyEmail = (token) => apiPostJson('/api/auth/verify-email', { token }).catch(explainMissingRoute);
+
+export const resendVerification = (email) => apiPostJson('/api/auth/resend-verification', { email }).catch(explainMissingRoute);
 
 export const forgotPassword = (email) => apiPostJson('/api/auth/forgot-password', { email });
 
@@ -64,8 +84,16 @@ export async function removeAvatar() {
   return user;
 }
 
-export async function updateProfile({ name, phone }) {
-  const user = await apiPatchJson('/api/auth/me', { name, phone });
+export async function updateProfile({ name, phone, company }) {
+  // fields left undefined are not sent, so the server only changes what was edited
+  const user = await apiPatchJson('/api/auth/me', { name, phone, company });
+  setAuthSession({ user });
+  return user;
+}
+
+/** Records that the first-login platform tour was finished or skipped, so the server never offers it again. */
+export async function completeTour() {
+  const user = await apiPostJson('/api/auth/tour-complete', {});
   setAuthSession({ user });
   return user;
 }

@@ -1,7 +1,12 @@
+import { apiConfig } from '../api/config';
 // Switches and menu data for the public (marketing) site.
 
 // Set to false to hide the /pricing page again (the route, the header link and the footer entry all follow this).
 export const PRICING_ENABLED = true;
+
+// Set to true to bring the Integrations tab in Settings back (its page and code are kept; this only switches access).
+// While false: the menu entry is hidden, the panel never renders, and /settings?section=integrations shows a notice.
+export const INTEGRATIONS_ENABLED = false;
 
 // Customer reviews carousel on the home page (the six reviews live in src/pages/landing/content.js).
 export const REVIEWS_ENABLED = true;
@@ -11,6 +16,8 @@ export const REVIEWS_ENABLED = true;
 export const HERO_VIDEO_SRC = '/hero.mp4';
 export const HERO_VIDEO_POSTER = '/hero-poster.jpg';
 export const HERO_ALT = 'HireScop: AI Recruitment Software';
+// Describes the hero picture itself (the resume-screening dashboard shown in the video poster).
+export const HERO_IMAGE_ALT = 'HireScop resume screening dashboard showing six candidates for a Full Stack Developer role ranked by AI match score';
 
 // Canonical site URL (used for canonical / Open Graph / structured data).
 export const SITE_URL = 'https://hirescop.com';
@@ -27,9 +34,9 @@ export const CONTACT = {
   address: '',
 };
 
-// Where the Contact form POSTs its JSON ({ name, email, subject, message }). Set VITE_CONTACT_ENDPOINT in .env.
-// Without it the form validates but reports honestly that it is not connected yet.
-export const CONTACT_ENDPOINT = import.meta.env.VITE_CONTACT_ENDPOINT || '';
+// Where the Contact form POSTs its JSON ({ name, email, subject, message }): the backend's POST /api/contact, which emails
+// the message to the inbox set in the backend's CONTACT_TO_EMAIL. VITE_CONTACT_ENDPOINT can point it somewhere else.
+export const CONTACT_ENDPOINT = import.meta.env.VITE_CONTACT_ENDPOINT || `${apiConfig.baseUrl}/api/contact`;
 
 /*
  * Header / footer menus from the design doc.
@@ -76,7 +83,6 @@ const ALL_NAV = [
     items: [
       { label: 'About Us', to: '/about-us' },
       { label: 'Contact Us', to: '/contact-us' },
-      { label: 'Pricing', to: PRICING_LINK, soon: !PRICING_ENABLED },
     ],
   },
 ];
@@ -92,8 +98,6 @@ const ALL_FOOTER = [
       { label: 'About Us', to: '/about-us' },
       { label: 'Contact Us', to: '/contact-us' },
       { label: 'Pricing', to: PRICING_LINK, soon: !PRICING_ENABLED },
-      { label: 'Privacy Policy', to: '/privacy-policy' },
-      { label: 'Terms & Condition', to: '/terms-and-conditions' },
     ],
   },
 ];
@@ -104,13 +108,14 @@ const isLive = (item) => !item.soon;
 const keepLabels = (groups) => groups.map((g) => (g.items ? { ...g, items: g.items.filter(isLive) } : g));
 
 /**
- * Header menu: Features, Solutions, Resources, Pricing and Company are always visible. A label has no
+ * Header menu: Features, Solutions, Resources, Company and Pricing (last, on the right) are always visible. A label has no
  * dropdown until at least one of its sub pages is live (remove `soon: true` above).
  */
 export const NAV = [
   ...keepLabels([{ ...ALL_NAV[0], label: 'Features' }, ALL_NAV[1], ALL_NAV[2]]),
-  { ...ALL_NAV[3], soon: !PRICING_ENABLED },
   ...keepLabels([ALL_NAV[4]]),
+  // Pricing sits to the right of Company, so the whole top bar reads in one line.
+  { ...ALL_NAV[3], soon: !PRICING_ENABLED },
 ];
 
 /**

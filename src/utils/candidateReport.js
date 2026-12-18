@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import logoUrl from '../assets/logo.png';
 import { weightedEntries, weightage, labels } from '../components/candidates/MatchBreakdown';
-import { formatDate, humanReviewLabel } from './helpers';
+import { formatDate, parseServerDate, humanReviewLabel, decisionNote } from './helpers';
 
 // Premium "AI recruitment report" layout, drawn with vector primitives so it stays crisp at any zoom.
 // Card-based, blue palette, outline icons, progress bars and a ring. Content flows onto extra pages if a
@@ -56,7 +56,7 @@ function asText(value) {
 }
 
 function timeOf(dateStr) {
-  const d = new Date(dateStr);
+  const d = parseServerDate(dateStr);
   if (Number.isNaN(d.getTime())) return '';
   return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
 }
@@ -312,9 +312,11 @@ export async function downloadCandidateReportPdf(candidate) {
   const score = Math.round(Number(candidate.score) || 0);
   const human = humanReviewLabel(candidate.humanEvaluation);
   // The AI's own recommendation (the "Recommendation" column in the candidates table), not the human review.
-  const aiRecommendation = candidate.status || candidate.screeningStatus || 'Pending';
+  const failedScreening = String(candidate.screeningStatus || '').toLowerCase() === 'failed';
+  const aiRecommendation = failedScreening ? 'Screening failed' : candidate.status || candidate.screeningStatus || 'Pending';
   const aiColor = tone(aiRecommendation);
-  const humanNote = asText(candidate.humanNote).trim().slice(0, 240) + (asText(candidate.humanNote).trim().length > 240 ? '…' : '');
+  const noteForDecision = asText(decisionNote(candidate)).trim();
+  const humanNote = noteForDecision.slice(0, 240) + (noteForDecision.length > 240 ? '…' : '');
 
   // ======================= PAGE 1 =======================
   drawHeader();
@@ -453,11 +455,13 @@ export async function downloadCandidateReportPdf(candidate) {
   const done = candidate.screeningStatus === 'completed';
   const strengths = candidate.strengths?.length
     ? candidate.strengths.map(asText)
-    : done ? ['See Executive Summary'] : ['Screening in progress...'];
+    : done ? ['See Executive Summary'] : failedScreening ? ['Screening failed'] : ['Screening in progress...'];
   const hasWeak = Boolean(candidate.weaknesses?.length);
   const weaknesses = hasWeak
     ? candidate.weaknesses.map(asText)
-    : !done
+    : failedScreening
+      ? ['No result: the screening did not complete']
+      : !done
       ? ['Waiting for screening result']
       : candidate.risk ? [`Risk flag: ${candidate.risk}`] : ['No significant risk identified from the profile.'];
   const colW = (CW - GAP) / 2;

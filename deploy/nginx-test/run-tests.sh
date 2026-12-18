@@ -15,7 +15,7 @@ command -v "$NGINX" >/dev/null 2>&1 || [ -x "$NGINX" ] || { echo "nginx not foun
 
 # 0) the test config must carry the same redirect rules as the production reference file
 prod="$repo/deploy/nginx-canonical-redirects.conf"
-for needle in 'return 301 https://hirescop.com$request_uri;' 'server_name hirescop.com www.hirescop.com;' 'server_name www.hirescop.com;'; do
+for needle in 'return 301 https://hirescop.com$request_uri;' 'server_name hirescop.com;' 'server_name www.hirescop.com;'; do
   grep -qF "$needle" "$prod" && grep -qF "$needle" "$here/nginx.test.conf" || { echo "FAIL: rule drifted between prod file and test config: $needle"; exit 1; }
 done
 

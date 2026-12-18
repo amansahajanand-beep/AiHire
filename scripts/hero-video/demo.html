@@ -47,18 +47,18 @@
   .sub { font: 11px 'Consolas', monospace; color: #94a3b8; }
   #zone { left: 28px; top: 84px; width: 664px; height: 56px; border-radius: 14px; font-size: 13px; line-height: 54px; text-align: center; font-weight: 600; }
   .row { left: 28px; width: 664px; height: 54px; border: 1px solid #e8ebf0; border-radius: 13px; background: #fff; }
-  .rank { left: 16px; top: 19px; font: 11px 'Consolas', monospace; color: #94a3b8; }
-  .av { left: 44px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: #eef0ff; color: #4338ca; font-size: 10px; font-weight: 700; text-align: center; line-height: 28px; }
-  .nm { left: 86px; top: 17px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-  .fl { left: 86px; top: 17px; font-size: 14px; color: #475569; white-space: nowrap; }
-  .size { right: 18px; top: 19px; font: 11px 'Consolas', monospace; color: #94a3b8; }
-  .pgw { left: 340px; top: 25px; width: 190px; height: 5px; border-radius: 4px; background: #eef0f4; overflow: hidden; }
+  .rank { left: 16px; top: 0; height: 52px; font: 11px/52px 'Consolas', monospace; color: #94a3b8; }
+  .av { left: 44px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: #eef0ff; color: #4338ca; font-size: 10px; font-weight: 700; text-align: center; line-height: 28px; }
+  .nm { left: 86px; top: 0; height: 52px; line-height: 52px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .fl { left: 86px; top: 0; height: 52px; line-height: 52px; font-size: 14px; color: #475569; white-space: nowrap; }
+  .size { right: 16px; top: 0; height: 52px; font: 11px/52px 'Consolas', monospace; color: #94a3b8; }
+  .pgw { left: 374px; top: 14.5px; width: 190px; height: 5px; border-radius: 4px; background: #eef0f4; overflow: hidden; }
   .pg { left: 0; top: 0; height: 5px; border-radius: 4px; background: linear-gradient(90deg,#7B5CF0,#5b8def); }
-  .st { left: 340px; top: 34px; font-size: 10.5px; color: #64748b; }
-  .sc { left: 322px; top: 15px; width: 52px; font-size: 16px; font-weight: 700; }
-  .sbw { left: 380px; top: 25px; width: 96px; height: 5px; border-radius: 4px; background: #eef0f4; overflow: hidden; }
+  .st { left: 374px; top: 23.5px; font-size: 10.5px; line-height: 14px; color: #64748b; }
+  .sc { left: 306px; top: 0; width: 52px; height: 52px; line-height: 52px; text-align: right; font-size: 16px; font-weight: 700; }
+  .sbw { left: 374px; top: 23.5px; width: 96px; height: 5px; border-radius: 4px; background: #eef0f4; overflow: hidden; }
   .sb { left: 0; top: 0; height: 5px; border-radius: 4px; }
-  .pill { left: 490px; top: 15px; width: 160px; height: 24px; border-radius: 7px; font-size: 11px; line-height: 24px; padding-left: 10px; white-space: nowrap; overflow: hidden; }
+  .pill { left: 486px; top: 14px; width: 160px; height: 24px; border-radius: 7px; font-size: 11px; line-height: 24px; padding-left: 10px; white-space: nowrap; overflow: hidden; }
   .g { color: #047857; } .a { color: #b45309; } .r { color: #dc2626; }
   .bg-g { background: #059669; } .bg-a { background: #d97706; } .bg-r { background: #ef4444; }
   .pl-g { background: #ecfdf5; color: #047857; } .pl-b { background: #eff6ff; color: #1d4ed8; } .pl-a { background: #fffbeb; color: #b45309; }
@@ -268,7 +268,7 @@ const stepAt = (t) => { let k = 0; BOUNDS.forEach((b, i) => { if (t >= b) k = i;
 // ------------------------------------------------------------ camera + cursor
 const CAM = [
   [0.0, 1.00, 640, 360], [0.8, 1.14, 480, 330], [3.2, 1.14, 480, 330], [3.55, 1.22, 700, 300], [4.5, 1.22, 700, 300],
-  [5.4, 1.00, 640, 360], [T_ANALYZE - 0.1, 1.00, 640, 360], [T_ANALYZE + 0.6, 1.20, 560, 285], [T_RANK - 0.3, 1.20, 560, 285],
+  [5.4, 1.00, 640, 360], [T_ANALYZE - 0.1, 1.00, 640, 360], [T_ANALYZE + 0.6, 1.00, 640, 360], [T_RANK - 0.3, 1.00, 640, 360],
   [T_RANK + 0.4, 1.00, 640, 360], [T_DETAIL, 1.00, 640, 360], [T_DETAIL + 0.8, 1.45, 1010, 250], [T_DETAIL + 1.35, 1.45, 1010, 300],
   [T_CLICK - 0.25, 1.32, 1010, 420], [T_END - 0.3, 1.32, 1010, 420], [T_END, 1.00, 640, 360],
 ];

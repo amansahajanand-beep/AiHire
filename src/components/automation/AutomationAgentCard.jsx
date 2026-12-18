@@ -18,7 +18,7 @@ export const tileTone = {
 
 export { iconMap };
 
-const descriptions = {
+export const agentDescriptions = {
   'AI Resume Screener': 'Automatically analyzes resumes and calculates job-match scores.',
   'AI Candidate Ranker': 'Ranks all candidates based on job requirements and experience.',
   'AI Interview Question Generator': 'Generates personalized interview questions for each candidate.',
@@ -27,14 +27,18 @@ const descriptions = {
   'AI Hiring Insights': 'Get intelligent insights and reports on your hiring pipeline.',
 };
 
-export default function AutomationAgentCard({ agent, status, onStatusChange }) {
+export default function AutomationAgentCard({ agent, status, onStatusChange, onConfigure, loading = false, unavailable = false, disabled = false, saving = false }) {
   const Icon = iconMap[agent.icon] || Sparkles;
-  const description = descriptions[agent.name] || agent.description;
+  const description = agentDescriptions[agent.name] || agent.description;
 
-  const isOn = status === 'Active';
+  const unknown = loading || unavailable; // saved state not known: never show a guess
+  const isOn = !unknown && status === 'Active';
   const isComingSoon = status === 'Coming Soon';
 
-  const badge = isOn
+  const locked = disabled || saving;
+  const badge = unknown
+    ? { text: '···', className: 'bg-slate-100 text-slate-400' }
+    : isOn
     ? { text: 'ON', className: 'bg-emerald-50 text-emerald-700', dot: true }
     : isComingSoon
       ? { text: 'COMING SOON', className: 'bg-slate-100 text-slate-500' }
@@ -42,12 +46,13 @@ export default function AutomationAgentCard({ agent, status, onStatusChange }) {
 
   const handleAction = () => {
     if (isComingSoon) return;
-    if (isOn) return; // Configure — mock only
+    if (isOn) { onConfigure?.(); return; } // Configure opens the agent's settings panel
+    if (locked) return;
     onStatusChange('Active');
   };
 
   const toggle = () => {
-    if (isComingSoon) return;
+    if (isComingSoon || locked) return;
     onStatusChange(isOn ? 'Available' : 'Active');
   };
 
@@ -61,52 +66,58 @@ export default function AutomationAgentCard({ agent, status, onStatusChange }) {
         <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${tileTone[agent.icon] || tileTone.Sparkles}`}>
           <Icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
         </span>
-        <span className={`inline-flex items-center gap-1.5 font-mono text-[9.5px] font-semibold tracking-wider px-2 py-1 rounded-md ${badge.className}`}>
+        <span className={`inline-flex items-center gap-1.5 font-mono text-label font-semibold tracking-wider px-2 py-1 rounded-md ${badge.className}`}>
           {badge.dot && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
           {badge.text}
         </span>
       </div>
 
-      <h3 className="text-[14px] font-semibold tracking-tight text-slate-900">{agent.name}</h3>
-      <p className="text-xs text-slate-500 flex-1 mt-1.5 mb-5 leading-relaxed">{description}</p>
+      <h3 className="card-title">{agent.name}</h3>
+      <p className="text-meta text-slate-500 flex-1 mt-1.5 mb-5">{description}</p>
 
       <div className="flex items-center justify-between gap-2 pt-4 border-t border-slate-100">
         {isComingSoon ? (
-          <span className="text-xs text-slate-500">In development</span>
+          <span className="text-meta text-slate-500">In development</span>
         ) : (
           <div className="flex items-center gap-2">
             <button
               type="button"
               role="switch"
               aria-checked={isOn}
+              aria-busy={saving}
+              disabled={locked}
               aria-label={`${isOn ? 'Deactivate' : 'Activate'} ${agent.name}`}
               onClick={toggle}
-              className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${isOn ? 'bg-indigo-600' : 'bg-slate-300'}`}
+              className={`tap-target relative w-9 h-5 rounded-full transition-colors shrink-0 disabled:cursor-not-allowed ${isOn ? 'bg-indigo-600' : 'bg-slate-300'} ${locked ? 'opacity-60' : ''}`}
             >
               <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${isOn ? 'translate-x-4' : ''}`} />
             </button>
-            <span className="text-xs text-slate-600">{isOn ? 'Active' : 'Inactive'}</span>
+            <span className="text-meta text-slate-600" aria-live="polite">{saving ? 'Saving…' : loading ? 'Loading…' : unavailable ? 'Unavailable' : isOn ? 'Active' : 'Inactive'}</span>
           </div>
         )}
 
         {isOn ? (
           <button
+            type="button"
             onClick={handleAction}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+            aria-haspopup="dialog"
+            aria-label={`Configure ${agent.name}`}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white text-meta font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.8} /> Configure
           </button>
         ) : isComingSoon ? (
           <button
             onClick={handleAction}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white text-meta font-medium text-slate-800 hover:bg-slate-50"
           >
             <Bell className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.8} /> Notify Me
           </button>
         ) : (
           <button
             onClick={handleAction}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-[0_1px_2px_rgba(107,71,230,0.4)]"
+            disabled={locked}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-meta font-semibold shadow-[0_1px_2px_rgba(107,71,230,0.4)]"
           >
             <Zap className="w-3.5 h-3.5" /> Enable Agent
           </button>

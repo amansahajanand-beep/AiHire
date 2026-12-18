@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, FileText, Info, ListChecks } from 'lucide-react';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Card, { CardHeader } from '../components/ui/Card';
-import LoadingState from '../components/ui/LoadingState';
+import { DetailSkeleton } from '../components/ui/Skeleton';
 import { getJob } from '../api/jobs';
 import { formatDate, getStatusColor } from '../utils/helpers';
 
-const labelClass = 'text-sm font-semibold text-slate-700 mb-1.5';
-const valueClass = 'text-sm text-slate-600 whitespace-pre-wrap break-words';
+const labelClass = 'text-ui font-semibold text-slate-700 mb-1.5';
+const valueClass = 'text-ui text-slate-600 whitespace-pre-wrap break-words';
 
 function Field({ label, children, className = '' }) {
   return (
@@ -23,6 +23,9 @@ function Field({ label, children, className = '' }) {
 export default function JobDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Opened from the Dashboard's Top Jobs? Then "Back" returns there instead of the Jobs list.
+  const fromDashboard = location.state?.from === '/dashboard';
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -49,20 +52,20 @@ export default function JobDetails() {
 
   const backButton = (
     <button
-      onClick={() => navigate('/jobs')}
-      className="flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition-colors mb-3"
+      onClick={() => navigate(fromDashboard ? '/dashboard' : '/jobs')}
+      className="btn-3d btn-secondary-3d inline-flex items-center gap-1.5 pl-3 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-ui font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap mb-4"
     >
-      <ArrowLeft className="w-4 h-4" /> Back to Jobs
+      <ArrowLeft className="w-4 h-4" /> {fromDashboard ? 'Back to Dashboard' : 'Back to Jobs'}
     </button>
   );
 
-  if (loading) return <LoadingState message="Loading job..." />;
+  if (loading) return <DetailSkeleton label="Loading job" />;
 
   if (error || !job) {
     return (
       <div className="w-full space-y-6">
         {backButton}
-        <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+        <div className="text-ui text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
           {error || 'Job not found'}
         </div>
       </div>
@@ -80,7 +83,7 @@ export default function JobDetails() {
         <div>
           {backButton}
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{job.title}</h1>
+            <h1 className=" font-bold text-slate-900 tracking-tight">{job.title}</h1>
             <Badge className={getStatusColor(job.status)}>{job.status}</Badge>
           </div>
           <p className="text-slate-500 mt-1">Job ID: {job.jobCode || '—'}</p>
@@ -95,7 +98,7 @@ export default function JobDetails() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 space-y-6">
           <Card className="!rounded-2xl">
-            <CardHeader title="Basic Information" subtitle="Core details recruiters and AI will use" />
+            <CardHeader icon={Info} title="Basic Information" subtitle="Core details recruiters and AI will use" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Field label="Job Title" className="md:col-span-2">{job.title}</Field>
               <Field label="Department">{job.department}</Field>
@@ -110,14 +113,14 @@ export default function JobDetails() {
           </Card>
 
           <Card className="!rounded-2xl">
-            <CardHeader title="Job Description" subtitle="Description used for AI matching" />
+            <CardHeader icon={FileText} title="Job Description" subtitle="Description used for AI matching" />
             <p className={valueClass}>{job.description || '—'}</p>
           </Card>
         </div>
 
         <div className="space-y-6">
           <Card className="!rounded-2xl">
-            <CardHeader title="Requirements" subtitle="Skills and criteria for screening" />
+            <CardHeader icon={ListChecks} title="Requirements" subtitle="Skills and criteria for screening" />
             <div className="space-y-5">
               <div>
                 <p className={labelClass}>Required Skills</p>
@@ -126,7 +129,7 @@ export default function JobDetails() {
                     {skills.map((skill) => (
                       <span
                         key={skill}
-                        className="inline-flex items-center px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-xs font-medium text-indigo-700"
+                        className="inline-flex items-center px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-meta font-medium text-indigo-700"
                       >
                         {skill}
                       </span>

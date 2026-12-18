@@ -1,13 +1,16 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
+
+from app import employment_types, names
 
 
 # ── Auth (matches frontend Login / Register fields) ──────────────────────────
 
 class RegisterRequest(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
+    name: str = Field(max_length=120)
     email: EmailStr
     password: str = Field(min_length=6, max_length=128)
     confirmPassword: str | None = Field(default=None, alias="confirmPassword")
@@ -17,6 +20,23 @@ class RegisterRequest(BaseModel):
     country: str | None = Field(default=None, max_length=120)
 
     model_config = {"populate_by_name": True}
+
+    @field_validator("name")
+    @classmethod
+    def name_is_valid(cls, value: str) -> str:
+        # Letters, spaces, hyphens and apostrophes only. The trimmed name is what gets stored.
+        if names.check(value):
+            raise PydanticCustomError("name_invalid", names.MESSAGE)
+        return names.normalise(value)
+
+    @field_validator("password")
+    @classmethod
+    def password_not_only_whitespace(cls, value: str) -> str:
+        # Only decides whether to refuse; the password is returned exactly as received (never trimmed), so what is
+        # hashed is what the user typed. Spaces, tabs, newlines and other Unicode whitespace alone are not a password.
+        if not value.strip():
+            raise PydanticCustomError("password_only_whitespace", "Password cannot contain only spaces.")
+        return value
 
     @model_validator(mode="after")
     def passwords_match(self):
@@ -62,6 +82,7 @@ class ChangePasswordRequest(BaseModel):
 class ProfileUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
     phone: str | None = Field(default=None, max_length=30)
+    company: str | None = Field(default=None, max_length=255)
 
 
 class AvatarUpdateRequest(BaseModel):
@@ -80,9 +101,28 @@ class UserOut(BaseModel):
     avatar: str | None = None
     plan: str = "Free"
     plan_status: str = "Active"
+    tour_completed: bool = True
     created_at: datetime
+    role: str = "Admin"  # "Admin" for an owner; "Admin" or "Member" for someone invited into a workspace
+    is_workspace_member: bool = False  # True when this account works inside another owner's workspace
 
     model_config = {"from_attributes": True}
+
+
+class RegisterResponse(BaseModel):
+    """Sign-up creates an unverified account: no access token is issued until the email link is opened."""
+
+    message: str
+    email: EmailStr
+    email_sent: bool
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
 
 
 class AuthResponse(BaseModel):
@@ -94,10 +134,12 @@ class AuthResponse(BaseModel):
 # ── Jobs (matches frontend Create Job fields) ────────────────────────────────
 
 class JobCreate(BaseModel):
-    title: str = Field(min_length=2, max_length=255)
+    title: str = Field(max_length=255)
     department: str | None = None
     location: str | None = None
-    employmentType: str | None = Field(default="Full-time", alias="employmentType")
+    # One type as a string, several as a list (or a comma-separated string); "employmentTypes" is the list-only alias.
+    employmentType: str | list[str] | None = Field(default=None, alias="employmentType")
+    employmentTypes: list[str] | None = None
     type: str | None = None  # frontend field name fallback
     experience: str | None = None
     description: str | None = None
@@ -108,13 +150,32 @@ class JobCreate(BaseModel):
 
     model_config = {"populate_by_name": True}
 
+    @field_validator("title")
+    @classmethod
+    def _title_is_usable(cls, value: str) -> str:
+        # Same minimum as before (2 characters), but judged on the trimmed text and worded so the message names the field:
+        # a bare "String should have at least 2 characters" does not say which input is wrong, and two spaces used to pass.
+        title = value.strip()
+        if not title:
+            raise PydanticCustomError("job_title_required", "Job title is required.")
+        if len(title) < 2:
+            raise PydanticCustomError("job_title_too_short", "Job title must be at least 2 characters.")
+        return title
+
+    @model_validator(mode="after")
+    def _check_employment(self):
+        employment_types.normalize(self.employmentTypes or self.employmentType or self.type)  # 422 on an unknown type
+        return self
+
     @property
     def employment_type(self) -> str:
-        return self.employmentType or self.type or "Full-time"
+        """The canonical stored value: "Full-time" or "Full-time, Contract"."""
+        return employment_types.join(employment_types.normalize(self.employmentTypes or self.employmentType or self.type))
 
 
 class JobGenerateRequest(BaseModel):
-    prompt: str = Field(min_length=5, max_length=2000)
+    # Length and relevance are checked by app.job_prompt.check, so an empty or missing prompt gets a readable message.
+    prompt: str | None = Field(default=None, max_length=2000)
 
 
 class JobGenerateOut(BaseModel):
@@ -133,7 +194,8 @@ class JobUpdate(BaseModel):
     title: str | None = None
     department: str | None = None
     location: str | None = None
-    employmentType: str | None = None
+    employmentType: str | list[str] | None = None
+    employmentTypes: list[str] | None = None
     experience: str | None = None
     description: str | None = None
     skills: str | None = None
@@ -142,6 +204,13 @@ class JobUpdate(BaseModel):
     status: str | None = None
 
     model_config = {"populate_by_name": True}
+
+    @field_validator("employmentType", "employmentTypes")
+    @classmethod
+    def _check_employment(cls, v):
+        if v is not None:
+            employment_types.normalize(v)  # 422 on an unknown type
+        return v
 
 
 class JobOut(BaseModel):
@@ -152,6 +221,7 @@ class JobOut(BaseModel):
     department: str | None = None
     location: str | None = None
     employment_type: str
+    employment_types: list[str] = []
     experience: str | None = None
     description: str | None = None
     skills: str | None = None
@@ -223,6 +293,7 @@ class CandidateOut(BaseModel):
     ai_confidence: str | None = None
     human_evaluation: str | None = None
     human_note: str | None = None
+    human_notes: dict[str, str] | None = None  # one note per action: Shortlisted, Human Review, Rejected
     availability: str | None = None
     screened_on: datetime | None = None
     created_at: datetime
@@ -237,6 +308,16 @@ class UploadResponse(BaseModel):
     job_code: str
     uploaded: list[dict[str, Any]]
     status: str
+
+
+class ScreeningUsage(BaseModel):
+    plan: str
+    limit: int | None  # None = no monthly cap (Enterprise)
+    used: int  # profiles whose AI screening completed this cycle
+    pending: int  # resumes still being screened (reserved against the allowance)
+    remaining: int | None
+    period_start: datetime
+    period_end: datetime
 
 
 class DashboardTotals(BaseModel):
@@ -288,3 +369,36 @@ class HiringActivityItem(BaseModel):
 
 class HiringActivityResponse(BaseModel):
     activities: list[HiringActivityItem]
+    # Real totals over every event, counted before the feed is trimmed to `limit` (the page shows the newest events only).
+    total: int = 0
+    counts: dict[str, int] = {}
+    performers: dict[str, int] = {}
+
+
+# ── Contact form ─────────────────────────────────────────────────────────────
+
+class ContactRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    email: EmailStr
+    subject: str = Field(min_length=1, max_length=120)
+    message: str = Field(min_length=10, max_length=2000)
+    website: str | None = Field(default=None, max_length=200)  # honeypot: real visitors never see or fill it
+
+
+class InviteCreateRequest(BaseModel):
+    email: EmailStr
+    role: str = Field(default="Member", pattern="^(Admin|Member)$")
+
+
+class InvitePreview(BaseModel):
+    email: EmailStr
+    role: str
+    workspace: str
+    invited_by: str
+    existing_account: bool = False  # True when the invited email already has a HireScop account (they sign in with their password)
+
+
+class InviteAcceptRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    name: str = Field(default="", max_length=120)  # needed only when the email has no account yet
+    password: str = Field(min_length=6, max_length=128)

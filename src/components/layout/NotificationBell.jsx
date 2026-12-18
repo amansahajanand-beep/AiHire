@@ -16,10 +16,10 @@ const iconMap = { FileSearch, UserCheck, Briefcase, Upload, Eye, XCircle, FileTe
 
 const typeColors = {
   screened: 'bg-violet-100 text-violet-600',
-  shortlisted: 'bg-blue-100 text-blue-600',
-  review: 'bg-indigo-100 text-indigo-600',
-  upload: 'bg-emerald-100 text-emerald-600',
-  job: 'bg-amber-100 text-amber-600',
+  shortlisted: 'bg-emerald-100 text-emerald-600',
+  review: 'bg-amber-100 text-amber-600',
+  upload: 'bg-blue-100 text-blue-600',
+  job: 'bg-slate-100 text-slate-600',
   rejected: 'bg-red-100 text-red-600',
 };
 
@@ -181,7 +181,7 @@ export default function NotificationBell() {
         >
           <Bell className="w-[17px] h-[17px]" strokeWidth={1.8} />
           {unreadCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full ring-2 ring-white flex items-center justify-center">
+            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-indigo-600 text-white text-meta font-semibold rounded-full ring-2 ring-white flex items-center justify-center">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
@@ -191,17 +191,17 @@ export default function NotificationBell() {
           <>
             <div className="fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-white rounded-xl border border-slate-200 shadow-lg z-50 overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                <p className="text-sm font-bold text-slate-900">Notifications</p>
-                <button type="button" onClick={close} className="p-1 text-slate-400 hover:text-slate-600 sm:hidden">
+                <p className="text-ui font-semibold text-slate-900">Notifications</p>
+                <button type="button" onClick={close} className="tap-target p-1 text-slate-400 hover:text-slate-600 sm:hidden">
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="max-h-96 overflow-y-auto">
                 {items.length === 0 ? (
-                  <div className="flex flex-col items-center py-10 text-slate-400">
+                  <div className="flex flex-col items-center py-10 text-slate-500">
                     <BellOff className="w-7 h-7 mb-2" />
-                    <p className="text-sm">No notifications yet</p>
+                    <p className="text-ui">No notifications yet</p>
                   </div>
                 ) : (
                   <ul className="divide-y divide-slate-100">
@@ -212,9 +212,9 @@ export default function NotificationBell() {
                         <li key={item.id} className={`flex gap-3 px-4 py-3 ${isNew ? 'bg-indigo-50/60' : ''}`}>
                           <NotificationIcon item={item} />
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-slate-800 leading-snug">{item.title}</p>
-                            <p className="text-xs text-slate-500 mt-0.5 break-words">{item.description}</p>
-                            <p className="text-[11px] text-slate-400 mt-1">{timeAgo(ms)}</p>
+                            <p className="text-ui font-semibold text-slate-800">{item.title}</p>
+                            <p className="text-meta text-slate-500 mt-0.5 break-words">{item.description}</p>
+                            <p className="text-meta text-slate-500 mt-1">{timeAgo(ms)}</p>
                           </div>
                           {isNew && <span className="w-2 h-2 mt-1.5 rounded-full bg-indigo-600 shrink-0" />}
                         </li>
@@ -227,7 +227,7 @@ export default function NotificationBell() {
               <Link
                 to="/hiring-activity"
                 onClick={close}
-                className="block px-4 py-3 text-center text-sm font-semibold text-indigo-600 hover:bg-slate-50 border-t border-slate-100"
+                className="block px-4 py-3 text-center text-ui font-semibold text-indigo-600 hover:bg-slate-50 border-t border-slate-100"
               >
                 View all activity
               </Link>
@@ -246,10 +246,10 @@ export default function NotificationBell() {
             >
               <NotificationIcon item={t} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-slate-800 leading-snug">{t.title}</p>
-                <p className="text-xs text-slate-500 mt-0.5 break-words">{t.description}</p>
+                <p className="text-ui font-semibold text-slate-800">{t.title}</p>
+                <p className="text-meta text-slate-500 mt-0.5 break-words">{t.description}</p>
               </div>
-              <button type="button" onClick={() => dismissToast(t.toastId)} className="p-0.5 text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={() => dismissToast(t.toastId)} className="tap-target p-0.5 text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>

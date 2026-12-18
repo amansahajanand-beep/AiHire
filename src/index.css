@@ -23,6 +23,25 @@
   --font-sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  /* Signed-in app type scale: one size and line height per role, used as text-<role> (weights stay on font-* classes:
+     400-500 body, 600 titles and labels, 700 page titles, dialog titles and big numbers). Nothing is smaller than 12px. */
+  --text-meta: 0.75rem;            /* 12px  meta text, captions, helper text, badges */
+  --text-meta--line-height: 1.4;
+  --text-label: 0.75rem;           /* 12px  small uppercase labels and table headers */
+  --text-label--line-height: 1.3;
+  --text-ui: 0.8125rem;            /* 13px  body and UI text, buttons, table cells */
+  --text-ui--line-height: 1.5;
+  --text-read: 0.875rem;           /* 14px  longer reading text, page subtitles */
+  --text-read--line-height: 1.5;
+  --text-heading: 0.9375rem;       /* 15px  card and section titles */
+  --text-heading--line-height: 1.3;
+  --text-dialog: 1.0625rem;        /* 17px  dialog titles */
+  --text-dialog--line-height: 1.3;
+  --text-kpi: 1.5rem;              /* 24px  standard KPI numbers */
+  --text-kpi--line-height: 1;
+  --text-hero: 2.125rem;           /* 34px  hero numbers */
+  --text-hero--line-height: 1;
+
   /* "1a. V1" design system: violet primary, neutral greys, near-black ink. The existing indigo/slate
      utility classes across the app resolve to these values, so every page picks the design up. */
   --color-indigo-50: #F5F2FF;
@@ -91,6 +110,13 @@ body {
   background: #9A9AA8;
 }
 
+/* Signed-in tables: every column header is a 12px / 600 label, whatever classes the table adds. */
+.app-main table:not(.lp-table) thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 /* Tables: small sentence-case column labels on a faint header band, hairline row dividers. */
 table:not(.lp-table) thead th {
   text-transform: none;
@@ -101,21 +127,69 @@ table:not(.lp-table) thead th {
   background: #FAFAFB;
 }
 
-/* Page titles inside the signed-in app share one size and tight tracking. */
+/* Page titles inside the signed-in app share one size and tight tracking: 28px, or 24px on phones. */
 .app-main h1 {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   line-height: 1.15;
   letter-spacing: -0.025em;
   font-weight: 700;
 }
+@media (min-width: 640px) {
+  .app-main h1 { font-size: 1.75rem; }
+}
 
-/* Micro labels (eyebrows, section captions) use the mono face. */
+/* Form fields in the signed-in app: 14px, and 16px on phones (anything smaller makes iPhone Safari zoom in on focus). */
+.app-fields :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="submit"], [type="button"]), textarea, select) {
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+@media (max-width: 639px) {
+  .app-fields :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="submit"], [type="button"]), textarea, select) {
+    font-size: 1rem;
+  }
+}
+
+/* Shared text roles in the signed-in app. The same role always renders the same, on every page.
+   Page subtitle: the line under a page title. Card title: h2/h3 that heads a card or section.
+   Dialog title: heads a modal. Field label: names a form field. */
+.page-subtitle {
+  margin-top: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-slate-500);
+}
+.card-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  color: var(--color-slate-900);
+}
+.dialog-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  color: var(--color-slate-900);
+}
+.field-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-slate-900);
+}
+
+/* Micro labels (eyebrows, section captions) use the mono face: 12px / 600 / 1.3. */
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #787889;
+  color: #1e293b;
 }
 
 .homepage-reveal .home-reveal {
@@ -171,6 +245,24 @@ table:not(.lp-table) thead th {
 @keyframes hs-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes hs-pop { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes hs-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Brief glowing ring that points out the "Need More Profile Screenings?" box when "Purchase Extra Profiles" leads to it. */
+@keyframes extra-flash {
+  0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.6), 0 0 0 0 rgba(124, 92, 240, 0); }
+  40% { box-shadow: 0 0 0 5px rgba(99, 102, 241, 0.45), 0 0 30px 6px rgba(124, 92, 240, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0), 0 0 0 0 rgba(124, 92, 240, 0); }
+}
+.extra-flash { animation: extra-flash 1.3s ease-out 2; }
+/* Quantity slider (Extra profiles): purple fill up to the thumb, outlined track after it, round white thumb. */
+.qty-slider { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
+.qty-slider::-webkit-slider-runnable-track { height: 10px; box-sizing: border-box; border-radius: 9999px; border: 1.5px solid #6b47e6; background: linear-gradient(90deg, #6b47e6 var(--fill, 0%), #ffffff var(--fill, 0%)); }
+.qty-slider::-moz-range-track { height: 10px; box-sizing: border-box; border-radius: 9999px; border: 1.5px solid #6b47e6; background: #ffffff; }
+.qty-slider::-moz-range-progress { height: 10px; border-radius: 9999px; background: #6b47e6; }
+.qty-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -7px; box-sizing: border-box; border-radius: 9999px; border: 3px solid #6b47e6; background: #ffffff; box-shadow: 0 1px 4px rgba(31, 20, 80, 0.3); }
+.qty-slider::-moz-range-thumb { width: 22px; height: 22px; box-sizing: border-box; border-radius: 9999px; border: 3px solid #6b47e6; background: #ffffff; box-shadow: 0 1px 4px rgba(31, 20, 80, 0.3); }
+.qty-slider:focus-visible { outline: 2px solid #6b47e6; outline-offset: 4px; border-radius: 9999px; }
+@media (prefers-reduced-motion: reduce) {
+  .extra-flash { animation: none; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.5); }
+}
 @keyframes hs-ring { from { stroke-dasharray: 0 188.5; } to { stroke-dasharray: var(--arc) 188.5; } }
 @keyframes hs-scan { 0% { top: 0; opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { top: calc(100% - 40px); opacity: 0; } }
 .hs-scan { animation: hs-scan 1.9s ease-in-out 0.5s both; }
@@ -200,9 +292,9 @@ table:not(.lp-table) thead th {
   transition: transform 0.65s ease;
   pointer-events: none;
 }
-.btn-3d:hover { transform: translateY(-2px) scale(1.015); }
+.btn-3d:hover { transform: translateY(-3px) scale(1.035); }
 .btn-3d:hover::after { transform: translateX(130%); }
-.btn-3d:active { transform: translateY(2px) scale(0.98); }
+.btn-3d:active { transform: translateY(3px) scale(0.96); }
 .btn-3d:disabled,
 .btn-3d:disabled:hover,
 .btn-3d[aria-disabled="true"],
@@ -223,6 +315,11 @@ table:not(.lp-table) thead th {
 .btn-grad-3d:hover { box-shadow: 0 6px 0 var(--btn-rim), 0 20px 30px -10px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28); filter: brightness(1.07) saturate(1.05); }
 .btn-grad-3d:active { box-shadow: 0 1px 0 var(--btn-rim), 0 6px 12px -6px var(--btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
 
+.see-plans-btn { position: relative; overflow: hidden; }
+.see-plans-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%); transform: translateX(-120%); animation: see-plans-shine 3.4s ease-in-out infinite; pointer-events: none; }
+@keyframes see-plans-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .see-plans-btn::after { animation: none; } }
+
 .btn-dark-3d { box-shadow: 0 4px 0 #000, 0 12px 22px -10px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
 .btn-dark-3d:hover { box-shadow: 0 6px 0 #000, 0 18px 28px -10px rgba(18, 18, 28, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
 .btn-dark-3d:active { box-shadow: 0 1px 0 #000, 0 5px 10px -6px rgba(18, 18, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
@@ -234,6 +331,12 @@ table:not(.lp-table) thead th {
 .btn-secondary-3d { box-shadow: 0 3px 0 #d9d9e3, 0 8px 18px -10px rgba(18, 18, 28, 0.2); }
 .btn-secondary-3d:hover { box-shadow: 0 5px 0 #c9c9d6, 0 14px 24px -10px rgba(18, 18, 28, 0.28); }
 .btn-secondary-3d:active { box-shadow: 0 1px 0 #d9d9e3, 0 4px 10px -6px rgba(18, 18, 28, 0.18); }
+
+/* Matched pair (e.g. Save as Draft beside Publish Job): the light button gets the same 4px bottom edge as the primary one,
+   so both sit on the same line. Only elements that also carry .btn-pair-3d are affected. */
+.btn-pair-3d.btn-secondary-3d:not(:disabled) { box-shadow: 0 4px 0 #d9d9e3, 0 14px 24px -10px rgba(18, 18, 28, 0.2); }
+.btn-pair-3d.btn-secondary-3d:not(:disabled):hover { box-shadow: 0 6px 0 #c9c9d6, 0 20px 30px -10px rgba(18, 18, 28, 0.28); }
+.btn-pair-3d.btn-secondary-3d:not(:disabled):active { box-shadow: 0 1px 0 #d9d9e3, 0 6px 12px -6px rgba(18, 18, 28, 0.18); }
 
 .btn-danger-3d { box-shadow: 0 4px 0 #991b1b, 0 12px 22px -10px rgba(220, 38, 38, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
 .btn-danger-3d:hover { box-shadow: 0 6px 0 #991b1b, 0 18px 28px -10px rgba(220, 38, 38, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
@@ -253,10 +356,32 @@ table:not(.lp-table) thead th {
 }
 .bounce-link:hover { animation: hs-bounce 0.52s cubic-bezier(0.28, 0.84, 0.42, 1); }
 
+/* Header menu items (Features, Solutions, Resources, Company, Pricing): a bigger, springier bounce than the footer links. */
+@keyframes hs-nav-bounce {
+  0% { transform: translateY(0) scale(1); }
+  28% { transform: translateY(-7px) scale(1.08); }
+  50% { transform: translateY(1.5px) scale(0.98); }
+  70% { transform: translateY(-3px) scale(1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+.nav-bounce {
+  transition: color 0.18s ease;
+  will-change: transform;
+}
+.nav-bounce:hover { animation: hs-nav-bounce 0.62s cubic-bezier(0.28, 0.84, 0.42, 1); }
+
+/* Public pages: slightly darker grey text (the app screens keep the normal greys). */
+.public-site {
+  --color-slate-400: #666678;
+  --color-slate-500: #434455;
+  --color-slate-600: #303040;
+  --color-slate-700: #1F1F2C;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-3d, .btn-3d::after { transition: none; }
   .btn-3d:hover, .btn-3d:active { transform: none; }
-  .bounce-link:hover { animation: none; }
+  .bounce-link:hover, .nav-bounce:hover { animation: none; }
 }
 
 /* Homepage content is shown slightly larger (proportional zoom); --hz lets viewport-based sizes stay in step. */
@@ -276,4 +401,94 @@ table:not(.lp-table) thead th {
 }
 .home-zoom :is(p, blockquote, li) {
   text-wrap: pretty;
+}
+/* "Struggling to Find the Right Candidates…": fill each line before breaking (no balancing), so "Right" stays on the first line right after "Find the". */
+/* The heading's size follows its column (never above the usual 34px), so "Struggling to Find the Right" fits on one line at any width. */
+.home-zoom #struggling > div:first-child {
+  container-type: inline-size;
+}
+.home-zoom #struggling h2 {
+  text-wrap: wrap;
+  font-size: clamp(22px, 7.8cqw, 34px);
+}
+/* Two-line headings: "Key Features of / HireScop AI Recruitment Software" and "Why Choose HireScop / for AI Recruitment and Hiring?"
+   (the break is the newline in the heading text; on narrow screens a long line wraps by itself). */
+.home-zoom #features h2,
+.home-zoom #why h2 {
+  white-space: pre-line;
+}
+
+/* Accessibility baseline: every interactive element shows a violet focus ring for keyboard users. This sits in the base layer,
+   so a component that sets its own focus style (focus:outline-none + a ring) keeps it. */
+@layer base {
+  :where(a[href], button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], summary, select, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--color-indigo-600);
+    outline-offset: 2px;
+  }
+}
+/* Text fields keep their soft ring, plus a clear 2px outline when focused (the signed-in app uses its own border + ring instead, see .app-fields). */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.app-fields *):focus-visible,
+textarea:not(.app-fields *):focus-visible {
+  outline: 2px solid var(--color-indigo-600);
+  outline-offset: 1px;
+}
+
+/* Small controls get a larger invisible hit area (32px, 40px on phones) without changing how they look. */
+@layer components {
+  .tap-target { position: relative; }
+  .tap-target::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 32px);
+    height: max(100%, 32px);
+    transform: translate(-50%, -50%);
+  }
+  @media (max-width: 767px) {
+    .tap-target::after { width: max(100%, 40px); height: max(100%, 40px); }
+  }
+}
+
+/* Loading skeletons: a soft shimmer sweeping across a grey block. */
+@keyframes hs-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, #ECECF1 25%, #F6F6F9 50%, #ECECF1 75%);
+  background-size: 200% 100%;
+  animation: hs-shimmer 1.5s ease-in-out infinite;
+  border-radius: 6px;
+}
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* One look for every text field, textarea, select and dropdown button in the signed-in app (the layout root carries .app-fields):
+   a slightly darker border on hover, and a violet border with a soft 3px violet ring on focus. Invalid fields get the same
+   treatment in red. Placed after the utilities so it wins over each field's own ring classes. */
+.app-fields :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="submit"], [type="button"]), textarea, select, button[aria-haspopup="listbox"]) {
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.app-fields :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="submit"], [type="button"]), textarea, select, button[aria-haspopup="listbox"]):hover:not(:focus, :disabled, [readonly], [aria-expanded="true"], .bg-indigo-50) {
+  border-color: #B4B4C2;
+}
+.app-fields :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="submit"], [type="button"]), textarea, select):focus,
+.app-fields :is(input, textarea, select, button[aria-haspopup="listbox"]):focus-visible,
+.app-fields button[aria-haspopup="listbox"][aria-expanded="true"] {
+  outline: none;
+  border-color: #6B47E6;
+  box-shadow: 0 0 0 3px rgba(107, 71, 230, 0.18);
+}
+.app-fields :is(input, textarea, select)[aria-invalid="true"] { border-color: #E5484D; }
+.app-fields :is(input, textarea, select)[aria-invalid="true"]:focus { border-color: #E5484D; box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.18); }
+.app-fields :is(input, textarea, select):disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .app-fields :is(input, textarea, select, button[aria-haspopup="listbox"]) { transition: none; }
+}
+
+/* Cards that are clickable as a whole: a 2px lift and a soft shadow in 150ms. A drop-shadow filter is used so a card's own
+   box-shadow (such as the coloured left edge on job cards) stays untouched. Informational cards do not use this class. */
+.card-interactive { transition: transform 150ms ease, filter 150ms ease; }
+.card-interactive:hover { transform: translateY(-2px); filter: drop-shadow(0 8px 10px rgba(18, 18, 28, 0.1)); }
+.card-interactive:active { transform: translateY(0); filter: none; }
+@media (prefers-reduced-motion: reduce) {
+  .card-interactive { transition: none; }
+  .card-interactive:hover { transform: none; }
 }

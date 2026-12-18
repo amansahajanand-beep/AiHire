@@ -1,0 +1,20 @@
+# HireScop
+
+> HireScop is AI recruitment software. It screens resumes, scores each candidate against a job description from 0 to 100, and ranks them, so recruiters can review a ranked shortlist. Recruiters stay in control: the team reviews every result and makes the final hiring decision.
+
+This file lists the public pages of https://hirescop.com. The signed-in application (dashboard, candidates, jobs and resume screening) is private and not intended for crawling.
+
+## Product
+
+- [Home](https://hirescop.com/): Discover smarter hiring with HireScop, an AI recruitment software and AI hiring platform for AI-powered talent acquisition and AI candidate assessment.
+- [Pricing](https://hirescop.com/pricing): HireScop pricing for AI resume screening. Start free, no card needed. Save with 6 and 12-month plans. Add Advanced Intelligence when needed.
+
+## Company
+
+- [About Us](https://hirescop.com/about-us): Meet HireScop, the AI recruitment software that scores and ranks candidates 0 to 100. Learn our mission and how recruiters stay in control of hiring.
+- [Contact Us](https://hirescop.com/contact-us): Contact HireScop for questions about AI recruitment software, plans, or a product demo. Send us a message and our team will get back to you soon.
+
+## Legal
+
+- [Privacy Policy](https://hirescop.com/privacy-policy): How HireScop collects, uses, stores and protects personal data, including resumes and candidate information processed by our AI recruitment software.
+- [Terms & Conditions](https://hirescop.com/terms-and-conditions): The terms that apply when you use HireScop, the AI recruitment software for screening resumes, ranking candidates and shortlisting.

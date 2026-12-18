@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  FileSearch, UserCheck, Briefcase, Upload, Eye, XCircle, Calendar, FileText,
-  ListFilter, ChevronDown, User, Sparkles, Cloud, UserX,
+  FileSearch, UserCheck, Briefcase, Upload, Eye, XCircle, FileText,
+  ListFilter, ChevronDown, ChevronRight, User, Sparkles, Cloud, UserX, Activity,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { fetchHiringActivity } from '../store/slices/activitySlice';
+import { activityKey, fetchHiringActivity } from '../store/slices/activitySlice';
+import { ListSkeleton } from '../components/ui/Skeleton';
+import ActivityRangePicker from '../components/activity/ActivityRangePicker';
 import { getStoredUser } from '../api/config';
+import { fetchInvoices } from '../api/billing';
+import { isPaidPlan } from '../utils/planLimits';
+import { parseUtc, rangeBounds, rangeText } from '../utils/activityRange';
 
 const iconMap = { FileSearch, UserCheck, Briefcase, Upload, Eye, XCircle, FileText };
 // Per-type icon (matches the reference design); falls back to the API-provided icon.
@@ -14,9 +19,9 @@ const typeIcon = { screened: FileSearch, shortlisted: UserCheck, rejected: UserX
 const typeTile = {
   screened: 'bg-indigo-50 text-indigo-600 border-indigo-100',
   shortlisted: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-  review: 'bg-sky-50 text-sky-600 border-sky-100',
+  review: 'bg-amber-50 text-amber-600 border-amber-100',
   upload: 'bg-blue-50 text-blue-600 border-blue-100',
-  job: 'bg-amber-50 text-amber-600 border-amber-100',
+  job: 'bg-slate-100 text-slate-600 border-slate-200',
   rejected: 'bg-red-50 text-red-500 border-red-100',
 };
 
@@ -26,12 +31,13 @@ const typeMeta = {
   shortlisted: { label: 'Shortlisted', color: '#1FA971', unit: (n) => `${n} shortlisted` },
   rejected: { label: 'Rejected', color: '#E5484D', unit: (n) => `${n} rejected` },
   upload: { label: 'Uploads', color: '#3B82F6', unit: (n) => `${n} upload${n === 1 ? '' : 's'}` },
-  job: { label: 'Jobs', color: '#E5A00D', unit: (n) => `${n} job${n === 1 ? '' : 's'}` },
-  review: { label: 'Reviews', color: '#0EA5E9', unit: (n) => `${n} review${n === 1 ? '' : 's'}` },
+  job: { label: 'Jobs', color: '#787889', unit: (n) => `${n} job${n === 1 ? '' : 's'}` },
+  review: { label: 'Reviews', color: '#F59E0B', unit: (n) => `${n} review${n === 1 ? '' : 's'}` },
 };
 const TYPE_ORDER = ['screened', 'shortlisted', 'rejected', 'upload', 'job', 'review'];
 const TAB_ORDER = ['screened', 'shortlisted', 'rejected', 'upload', 'job', 'review'];
 const VISIBLE_PER_DAY = 6;
+const FEED_LIMIT = 1000; // the most events the server returns per request
 const IST = 'Asia/Kolkata';
 
 // The API sends UTC ("...Z"). A value with no timezone marker is treated as UTC so it is never read as
@@ -75,20 +81,51 @@ export default function HiringActivity() {
   const dispatch = useAppDispatch();
   const [typeFilter, setTypeFilter] = useState('All');
   const [expanded, setExpanded] = useState({});
-  const entry = useAppSelector((s) => s.activity.byType[typeFilter || 'All']);
-  const allEntry = useAppSelector((s) => s.activity.byType.All);
+  // The period the page covers: all time, today, this week, this month, since the plan was bought, or chosen dates.
+  const [range, setRange] = useState({ id: 'all', from: '', to: '' });
+  const [purchaseDate, setPurchaseDate] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    // "Since purchase" starts on the day the first paid plan was bought (an add-on-only invoice has months 0 and is skipped).
+    // A paid plan with no invoice at all (assigned by hand, not bought) falls back to when the account was created; the
+    // menu shows the date it starts from. A Free account has no purchase, so the option is not offered.
+    const account = getStoredUser();
+    fetchInvoices()
+      .then((list) => {
+        if (!alive) return;
+        const dates = (list || [])
+          .filter((i) => String(i.status).toLowerCase() === 'paid' && Number(i.months) > 0)
+          .map((i) => parseUtc(i.period_start))
+          .filter(Boolean)
+          .sort((a, b) => a - b);
+        setPurchaseDate(dates[0] || (isPaidPlan(account?.plan) ? parseUtc(account?.created_at) : null));
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const bounds = useMemo(
+    () => rangeBounds(range.id, { purchaseDate, customFrom: range.from, customTo: range.to }),
+    [range, purchaseDate],
+  );
+  const entry = useAppSelector((s) => s.activity.byType[activityKey(typeFilter, bounds.from, bounds.to)]);
+  const allEntry = useAppSelector((s) => s.activity.byType[activityKey('All', bounds.from, bounds.to)]);
   const activities = useMemo(() => entry?.items || [], [entry]);
   const allActivities = useMemo(() => allEntry?.items || [], [allEntry]);
   const loading = (!entry || entry.status === 'loading') && activities.length === 0;
   const currentUser = getStoredUser();
 
   useEffect(() => {
-    dispatch(fetchHiringActivity({ type: typeFilter, limit: 100 }));
+    // The whole chosen period is loaded at once (up to the 1000-event cap the server allows), so every day in a week or
+    // month is on the page without a "load more" step.
+    dispatch(fetchHiringActivity({ type: typeFilter, limit: FEED_LIMIT, from: bounds.from, to: bounds.to }));
     // the full list drives the tab counts and the "This period" summary
-    if (typeFilter !== 'All') dispatch(fetchHiringActivity({ type: 'All', limit: 100 }));
-  }, [dispatch, typeFilter]);
+    if (typeFilter !== 'All') dispatch(fetchHiringActivity({ type: 'All', limit: FEED_LIMIT, from: bounds.from, to: bounds.to }));
+  }, [dispatch, typeFilter, bounds.from, bounds.to]);
 
   const dateRangeLabel = useMemo(() => {
+    // A chosen period is shown as its own dates; "All time" shows the span the activity actually covers.
+    const chosen = rangeText(bounds);
+    if (chosen) return chosen;
     if (!activities.length) return 'No activity yet';
     const times = activities
       .map((a) => new Date(a.timestamp).getTime())
@@ -98,23 +135,28 @@ export default function HiringActivity() {
     const max = new Date(Math.max(...times));
     const fmt = (d) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     return `${fmt(min)} - ${fmt(max)}`;
-  }, [activities]);
+  }, [activities, bounds]);
 
+  // Real totals come from the server (every event); counting the loaded feed is only a fallback, because the feed is capped.
   const counts = useMemo(() => {
+    if (allEntry?.counts) return allEntry.counts;
     const c = {};
     allActivities.forEach((a) => {
       c[a.type] = (c[a.type] || 0) + 1;
     });
     return c;
-  }, [allActivities]);
+  }, [allEntry, allActivities]);
 
   const performers = useMemo(() => {
-    const c = {};
-    allActivities.forEach((a) => {
-      c[a.user] = (c[a.user] || 0) + 1;
-    });
+    let c = allEntry?.performers;
+    if (!c) {
+      c = {};
+      allActivities.forEach((a) => {
+        c[a.user] = (c[a.user] || 0) + 1;
+      });
+    }
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
-  }, [allActivities]);
+  }, [allEntry, allActivities]);
 
   // Group the (newest-first) feed by IST calendar day.
   const days = useMemo(() => {
@@ -130,7 +172,7 @@ export default function HiringActivity() {
   }, [activities]);
 
   const tabs = [
-    { value: 'All', label: 'All Activities', icon: ListFilter, count: allActivities.length },
+    { value: 'All', label: 'All Activities', icon: ListFilter, count: allEntry?.total ?? allActivities.length },
     ...TAB_ORDER.filter((t) => t !== 'review' || counts.review || typeFilter === 'review').map((t) => ({
       value: t,
       label: typeMeta[t].label,
@@ -140,14 +182,24 @@ export default function HiringActivity() {
     })),
   ];
 
-  const total = allActivities.length;
+  const total = allEntry?.total ?? allActivities.length;
   const legend = TYPE_ORDER.filter((t) => t !== 'review' || counts.review);
 
-  const rangePill = (
-    <div className="inline-flex items-center gap-2 px-3 h-9 border border-slate-200 rounded-xl bg-white text-xs text-slate-700 shadow-[0_1px_2px_rgba(18,18,28,0.04)] font-mono">
-      <Calendar className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.8} />
-      {dateRangeLabel}
-    </div>
+  // A row in "This period" opens that kind of activity in the feed (click the open one again to go back to all).
+  const openType = (type) => {
+    setTypeFilter((cur) => (cur === type ? 'All' : type));
+    document.querySelector('[data-tour="activity-filters"]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const rangePill = (align) => (
+    <ActivityRangePicker
+      tour
+      align={align}
+      range={range}
+      label={dateRangeLabel}
+      purchaseDate={purchaseDate}
+      onChange={(next) => { setRange(next); setExpanded({}); }}
+    />
   );
 
   return (
@@ -155,13 +207,16 @@ export default function HiringActivity() {
       <div className="space-y-5 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-none">Hiring Activity</h1>
-            <p className="text-sm text-slate-500 mt-2.5">Track all recent activities in your hiring process.</p>
+            <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg bg-indigo-50 text-meta font-medium text-indigo-700">
+              <Activity className="w-3 h-3" /> Hiring Activity
+            </span>
+            <h1 className="mt-3 font-bold text-slate-900 tracking-tight">Hiring Activity</h1>
+            <p className="page-subtitle">Track all recent activities in your hiring process.</p>
           </div>
-          <div className="xl:hidden">{rangePill}</div>
+          <div className="xl:hidden">{rangePill('left')}</div>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div data-tour="activity-filters" className="flex gap-2 overflow-x-auto pb-1">
           {tabs.map((tab) => {
             const active = typeFilter === tab.value;
             const Icon = tab.icon;
@@ -169,7 +224,7 @@ export default function HiringActivity() {
               <button
                 key={tab.value}
                 onClick={() => setTypeFilter(tab.value)}
-                className={`inline-flex items-center gap-2 h-9 px-3 rounded-xl border text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-2 h-9 px-3 rounded-xl border text-meta font-medium whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-[#12121C] border-[#12121C] text-white'
                     : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'
@@ -177,20 +232,22 @@ export default function HiringActivity() {
               >
                 <Icon className={`w-3.5 h-3.5 ${active ? 'text-white' : tab.tone || 'text-slate-600'}`} strokeWidth={1.8} />
                 {tab.label}
-                <span className={`font-mono text-[10px] ${active ? 'text-white/70' : 'text-slate-400'}`}>{tab.count}</span>
+                <span className={`font-mono text-meta ${active ? 'text-white/70' : 'text-slate-500'}`}>{tab.count}</span>
               </button>
             );
           })}
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-slate-200/80 bg-white py-12 text-center text-sm text-slate-400">Loading activity…</div>
+          <div data-tour="activity-feed" className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden"><ListSkeleton rows={6} label="Loading activity" /></div>
         ) : activities.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200/80 bg-white py-12 text-center text-sm text-slate-400">
-            No hiring activity yet. Create a job or upload resumes to get started.
+          <div data-tour="activity-feed" className="rounded-2xl border border-slate-200/80 bg-white py-12 text-center text-ui text-slate-500">
+            {range.id === 'all'
+              ? 'No hiring activity yet. Create a job or upload resumes to get started.'
+              : 'No hiring activity in this period. Pick another date range to see more.'}
           </div>
         ) : (
-          <div className="space-y-5">
+          <div data-tour="activity-feed" className="space-y-5">
             {days.map((day) => {
               const parts = dayParts(day.date);
               const showAll = expanded[day.key];
@@ -206,15 +263,15 @@ export default function HiringActivity() {
                   <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-50/60 border-b border-slate-100">
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="w-10 h-11 rounded-lg bg-white border border-slate-200 flex flex-col items-center justify-center leading-none shrink-0">
-                        <span className="font-mono text-[8.5px] text-red-500 tracking-wider">{parts.month}</span>
-                        <span className="text-[15px] font-semibold text-slate-900 mt-0.5">{parts.day}</span>
+                        <span className="eyebrow text-red-600!">{parts.month}</span>
+                        <span className="card-title mt-0.5">{parts.day}</span>
                       </span>
                       <div className="min-w-0">
-                        <h2 className="text-[13px] font-semibold text-slate-900">{parts.long}</h2>
-                        <p className="text-[11px] text-slate-500 mt-0.5 truncate">{summary}</p>
+                        <h2 className="card-title">{parts.long}</h2>
+                        <p className="text-meta text-slate-500 mt-0.5 truncate">{summary}</p>
                       </div>
                     </div>
-                    <span className="font-mono text-[10.5px] text-slate-500 bg-slate-100 rounded-md px-2 py-1 shrink-0">
+                    <span className="font-mono text-meta text-slate-500 bg-slate-100 rounded-md px-2 py-1 shrink-0">
                       {day.items.length} event{day.items.length === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -232,13 +289,13 @@ export default function HiringActivity() {
                           </span>
                           <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 pb-5">
                             <div className="min-w-0">
-                              <p className="text-[13px] font-semibold text-slate-900 leading-tight">{activity.title}</p>
-                              <p className="text-xs text-slate-500 mt-1 break-words"><Description text={activity.description} /></p>
+                              <p className="text-ui font-semibold text-slate-900">{activity.title}</p>
+                              <p className="text-meta text-slate-500 mt-1 break-words"><Description text={activity.description} /></p>
                             </div>
                             <div className="flex sm:flex-col items-center sm:items-end gap-2 sm:gap-1.5 shrink-0">
-                              <span className="text-[11px] tabular-nums text-slate-600">{formatTime(activity.date)}</span>
+                              <span className="text-meta tabular-nums text-slate-600">{formatTime(activity.date)}</span>
                               <span
-                                className={`inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[10px] font-medium ${
+                                className={`inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-meta font-medium ${
                                   isAi ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'
                                 }`}
                               >
@@ -255,7 +312,7 @@ export default function HiringActivity() {
                       <div className="pb-5 pl-[46px]">
                         <button
                           onClick={() => setExpanded({ ...expanded, [day.key]: true })}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white text-meta font-medium text-slate-800 hover:bg-slate-50"
                         >
                           <ChevronDown className="w-3.5 h-3.5 text-slate-500" /> Show {hidden} more events
                         </button>
@@ -270,46 +327,60 @@ export default function HiringActivity() {
       </div>
 
       <aside className="space-y-4 min-w-0 xl:sticky xl:top-[76px]">
-        <div className="hidden xl:flex justify-end">{rangePill}</div>
+        <div className="hidden xl:flex justify-end">{rangePill('right')}</div>
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
-          <p className="font-mono text-[9.5px] tracking-wider text-slate-500">THIS PERIOD</p>
+          <p className="eyebrow text-slate-500!">THIS PERIOD</p>
           <p className="mt-3 flex items-baseline gap-2">
-            <span className="text-[30px] font-bold tracking-tight tabular-nums text-slate-900 leading-none">{total}</span>
-            <span className="text-xs text-slate-500">events logged</span>
+            <span className="text-hero font-bold tracking-tight tabular-nums text-slate-900 leading-none">{total}</span>
+            <span className="text-meta text-slate-500">events logged</span>
           </p>
           <div className="mt-3 flex h-1.5 gap-px rounded-full overflow-hidden bg-slate-100">
             {legend.filter((t) => counts[t]).map((t) => (
               <span key={t} style={{ width: `${(counts[t] / total) * 100}%`, backgroundColor: typeMeta[t].color }} />
             ))}
           </div>
-          <ul className="mt-4 space-y-2.5">
-            {legend.map((t) => (
-              <li key={t} className="flex items-center gap-2.5 text-xs">
-                <span className="w-1.5 h-1.5 rounded-sm" style={{ backgroundColor: typeMeta[t].color }} />
-                <span className="flex-1 text-slate-600">{typeMeta[t].label}</span>
-                <span className="font-medium tabular-nums text-slate-900">{counts[t] || 0}</span>
-              </li>
-            ))}
+          <ul className="mt-3 space-y-0.5 -mx-2">
+            {legend.map((t) => {
+              const active = typeFilter === t;
+              return (
+                <li key={t}>
+                  <button
+                    type="button"
+                    onClick={() => openType(t)}
+                    aria-pressed={active}
+                    title={active ? 'Show all activities' : `Show ${typeMeta[t].label.toLowerCase()} activities`}
+                    className={`group flex w-full min-h-10 sm:min-h-8 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-meta transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+                      active ? 'bg-slate-100' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-sm" style={{ backgroundColor: typeMeta[t].color }} />
+                    <span className={`flex-1 ${active ? 'font-semibold text-slate-900' : 'text-slate-600 group-hover:text-slate-900'}`}>{typeMeta[t].label}</span>
+                    <span className="font-medium tabular-nums text-slate-900">{counts[t] || 0}</span>
+                    <ChevronRight className={`w-3.5 h-3.5 transition-colors ${active ? 'text-slate-700' : 'text-slate-300 group-hover:text-slate-500'}`} strokeWidth={2} />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
-          <p className="font-mono text-[9.5px] tracking-wider text-slate-500">PERFORMED BY</p>
+          <p className="eyebrow text-slate-500!">PERFORMED BY</p>
           <ul className="mt-4 space-y-3.5">
-            {performers.length === 0 && <li className="text-xs text-slate-400">No activity yet</li>}
+            {performers.length === 0 && <li className="text-meta text-slate-500">No activity yet</li>}
             {performers.map(([name, n]) => {
               const isAi = name === 'AI System';
               return (
                 <li key={name} className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white text-meta font-semibold flex items-center justify-center shrink-0">
                     {isAi ? <Sparkles className="w-3.5 h-3.5" /> : name.trim().charAt(0).toUpperCase()}
                   </span>
                   <span className="flex-1 min-w-0 leading-tight">
-                    <span className="block text-xs font-semibold text-slate-900 truncate">{name}</span>
-                    <span className="block text-[10.5px] text-slate-500 mt-0.5">{isAi ? 'Automated screening' : currentUser?.role || 'Admin'}</span>
+                    <span className="block text-meta font-semibold text-slate-900 truncate">{name}</span>
+                    <span className="block text-meta text-slate-500 mt-0.5">{isAi ? 'Automated screening' : currentUser?.role || 'Admin'}</span>
                   </span>
-                  <span className="text-xs font-medium tabular-nums text-slate-900">{n}</span>
+                  <span className="text-meta font-medium tabular-nums text-slate-900">{n}</span>
                 </li>
               );
             })}

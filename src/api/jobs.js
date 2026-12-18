@@ -14,7 +14,7 @@ export async function createJob(job = {}) {
     title: job.title,
     department: job.department,
     location: job.location,
-    employmentType: job.employmentType || job.type || 'Full-time',
+    employmentTypes: toTypeList(job.employmentTypes ?? job.employmentType ?? job.type),
     experience: job.experience,
     description: job.description,
     skills: job.skills,
@@ -44,7 +44,15 @@ export async function deleteJob(jobId) {
   return apiDelete(`/api/jobs/${jobId}`);
 }
 
+/** A job's employment types as a list: accepts a list, a stored "Full-time, Contract" string, or a single legacy value. */
+export function toTypeList(value) {
+  const items = Array.isArray(value) ? value : String(value || '').split(',');
+  const list = items.map((t) => String(t).trim()).filter(Boolean);
+  return list.length ? list : ['Full-time'];
+}
+
 function mapJob(job) {
+  const types = toTypeList(job.employment_types?.length ? job.employment_types : job.employment_type);
   return {
     id: job.id,
     jobCode: job.job_code,
@@ -52,8 +60,9 @@ function mapJob(job) {
     title: job.title,
     department: job.department,
     location: job.location,
-    type: job.employment_type,
-    employmentType: job.employment_type,
+    type: types.join(', '), // joined text, so lists, search and the details page keep showing a plain string
+    employmentType: types.join(', '),
+    employmentTypes: types,
     experience: job.experience,
     description: job.description,
     skills: job.skills,

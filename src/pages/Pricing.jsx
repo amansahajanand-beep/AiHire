@@ -1,9 +1,13 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
+import { checkSession, hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
+import { testPurchase } from '../api/billing';
+import { fetchMe } from '../api/auth';
+import { setAuthSession } from '../api/config';
 import { Check, ChevronDown, ChevronRight, Crown, Gem, Rocket, Star, TrendingUp, UsersRound, X } from 'lucide-react';
 import useDocumentMeta from '../hooks/useDocumentMeta';
+import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
 import { formatPlanDate, isoDate, planEndDate } from '../utils/planDuration';
 import { CARD, PRIMARY_BG, PRIMARY_BTN, PageHero } from './company/ui';
 import { Faq, FinalCta, Reviews } from './Landing';
@@ -19,6 +23,15 @@ import {
   PRICING_SEO,
 } from './pricing/content';
 import { BREADCRUMB_JSON_LD, FAQ_JSON_LD, PRODUCT_JSON_LD } from './pricing/schema';
+
+/* The plan buttons (Get Started / Talk to Us) use the same violet as the home page's main "Start For Free" button
+   (BTN_TONES.hero in Landing.jsx) and its shared `btn-grad-3d` style, so the CTA looks the same on every page. */
+const PLAN_CTA_STYLE = {
+  background: 'linear-gradient(135deg, #7656EE 0%, #5330D0 100%)',
+  '--btn-rim': '#3A1FA3',
+  '--btn-glow': 'rgba(83, 48, 208, 0.7)',
+};
+const PLAN_CTA_CLASS = PRIMARY_BTN.replace('btn-primary-3d', 'btn-grad-3d');
 
 /**
  * Smooth-scroll to a card by id, leaving room for the sticky header, then flash a ring around it so the
@@ -36,9 +49,11 @@ function goToCard(event, id) {
   window.setTimeout(() => el.classList.remove('ring-4', 'ring-indigo-300'), 1800);
 }
 
+const SESSION_NOTICE_EVENT = 'hirescop:session-unconfirmed';
+
 /**
- * Get Started gate for paid plans. Signed-in visitors continue to `to`; signed-out visitors are sent to /register and
- * come back to `returnTo` (the plan travels in its ?plan= query) once they sign up or sign in.
+ * Get Started gate for paid plans. Signed-in visitors continue to `to`; signed-out visitors are sent to the sign-up page
+ * (/register) and come back to `returnTo` (the plan travels in its ?plan= query) once they sign up or sign in.
  */
 export function useGetStarted() {
   const navigate = useNavigate();
@@ -48,12 +63,17 @@ export function useGetStarted() {
     if (busy) return;
     setBusy(true);
     try {
-      if (await hasValidSession()) {
+      const status = await checkSession();
+      if (status === 'valid') {
         if (onSignedIn) onSignedIn();
         else navigate(to);
-      } else {
+      } else if (status === 'invalid') {
         setPostAuthTarget(returnTo);
         navigate('/register');
+      } else {
+        // The server did not confirm the session (timeout / error). Never treat that as signed in, and do not bounce
+        // someone who may well be signed in to the sign-up page either: tell them and let them retry.
+        window.dispatchEvent(new CustomEvent(SESSION_NOTICE_EVENT));
       }
     } finally {
       setBusy(false);
@@ -64,18 +84,25 @@ export function useGetStarted() {
 
 const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
 // Icon tile shown before each plan name.
-const PLAN_ICONS = { free: Rocket, starter: Star, growth: Crown, enterprise: Gem };
-const PREMIUM_BADGE ='rounded-full bg-indigo-700 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white';
+const PLAN_ICONS = { free: Rocket, starter: Star, growth: TrendingUp, enterprise: Gem };
+/** Marks the Advanced Intelligence add-on: a crown tile (same look as the plan icons) in place of the old PREMIUM pill. */
+function PremiumMark() {
+  return (
+    <span role="img" aria-label="Premium" title="Premium" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+      <Crown className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+    </span>
+  );
+}
 
 /* ----------------------------------------------------------- plan cards */
 
 function Mark({ on }) {
   return on ? (
-    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-indigo-400 text-indigo-600" aria-label="Included">
+    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-indigo-400 text-indigo-600" role="img" aria-label="Included">
       <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
     </span>
   ) : (
-    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-500" aria-label="Not included">
+    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-500" role="img" aria-label="Not included">
       <X className="h-3 w-3" strokeWidth={3} aria-hidden />
     </span>
   );
@@ -83,7 +110,7 @@ function Mark({ on }) {
 
 function DetailValue({ value }) {
   if (value === true) return <Check className="h-4 w-4 text-emerald-700" strokeWidth={3} aria-label="Included" />;
-  if (value === null) return <span aria-label="Not available">—</span>;
+  if (value === null) return <span role="img" aria-label="Not available">—</span>;
   return value;
 }
 
@@ -116,9 +143,28 @@ function CoreFeature({ id, label, included, items, open, onToggle }) {
   );
 }
 
+/** The plan's main button (shared by the full card and the sticky plan bar so both behave identically). */
+function PlanCta({ plan, onPick, className }) {
+  const getStarted = useGetStarted();
+  return plan.cta.scrollTo ? (
+    // Starter / Growth: take the visitor to that plan's "Pay for Longer, Save More" card.
+    <a href={`#${plan.cta.scrollTo}`} onClick={(e) => goToCard(e, plan.cta.scrollTo)} className={className} style={PLAN_CTA_STYLE}>
+      {plan.cta.label}
+    </a>
+  ) : (
+    <Link
+      to={plan.cta.to}
+      onClick={plan.cta.requiresAuth ? (e) => getStarted(e, { to: plan.cta.continueTo || plan.cta.to, returnTo: `/pricing?plan=${plan.id}`, onSignedIn: () => onPick(plan.id) }) : undefined}
+      className={className}
+      style={PLAN_CTA_STYLE}
+    >
+      {plan.cta.label}
+    </Link>
+  );
+}
+
 function PlanCard({ plan, onPick }) {
   const PlanIcon = PLAN_ICONS[plan.id];
-  const getStarted = useGetStarted();
   const [coreOpen, setCoreOpen] = useState(null);
   const [advOpen, setAdvOpen] = useState(null);
   // Every plan lists the last three add-on features; 100-Point Evaluation is shown under Core features.
@@ -127,7 +173,7 @@ function PlanCard({ plan, onPick }) {
   return (
     <article
       id={`plan-${plan.id}`}
-      className={`lp-card relative flex min-w-0 scroll-mt-24 flex-col rounded-2xl bg-white p-5 sm:p-6 ${
+      className={`lp-card relative flex min-w-0 scroll-mt-40 flex-col rounded-2xl bg-white p-5 sm:p-6 ${
         plan.popular
           ? 'border-2 border-indigo-600 shadow-[0_22px_48px_-16px_rgba(79,70,229,0.6),0_0_0_4px_rgba(99,102,241,0.10)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_28px_56px_-16px_rgba(79,70,229,0.7),0_0_0_5px_rgba(99,102,241,0.16)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
           : 'border border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)]'
@@ -142,7 +188,7 @@ function PlanCard({ plan, onPick }) {
         </span>
       )}
 
-      <div className="flex items-center gap-2.5">
+      <div data-plan-name className="flex items-center gap-2.5">
         {PlanIcon && (
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100" aria-hidden>
             <PlanIcon className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -155,28 +201,9 @@ function PlanCard({ plan, onPick }) {
         <span className="text-[34px] font-extrabold leading-none tracking-[-0.03em]">{plan.price}</span>
         {plan.per && <span className="text-[12.5px] text-slate-700">{plan.per}</span>}
       </p>
-      <p className="mt-2 sm:min-h-[2.5em] text-[12.5px] leading-snug text-slate-700">{plan.tagline}</p>
+      <p data-plan-tagline className="mt-2 sm:min-h-[2.5em] text-[12.5px] leading-snug text-slate-700">{plan.tagline}</p>
 
-      {plan.cta.scrollTo ? (
-        // Starter / Growth: take the visitor to that plan's "Pay for Longer, Save More" card.
-        <a
-          href={`#${plan.cta.scrollTo}`}
-          onClick={(e) => goToCard(e, plan.cta.scrollTo)}
-          className={`${PRIMARY_BTN} mt-4 w-full`}
-          style={PRIMARY_BG}
-        >
-          {plan.cta.label}
-        </a>
-      ) : (
-        <Link
-          to={plan.cta.to}
-          onClick={plan.cta.requiresAuth ? (e) => getStarted(e, { to: plan.cta.continueTo || plan.cta.to, returnTo: `/pricing?plan=${plan.id}`, onSignedIn: () => onPick(plan.id) }) : undefined}
-          className={`${PRIMARY_BTN} mt-4 w-full`}
-          style={PRIMARY_BG}
-        >
-          {plan.cta.label}
-        </Link>
-      )}
+      <PlanCta plan={plan} onPick={onPick} className={`${PLAN_CTA_CLASS} mt-4 w-full`} />
 
       <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700">Core features</p>
       <ul className="mt-2 divide-y divide-slate-100">
@@ -193,7 +220,7 @@ function PlanCard({ plan, onPick }) {
       <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700">Plan details</p>
       <dl className="mt-2 divide-y divide-slate-100 text-[12px]">
         {plan.details.map(([label, value]) => (
-          <div key={label} className={`flex items-start justify-between gap-2 py-2 ${label === 'Integrations' ? 'xl:min-h-[53px]' : ''}`}>
+          <div key={label} className="flex items-start justify-between gap-2 py-2">
             <dt className="text-slate-700">{label}</dt>
             <dd className="flex min-h-[1.25em] items-center justify-end text-right font-bold text-slate-900">
               <DetailValue value={value} />
@@ -203,16 +230,16 @@ function PlanCard({ plan, onPick }) {
         {plan.comingSoon && (
           <div className="flex items-center justify-between gap-3 py-2.5">
             <dt className="text-slate-700">{plan.comingSoon}</dt>
-            <dd className="rounded-md bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-800">Coming Soon</dd>
+            <dd className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">Coming Soon</dd>
           </div>
         )}
       </dl>
 
       <div className="mt-auto pt-5">
         <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[14px] font-bold leading-tight text-indigo-700">{ADVANCED.title}</p>
-            <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+          <div className="flex items-center gap-2.5">
+            <PremiumMark />
+            <p className="min-w-0 text-[14px] font-bold leading-tight text-indigo-700">{ADVANCED.title}</p>
           </div>
           {plan.advanced.price && (
             <p className="mt-1 text-[12px] text-slate-700">
@@ -238,13 +265,104 @@ function PlanCard({ plan, onPick }) {
   );
 }
 
-function PlanCards({ onPick }) {
+function PlanCards({ onPick, cardsRef }) {
   return (
-    <section aria-label="HireScop plans" className="mx-auto mt-2 w-[92%] max-w-[1240px] sm:mt-4">
-      <div className="grid items-stretch gap-5 pt-6 sm:grid-cols-2 xl:grid-cols-4">
+    <section ref={cardsRef} aria-label="HireScop plans" className="mx-auto mt-2 w-[92%] max-w-[1240px] sm:mt-4">
+      <div className="grid items-stretch gap-x-5 gap-y-12 pt-6 sm:grid-cols-2 xl:grid-cols-4">
         {PLANS.map((plan) => <PlanCard key={plan.id} plan={plan} onPick={onPick} />)}
       </div>
     </section>
+  );
+}
+
+/*
+ * Sticky plan bar. The four full cards are about 1,300px tall (taller than most screens), so pinning them whole would
+ * cover the entire page. Instead, once the plan names, prices and taglines of the cards section scroll under the site header, this
+ * compact bar pins under the header with the same four plans while the rest of the cards section scrolls beneath it.
+ * It hides again when the bottom of the cards section reaches it, so it never overlaps the content that follows.
+ * Laptop and larger only (lg, 1024px+): it is hidden on phones and tablets.
+ * It adds no height to the page (a zero-height sticky wrapper), so nothing jumps.
+ */
+const HEADER_H = 65; // the fixed site header
+
+function StickyPlanBar({ onPick, cardsRef }) {
+  const [show, setShow] = useState(false);
+  const barRef = useRef(null);
+  useEffect(() => {
+    let raf = 0;
+    // Pure geometry, no pixel constants, so it stays right when the page height changes (opened lists, resizing):
+    //   show  = the top edge of the first card has reached under the site header, and
+    //   hide  = the bottom of the cards section has reached the bar's area, so the bar never overlaps what follows.
+    const update = () => {
+      raf = 0;
+      const section = cardsRef.current;
+      if (!section) return;
+      const barH = barRef.current?.offsetHeight || 0;
+      // The bar replaces the card headers (icon, plan name, price and tagline), so it appears once the plan-name row (icon + name) has fully scrolled under the header.
+      const firstName = section.querySelector('[data-plan-name]');
+      const buttonGone = firstName ? firstName.getBoundingClientRect().bottom < HEADER_H : false;
+      const sectionEnded = section.getBoundingClientRect().bottom <= HEADER_H + barH;
+      setShow(buttonGone && !sectionEnded);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    ro?.observe(cardsRef.current);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      ro?.disconnect();
+    };
+  }, [cardsRef]);
+
+  return (
+    <div className="sticky z-40 hidden h-0 lg:block" style={{ top: HEADER_H }} data-sticky-plans>
+      <div
+        ref={barRef}
+        aria-hidden={!show}
+        inert={!show}
+        className={`absolute inset-x-0 top-0 border-b border-slate-200 bg-white shadow-[0_8px_20px_-12px_rgba(18,18,28,0.25)] transition-[opacity,transform] duration-200 motion-reduce:transition-none ${
+          show ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'
+        }`}
+      >
+        <ul aria-label="Plans" className="mx-auto grid w-[96%] max-w-[1240px] grid-cols-4 gap-1.5 py-2 sm:gap-3">
+          {PLANS.map((plan) => (
+            <li
+              key={plan.id}
+              className={`flex min-w-0 flex-col items-center justify-between gap-1 rounded-xl border px-1.5 py-1.5 text-center sm:flex-row sm:px-3 sm:text-left ${
+                plan.popular ? 'border-indigo-600 bg-indigo-50/60' : 'border-slate-200/80 bg-white'
+              }`}
+            >
+              <a href={`#plan-${plan.id}`} className="-mx-2 flex min-h-10 min-w-0 flex-col justify-center px-2 leading-tight">
+                <span className="block truncate text-[11px] font-bold text-indigo-600 sm:text-[13px]">{plan.name}</span>
+                <span className="block truncate text-[11px] font-extrabold text-slate-900 sm:text-[14px]">
+                  {plan.priceLead ? `${plan.priceLead} ` : ''}{plan.price}
+                  {plan.per && plan.priceLead ? (
+                    <>
+                      {/* Long unit (Enterprise): the bar shows a short form on wide screens; the full text stays for screen readers. */}
+                      <span className="sr-only"> {plan.per}</span>
+                      <span aria-hidden="true" className="hidden text-[11px] font-medium text-slate-600 min-[1292px]:inline"> {plan.per.replace(/\s*Screening/i, '')}</span>
+                    </>
+                  ) : (
+                    plan.per && <span className="hidden text-[11px] font-medium text-slate-600 lg:inline"> {plan.per}</span>
+                  )}
+                </span>
+              </a>
+              <PlanCta
+                plan={plan}
+                onPick={onPick}
+                className="btn-3d btn-grad-3d hidden min-h-10 shrink-0 items-center justify-center rounded-lg px-4 py-2 text-[13px] font-semibold text-white lg:inline-flex"
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
@@ -314,20 +432,53 @@ function DurationOption({ plan, option, selected, onSelect }) {
 // Outline icon shown before the plan title on the duration card (Starter and Growth).
 const DURATION_ICONS = { starter: UsersRound, growth: TrendingUp };
 
-/** Proceed to Pay button, secure-checkout line and terms text. The button is display-only for now. */
-function PayBlock() {
+/** Proceed to Pay button, secure-checkout line and terms text. Only local development records a (test) purchase; with no payment gateway yet, the live site explains that nothing was charged or changed. */
+function PayBlock({ plan, option, advanced }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [noGateway, setNoGateway] = useState(false);
+  // Local development only, until the payment gateway exists: record the purchase (plan + invoice) as if it was paid.
+  const pay = async () => {
+    if (busy) return;
+    if (!import.meta.env.DEV) {
+      // No payment gateway is connected yet: say so, instead of a click that silently does nothing. The plan is NOT changed.
+      setNoGateway(true);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await testPurchase({ planId: plan.id, months: option.months ?? 1, advanced });
+      setAuthSession({ user: await fetchMe() });
+      navigate('/settings?section=billing');
+    } catch (e) {
+      setError(e.message || 'Could not complete the purchase.');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
-      {/* Button only for now: it does not navigate anywhere. Wire the payment step to its onClick later. */}
+      {/* Only does something in local development for now. Wire the real payment step in here later. */}
       <button
         type="button"
+        onClick={pay}
+        disabled={busy}
         className={`${PRIMARY_BTN} group mt-5 w-full !gap-1.5 !font-mono !text-[14px] !font-semibold antialiased !will-change-auto hover:![transform:translateY(-2px)] active:![transform:translateY(2px)]`}
         style={PRIMARY_BG}
       >
-        Proceed to Pay
+        {busy ? 'Processing...' : 'Proceed to Pay'}
         <ChevronRight className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" strokeWidth={3} aria-hidden="true" />
       </button>
 
+      {error && <p role="alert" className="mt-3 text-center text-[12px] text-red-600">{error}</p>}
+      {noGateway && (
+        <p role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-[12.5px] leading-relaxed text-amber-900">
+          Online payment isn&rsquo;t available yet, so nothing was charged and your plan has not changed. To upgrade now,{' '}
+          <Link to="/contact-us" className="font-semibold underline underline-offset-2">contact us</Link> and we&rsquo;ll set it up for you.
+        </p>
+      )}
       <p className="mt-4 flex items-center justify-center gap-2 font-mono text-[12px] font-medium leading-snug text-indigo-700">
         <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true">
           <Check className="h-3 w-3" strokeWidth={3.5} />
@@ -407,10 +558,10 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[15px] font-bold text-indigo-700">Add {ADVANCED.title}</span>
-            <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+            <PremiumMark />
           </span>
           <span className="mt-1 block text-[12.5px] text-slate-700">
-            +<strong className="font-bold text-slate-900">{inr(plan.addOn)}</strong> for 1 month. Renew whenever you need it.
+            +<strong className="font-bold text-slate-900">{inr(plan.addOn)}</strong> for 30 days. Renew whenever you need it.
           </span>
           <span className="mt-2.5 block space-y-1.5">
             {advancedItems.map((label) => (
@@ -453,7 +604,7 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
         )}
         {advanced && (
           <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-indigo-100 px-3.5 py-2.5 text-[13px] font-bold text-indigo-900">
-            <span>{ADVANCED.title} (1 month)</span>
+            <span>{ADVANCED.title} (30 days)</span>
             <span>+{inr(q.addOn)}</span>
           </div>
         )}
@@ -466,7 +617,7 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
         </p>
       </div>
 
-      <PayBlock />
+      <PayBlock plan={plan} option={option} advanced={advanced} />
       <ThanksBanner />
     </article>
   );
@@ -505,7 +656,8 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
   const q = quote(plan, option, advanced);
   const info = PLANS.find((x) => x.id === plan.id);
   const advancedId = `${plan.id}-popup-advanced`;
-  const advancedItems = ADVANCED.items.slice(1);
+  // Popup only: on Starter, 100-Point Evaluation is part of the add-on and is listed last (Growth already includes it).
+  const advancedItems = [...ADVANCED.items.slice(1), ...(plan.id === 'starter' ? [ADVANCED.items[0]] : [])];
   const included = [
     ...CORE_FEATURES.filter((_, i) => info.core[i]),
     ...info.details
@@ -529,7 +681,8 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
           {picker}
         </div>
 
-        <fieldset className="mt-5 min-w-0">
+        {/* mt-[3.25rem]: leaves room for the open plan dropdown, so it never covers the first duration price */}
+        <fieldset className="mt-[3.25rem] min-w-0">
           <legend className="sr-only">{DURATION.legend}</legend>
           <div className="space-y-3">
             {DURATION.options.map((o) => (
@@ -548,10 +701,10 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[15px] font-bold text-indigo-700">Add {ADVANCED.title}</span>
-              <span className={PREMIUM_BADGE}>{ADVANCED.badge}</span>
+              <PremiumMark />
             </span>
             <span className="mt-1 block text-[12.5px] text-slate-700">
-              +<strong className="font-bold text-slate-900">{inr(plan.addOn)}</strong> for 1 month. Renew whenever you need it.
+              +<strong className="font-bold text-slate-900">{inr(plan.addOn)}</strong> for 30 days. Renew whenever you need it.
             </span>
             <span className="mt-2.5 block space-y-1.5">
               {advancedItems.map((label) => (
@@ -589,7 +742,7 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
             )}
             {advanced && (
               <div className="flex items-baseline justify-between gap-3 text-[13.5px] font-bold text-indigo-700">
-                <dt>{ADVANCED.title} (1 month)</dt>
+                <dt>{ADVANCED.title} (30 days)</dt>
                 <dd>+{inr(q.addOn)}</dd>
               </div>
             )}
@@ -616,7 +769,7 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
       </aside>
 
       <div className="px-5 pb-6 sm:px-7 lg:col-start-1 lg:row-start-2 lg:self-start">
-        <PayBlock />
+        <PayBlock plan={plan} option={option} advanced={advanced} />
       </div>
     </div>
   );
@@ -711,12 +864,52 @@ function PlanPickerModal({ initialPlan, onClose }) {
 
 /* ----------------------------------------------------------------- page */
 
+// One JSON-LD block, indented so it is easy to read in DevTools, with an HTML comment above it saying which schema it is
+// (React cannot render comments itself, so the ref callback inserts it next to the <script>).
+function JsonLd({ schema }) {
+  const label = schema['@type'];
+  const addLabel = useCallback(
+    (el) => {
+      if (!el || !el.parentNode) return;
+      const prev = el.previousSibling;
+      if (prev && prev.nodeType === 8) return;
+      el.parentNode.insertBefore(document.createComment(` Structured data (${label}) `), el);
+    },
+    [label],
+  );
+  return (
+    <script
+      ref={addLabel}
+      data-plans-ld={label.toLowerCase()}
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema, null, 2) }}
+    />
+  );
+}
+
 export default function Pricing() {
   useDocumentMeta(PRICING_SEO);
+  useWithoutHeadTags('meta[name="keywords"]'); // the site-wide keywords from index.html do not belong on the pricing page
 
   // Plan popup (Starter / Growth). Back from sign-up / sign-in with ?plan=starter|growth: reopen it on that plan
   // (only for a valid session, so the sign-in gate cannot be skipped by typing the URL), then drop the param.
   const [pickerPlan, setPickerPlan] = useState(null);
+  // Shown when the server could not confirm the session (timeout / server error) instead of guessing either way.
+  const [sessionNotice, setSessionNotice] = useState(false);
+  useEffect(() => {
+    let timer;
+    const show = () => {
+      setSessionNotice(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setSessionNotice(false), 7000);
+    };
+    window.addEventListener(SESSION_NOTICE_EVENT, show);
+    return () => {
+      window.removeEventListener(SESSION_NOTICE_EVENT, show);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  const cardsRef = useRef(null);
   const [params, setParams] = useSearchParams();
   const wantedPlan = params.get('plan');
   useEffect(() => {
@@ -732,11 +925,20 @@ export default function Pricing() {
   return (
     <div className="min-w-0 max-w-full overflow-x-clip pb-4">
       {[PRODUCT_JSON_LD, BREADCRUMB_JSON_LD, FAQ_JSON_LD].map((schema) => (
-        <script key={schema['@type']} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+        <JsonLd key={schema['@type']} schema={schema} />
       ))}
       <PageHero tag={PRICING_HERO.tag} title={PRICING_HERO.h1} accent={PRICING_HERO.accent} body={PRICING_HERO.body} />
-      <PlanCards onPick={setPickerPlan} />
+      <StickyPlanBar onPick={setPickerPlan} cardsRef={cardsRef} />
+      <PlanCards onPick={setPickerPlan} cardsRef={cardsRef} />
       {pickerPlan && <PlanPickerModal initialPlan={pickerPlan} onClose={() => setPickerPlan(null)} />}
+      {sessionNotice && (
+        <div
+          role="alert"
+          className="fixed bottom-6 left-1/2 z-[70] w-[min(92vw,26rem)] -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-3 text-center text-[13px] font-medium text-white shadow-[0_12px_32px_-8px_rgba(18,18,28,0.5)]"
+        >
+          We couldn&rsquo;t confirm your session right now. Please check your connection and try again.
+        </div>
+      )}
       <Reviews />
       <Faq items={PRICING_FAQS.items} heading={PRICING_FAQS.h2} id="pricing-faq" />
       <FinalCta />

@@ -1,20 +1,24 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
-  Eye, EyeOff, Upload, FileSearch, Zap, UserCheck, Mail, Lock, Sparkles,
+  Upload, FileSearch, Zap, UserCheck, Mail, Lock, Sparkles,
 } from 'lucide-react';
-import { login } from '../api/auth';
+import { login, resendVerification } from '../api/auth';
 import { resolvePostAuthPath } from '../api/postAuthTarget';
 import logo from '../assets/logo.png';
 import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
 import useNoindex from '../hooks/useNoindex';
+import PasswordEyeButton from '../components/auth/PasswordEyeButton';
+import { PASSWORD_INPUT_PROPS } from '../components/auth/passwordInputProps';
 
 const LOGIN_SEO = {
   title: ROUTE_TITLES['/login'],
   description: 'Log in to your HireScop account to screen resumes, review candidate reports and manage your recruitment activities with ease.',
   path: '/login',
+  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
+  image: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
 };
 
 export default function Login() {
@@ -29,18 +33,37 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // The server answers 403 when the password is right but the email address is not verified yet: offer a new link right here.
+  const [unverified, setUnverified] = useState(false);
+  const [resendMsg, setResendMsg] = useState('');
+  const [resendErr, setResendErr] = useState('');
+  const [resending, setResending] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setUnverified(false); setResendMsg(''); setResendErr('');
     setLoading(true);
     try {
       await login({ email, password });
       navigate(resolvePostAuthPath(location.state?.from), { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed');
+      setUnverified(err.status === 403);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResendMsg(''); setResendErr(''); setResending(true);
+    try {
+      const data = await resendVerification(email.trim());
+      setResendMsg(data?.message || 'A new verification link has been sent.');
+    } catch (err) {
+      setResendErr(err.message || 'Could not resend the email. Please try again.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -59,6 +82,12 @@ export default function Login() {
             <h1 className="text-[28px] font-bold tracking-tight text-slate-900 leading-tight">Welcome back</h1>
             <p className="text-[13px] text-slate-500 mt-1.5 mb-7">Sign in to your account</p>
 
+            {/* Shown only when another screen navigates here with `state.notice` (e.g. after a completed email verification). */}
+            {location.state?.notice && (
+              <p role="status" data-login-notice className="mb-4 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+                {location.state.notice}
+              </p>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Email address</label>
@@ -80,19 +109,13 @@ export default function Login() {
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
                   <input
                     type={showPassword ? 'text' : 'password'}
+                    {...PASSWORD_INPUT_PROPS}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     className="w-full h-11 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                  <PasswordEyeButton shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />
                 </div>
               </div>
 
@@ -113,6 +136,18 @@ export default function Login() {
                 {loading ? 'Signing in...' : 'Sign in'}
               </button>
               {error && <p className="text-xs text-red-600 text-center">{error}</p>}
+              {unverified && (
+                <div className="text-center">
+                  <button
+                    type="button" data-resend onClick={handleResend} disabled={resending}
+                    className="inline-flex min-h-[40px] items-center rounded-lg px-3 text-xs font-semibold text-indigo-600 underline underline-offset-2 hover:text-indigo-700 disabled:opacity-60"
+                  >
+                    {resending ? 'Sending...' : 'Resend verification email'}
+                  </button>
+                  {resendMsg && <p role="status" data-resend-msg className="text-xs font-medium text-emerald-700">{resendMsg}</p>}
+                  {resendErr && <p role="alert" data-resend-err className="text-xs text-red-600">{resendErr}</p>}
+                </div>
+              )}
             </form>
 
             <p className="text-center text-xs text-slate-500 mt-6">
@@ -125,8 +160,8 @@ export default function Login() {
         <div className="px-6 sm:px-8 pb-6 flex items-center justify-between text-[11px] text-slate-500">
           <span>© {new Date().getFullYear()} HireScop</span>
           <span className="flex items-center gap-4">
-            <Link to="/privacy-policy" className="hover:text-indigo-700 hover:underline underline-offset-2">Privacy</Link>
-            <Link to="/terms-and-conditions" className="hover:text-indigo-700 hover:underline underline-offset-2">Terms</Link>
+            <Link to="/privacy-policy" className="tap-target hover:text-indigo-700 hover:underline underline-offset-2">Privacy</Link>
+            <Link to="/terms-and-conditions" className="tap-target hover:text-indigo-700 hover:underline underline-offset-2">Terms</Link>
           </span>
         </div>
       </div>

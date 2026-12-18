@@ -7,6 +7,7 @@ import { apiConfig, getToken, getStoredUser, clearAuthSession } from './config';
 
 const KEY = 'hireai_post_auth_target';
 const TTL_MS = 30 * 60 * 1000;
+const SESSION_CHECK_TIMEOUT_MS = 5000;
 // Auth screens are never valid destinations (prevents redirect loops).
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
 
@@ -55,20 +56,32 @@ export function resolvePostAuthPath(routerFrom, fallback = '/dashboard') {
 }
 
 /**
- * True when the visitor holds a session the API still accepts. No token/user = signed out. Otherwise the token is
- * checked against /api/auth/me; only a 401 (which also clears the dead session) means signed out, so an offline
- * visitor with a valid-looking session is not bounced to the sign-up page.
+ * Asks the API whether the stored session is still accepted (GET /api/auth/me).
+ *   'valid'       the API confirmed it (2xx).
+ *   'invalid'     no stored login, or the API answered 401 (the dead session is cleared).
+ *   'unconfirmed' timeout, network failure or a server error: the stored login is kept, but it is NOT taken as proof of
+ *                 sign-in. This is only a UI shortcut; every protected API call checks the token again on the server.
  */
-export async function hasValidSession() {
-  if (!getToken() || !getStoredUser()) return false;
+export async function checkSession() {
+  if (!getToken() || !getStoredUser()) return 'invalid';
+  // A server that accepts the request but never answers must not leave the caller waiting forever.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SESSION_CHECK_TIMEOUT_MS);
   try {
-    const res = await fetch(`${apiConfig.baseUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${getToken()}` } });
+    const res = await fetch(`${apiConfig.baseUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${getToken()}` }, signal: controller.signal });
     if (res.status === 401) {
       clearAuthSession();
-      return false;
+      return 'invalid';
     }
-    return true;
+    return res.ok ? 'valid' : 'unconfirmed';
   } catch {
-    return true;
+    return 'unconfirmed';
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+/** True only when the API has confirmed the session. */
+export async function hasValidSession() {
+  return (await checkSession()) === 'valid';
 }

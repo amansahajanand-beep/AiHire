@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
+import time
 import uuid
 from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
 import boto3
@@ -44,7 +48,54 @@ def _resolve() -> tuple[str, str, str]:
 
 
 def _bucket() -> str:
-    return _resolve()[2]
+    return "" if is_local() else _resolve()[2]
+
+
+# ---- local-disk storage (development only) -----------------------------------------------------------------------
+
+def is_local() -> bool:
+    """True only when STORAGE_BACKEND=local was set on purpose. Production never falls back to it silently."""
+    s = get_settings()
+    if s.storage_backend.strip().lower() != "local":
+        return False
+    if s.app_env.strip().lower() == "production":
+        raise StorageError("STORAGE_BACKEND=local is for development only and is refused when APP_ENV=production")
+    return True
+
+
+def _local_root() -> Path:
+    raw = Path(get_settings().local_storage_dir.strip() or "local_storage")
+    root = raw if raw.is_absolute() else Path(__file__).resolve().parents[1] / raw
+    root.mkdir(parents=True, exist_ok=True)
+    return root.resolve()
+
+
+def _local_path(key: str) -> Path:
+    """The file for a storage key, never outside the storage directory (no '..', no absolute paths)."""
+    root = _local_root()
+    path = (root / key).resolve()
+    if root not in path.parents:
+        raise StorageError(f"Unusable resume path: {key!r}")
+    return path
+
+
+def _sign_local(key: str, exp: int) -> str:
+    return hmac.new(get_settings().secret_key.encode(), f"{key}|{exp}".encode(), hashlib.sha256).hexdigest()
+
+
+def verify_local_signature(key: str, exp: int, sig: str) -> bool:
+    return exp >= int(time.time()) and hmac.compare_digest(_sign_local(key, exp), sig or "")
+
+
+def read_local(key: str) -> bytes:
+    try:
+        return _local_path(key).read_bytes()
+    except OSError as exc:
+        raise StorageError(f"Resume file not found in local storage: {exc.__class__.__name__}") from exc
+
+
+def guess_mime(filename: str) -> str:
+    return _guess_mime(filename)
 
 
 @lru_cache
@@ -133,6 +184,14 @@ def upload_resume_bytes(
     """
     bucket = _bucket()
     object_path = build_object_path(client_id, job_code, candidate_id, filename)
+    if is_local():
+        try:
+            target = _local_path(object_path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        except OSError as exc:
+            raise StorageError(f"Resume could not be saved to local storage: {exc}") from exc
+        return {"bucket": "local", "file_path": object_path, "resume_url": create_signed_url(object_path) or ""}
     try:
         _client().put_object(
             Bucket=bucket,
@@ -154,6 +213,9 @@ def create_signed_url(object_path: str, expires_in: int = _MAX_PRESIGN_SECONDS) 
     key = normalize_object_path(object_path)
     if not key:
         return None
+    if is_local():
+        exp = int(time.time()) + min(expires_in, _MAX_PRESIGN_SECONDS)
+        return f"/api/local-files/{key}?exp={exp}&sig={_sign_local(key, exp)}"
     try:
         return _client().generate_presigned_url(
             "get_object",
@@ -189,6 +251,8 @@ def download_resume_bytes(file_path: str) -> bytes:
     key = normalize_object_path(file_path)
     if not key:
         raise StorageError(f"Unusable resume path: {file_path!r}")
+    if is_local():
+        return read_local(key)
     try:
         obj = _client().get_object(Bucket=_bucket(), Key=key)
         return obj["Body"].read()

@@ -1,16 +1,19 @@
+import asyncio
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 import re
+from types import SimpleNamespace
 from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Response, UploadFile
-from pydantic import RootModel
+from pydantic import BaseModel, RootModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import job_queue, plans
+from app.plan_limits import MAX_RESUME_BYTES, allows_word_docs, max_resumes_per_upload, max_upload_total_bytes
 from app.cache import cached_model, invalidate_client
 from app.config import get_settings
 from app.database import get_db
@@ -18,6 +21,7 @@ from app.deps import get_current_user
 from app.job_linking import repair_profile_job_codes
 from app.models import Candidate, Job, ScreenedProfile, User
 from app.schemas import (
+    ScreeningUsage,
     CandidateOut,
     CandidateWorkflowUpdate,
     DashboardTotals,
@@ -30,16 +34,22 @@ from app.schemas import (
     UploadResponse,
 )
 from app.screening_profiles import (
+    action_note_key,
     build_profile_details,
+    join_action_notes,
     parse_score_value,
     parse_timestamp,
     screened_to_candidate_dict,
+    split_action_notes,
     split_summary_markers,
 )
+from app.screening_usage import usage_snapshot
+from app import storage
 from app.storage import StorageError, refresh_resume_url, upload_resume_bytes
 
 router = APIRouter(prefix="/api", tags=["Screening & Candidates"])
 settings = get_settings()
+_READ_CHUNK = 64 * 1024  # upload reads are done in pieces this big so an oversized file is dropped early
 
 
 def _candidate_out_from_dict(data: dict) -> CandidateOut:
@@ -62,6 +72,7 @@ def _profile_details_from_candidate(c: Candidate) -> dict:
 def _candidate_out_legacy(c: Candidate, job_title: str | None = None) -> CandidateOut:
     resume_url = refresh_resume_url(c.file_path, c.resume_url)
     details = _profile_details_from_candidate(c)
+    general_note, action_notes = split_action_notes(c.human_note)
     return CandidateOut(
         id=c.id,
         job_id=c.job_id,
@@ -91,7 +102,8 @@ def _candidate_out_legacy(c: Candidate, job_title: str | None = None) -> Candida
         interview_questions=None,
         ai_confidence=None,
         human_evaluation=c.human_evaluation,
-        human_note=c.human_note,
+        human_note=general_note,
+        human_notes=action_notes,
         availability=c.availability,
         screened_on=c.screened_on,
         created_at=c.created_at,
@@ -269,8 +281,9 @@ def _week_label(dt: datetime) -> str:
     return dt.strftime("%b %d")
 
 
-# Assumed minutes a human would spend reviewing one resume (for "time saved").
-_MANUAL_MINUTES_PER_CANDIDATE = 15.0
+# Assumed minutes a human would spend reviewing one resume (for "time saved"). 7 minutes is the top of the 5-7 minute range on the
+# Recruitment comparison table, which gives its figure for 100 resumes: 100 x 7 min = 11 hours 40 minutes.
+_MANUAL_MINUTES_PER_CANDIDATE = 7.0
 # Ignore impossible / corrupted durations (e.g. clock skew).
 _MAX_AI_SECONDS_PER_CANDIDATE = 2 * 60 * 60  # 2 hours
 
@@ -316,7 +329,11 @@ def _mark_candidate_screened(
 
 
 def _compute_ai_productivity(db: Session, user_id: str) -> dict[str, float | int]:
-    """AI time = screened_on − created_at for completed candidates."""
+    """AI time = the real elapsed time spent screening, from upload (created_at) to result (screened_on).
+
+    Resumes in a batch are screened in parallel, so adding each candidate's own wait together would count the same minutes many
+    times (100 resumes done in 2 minutes would read as 1.7 hours). Overlapping [upload, result] windows are therefore merged, and
+    only the time covered by at least one window counts. The average is that elapsed time divided by the candidates screened."""
     rows = (
         db.query(Candidate)
         .filter(
@@ -327,15 +344,25 @@ def _compute_ai_productivity(db: Session, user_id: str) -> dict[str, float | int
         .all()
     )
 
-    durations: list[float] = []
+    windows: list[tuple[float, float]] = []
     for c in rows:
         seconds = (c.screened_on - c.created_at).total_seconds()
         if seconds < 0 or seconds > _MAX_AI_SECONDS_PER_CANDIDATE:
             continue
-        durations.append(seconds)
+        windows.append((c.created_at.timestamp(), c.screened_on.timestamp()))
 
-    timed = len(durations)
-    total_seconds = sum(durations) if durations else 0.0
+    timed = len(windows)
+    total_seconds = 0.0
+    if windows:
+        windows.sort()
+        start, end = windows[0]
+        for w_start, w_end in windows[1:]:
+            if w_start <= end:
+                end = max(end, w_end)
+            else:
+                total_seconds += end - start
+                start, end = w_start, w_end
+        total_seconds += end - start
     avg_seconds = (total_seconds / timed) if timed else 0.0
     total_hours = total_seconds / 3600.0
     avg_minutes = avg_seconds / 60.0
@@ -358,16 +385,16 @@ def dashboard_totals(
     db: Session = Depends(get_db),
 ):
     return cached_model(
-        "totals", current_user.client_id, DashboardTotals, lambda: _dashboard_totals_uncached(db, current_user)
+        "totals", current_user.workspace_client_id, DashboardTotals, lambda: _dashboard_totals_uncached(db, current_user)
     )
 
 
 def _dashboard_totals_uncached(db: Session, current_user: User) -> DashboardTotals:
-    jobs_count = db.query(func.count(Job.id)).filter(Job.user_id == current_user.id).scalar() or 0
+    jobs_count = db.query(func.count(Job.id)).filter(Job.user_id == current_user.workspace_owner_id).scalar() or 0
 
     screened_rows = (
         db.query(ScreenedProfile)
-        .filter(ScreenedProfile.client_id == current_user.client_id)
+        .filter(ScreenedProfile.client_id == current_user.workspace_client_id)
         .all()
     )
     screened = len(screened_rows)
@@ -381,14 +408,14 @@ def _dashboard_totals_uncached(db: Session, current_user: User) -> DashboardTota
     awaiting += (
         db.query(func.count(Candidate.id))
         .filter(
-            Candidate.user_id == current_user.id,
+            Candidate.user_id == current_user.workspace_owner_id,
             Candidate.screening_status.in_(["queued", "processing"]),
         )
         .scalar()
         or 0
     )
 
-    productivity = _compute_ai_productivity(db, current_user.id)
+    productivity = _compute_ai_productivity(db, current_user.workspace_owner_id)
 
     return DashboardTotals(
         jobsAdded=int(jobs_count),
@@ -415,7 +442,7 @@ def screening_overview(
     period = period if period in _PERIODS else "week"
     return cached_model(
         "overview",
-        current_user.client_id,
+        current_user.workspace_client_id,
         ScreeningOverviewResponse,
         lambda: _screening_overview_uncached(db, current_user, period, tz_offset),
         extra=f"{period}:{tz_offset}",
@@ -438,7 +465,7 @@ def _screening_overview_uncached(
 
     rows = (
         db.query(ScreenedProfile)
-        .filter(ScreenedProfile.client_id == current_user.client_id)
+        .filter(ScreenedProfile.client_id == current_user.workspace_client_id)
         .all()
     )
     for row in rows:
@@ -468,7 +495,7 @@ def hiring_pipeline(
     period = period if period in _PERIODS else "all"
     return cached_model(
         "pipeline",
-        current_user.client_id,
+        current_user.workspace_client_id,
         PipelineResponse,
         lambda: _hiring_pipeline_uncached(db, current_user, period, tz_offset),
         extra=f"{period}:{tz_offset}",
@@ -483,11 +510,11 @@ def _hiring_pipeline_uncached(db: Session, current_user: User, period: str, tz_o
 
     screened_rows = [
         r
-        for r in db.query(ScreenedProfile).filter(ScreenedProfile.client_id == current_user.client_id).all()
+        for r in db.query(ScreenedProfile).filter(ScreenedProfile.client_id == current_user.workspace_client_id).all()
         if since is None or (parse_timestamp(r.timestamp) or datetime.utcnow()) >= since
     ]
     pending_q = db.query(func.count(Candidate.id)).filter(
-        Candidate.user_id == current_user.id,
+        Candidate.user_id == current_user.workspace_owner_id,
         Candidate.screening_status.in_(["queued", "processing", "failed"]),
     )
     if since is not None:
@@ -538,31 +565,52 @@ def _utc_iso_from_text(text: str | None) -> str:
 @router.get("/hiring-activity", response_model=HiringActivityResponse)
 def hiring_activity(
     type_filter: str | None = Query(default=None, alias="type"),
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=50, ge=1, le=1000),  # the page asks for 200, and up to 1000 when older days are loaded
+    # Optional date range (ISO-8601, UTC or with an offset). Only events inside it are listed AND counted, so the totals
+    # on the page describe the chosen period. Either end may be left out.
+    date_from: str | None = Query(default=None, max_length=40),
+    date_to: str | None = Query(default=None, max_length=40),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    start, end = _activity_bound(date_from), _activity_bound(date_to)
     return cached_model(
         "activity",
-        current_user.client_id,
+        current_user.workspace_client_id,
         HiringActivityResponse,
-        lambda: _hiring_activity_uncached(db, current_user, type_filter, limit),
-        extra=f"{type_filter or 'all'}:{limit}",
+        lambda: _hiring_activity_uncached(db, current_user, type_filter, limit, date_from=start, date_to=end),
+        extra=f"{type_filter or 'all'}:{limit}:{start or ''}:{end or ''}",
     )
 
 
+def _activity_bound(text: str | None) -> str | None:
+    """A range end as the same UTC string format every activity timestamp uses (so plain string comparison orders them)."""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    try:
+        return _utc_iso(datetime.fromisoformat(raw.replace("Z", "+00:00")))
+    except ValueError:
+        return None  # an unreadable end is ignored rather than failing the page
+
+
 def _hiring_activity_uncached(
-    db: Session, current_user: User, type_filter: str | None, limit: int
+    db: Session,
+    current_user: User,
+    type_filter: str | None,
+    limit: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
 ) -> HiringActivityResponse:
     activities: list[HiringActivityItem] = []
     actor = current_user.name or "You"
-    title_map = _job_code_title_map(db, current_user.client_id)
+    title_map = _job_code_title_map(db, current_user.workspace_client_id)
 
     jobs = (
         db.query(Job)
-        .filter(Job.user_id == current_user.id)
+        .filter(Job.user_id == current_user.workspace_owner_id)
         .order_by(Job.created_at.desc())
-        .limit(100)
+        .limit(500)
         .all()
     )
     for job in jobs:
@@ -606,9 +654,9 @@ def _hiring_activity_uncached(
 
     uploads = (
         db.query(Candidate)
-        .filter(Candidate.user_id == current_user.id)
+        .filter(Candidate.user_id == current_user.workspace_owner_id)
         .order_by(Candidate.created_at.desc())
-        .limit(100)
+        .limit(2000)
         .all()
     )
     # Group uploads by job + day for cleaner feed
@@ -635,7 +683,7 @@ def _hiring_activity_uncached(
 
     screened_rows = (
         db.query(ScreenedProfile)
-        .filter(ScreenedProfile.client_id == current_user.client_id)
+        .filter(ScreenedProfile.client_id == current_user.workspace_client_id)
         .all()
     )
     for row in screened_rows:
@@ -656,8 +704,9 @@ def _hiring_activity_uncached(
             )
         )
 
-        status = _effective_status(row) or ""
-        if _is_hired(status) or _is_shortlisted(status):
+        # Only a recruiter's own decision is an activity here (same rule as the dashboard); the AI recommendation is not.
+        decision = _decision(row)
+        if decision == "shortlisted":
             activities.append(
                 HiringActivityItem(
                     id=f"shortlisted-{rid}",
@@ -669,7 +718,7 @@ def _hiring_activity_uncached(
                     icon="UserCheck",
                 )
             )
-        elif _is_review(status) and _norm_status(status) not in {"", "pending"}:
+        elif decision == "review":
             activities.append(
                 HiringActivityItem(
                     id=f"review-{rid}",
@@ -681,7 +730,7 @@ def _hiring_activity_uncached(
                     icon="Eye",
                 )
             )
-        elif _is_rejected(status):
+        elif decision == "rejected":
             activities.append(
                 HiringActivityItem(
                     id=f"rejected-{rid}",
@@ -694,13 +743,29 @@ def _hiring_activity_uncached(
                 )
             )
 
+    # A chosen period: keep only the events inside it (both ends inclusive), before anything is counted.
+    if date_from:
+        activities = [a for a in activities if a.timestamp >= date_from]
+    if date_to:
+        activities = [a for a in activities if a.timestamp <= date_to]
+
     activities.sort(key=lambda a: a.timestamp, reverse=True)
+
+    # Count every event in the period before the feed is filtered or trimmed, so the page can show real numbers.
+    counts: dict[str, int] = defaultdict(int)
+    performers: dict[str, int] = defaultdict(int)
+    for a in activities:
+        counts[a.type] += 1
+        performers[a.user] += 1
+    total = len(activities)
 
     if type_filter and type_filter.lower() != "all":
         wanted = type_filter.lower()
         activities = [a for a in activities if a.type == wanted]
 
-    return HiringActivityResponse(activities=activities[:limit])
+    return HiringActivityResponse(
+        activities=activities[:limit], total=total, counts=dict(counts), performers=dict(performers)
+    )
 
 
 @router.get("/candidates", response_model=list[CandidateOut])
@@ -713,7 +778,7 @@ def list_candidates(
     # Served from Redis when possible; uploads, jobs and human actions bump the client's cache version.
     cached = cached_model(
         "candidates",
-        current_user.client_id,
+        current_user.workspace_client_id,
         _CandidateList,
         lambda: _CandidateList(_list_candidates_uncached(db, current_user, job_id, status_filter)),
         extra=f"{current_user.id}:{job_id or ''}:{(status_filter or '').lower()}",
@@ -728,21 +793,21 @@ class _CandidateList(RootModel[list[CandidateOut]]):
 def _list_candidates_uncached(
     db: Session, current_user: User, job_id: str | None, status_filter: str | None
 ) -> list[CandidateOut]:
-    repair_profile_job_codes(db, current_user.client_id)
+    repair_profile_job_codes(db, current_user.workspace_client_id)
 
     # One query each for jobs and uploads, instead of several queries (and a signed-URL call) per candidate.
-    jobs = db.query(Job).filter(Job.client_id == current_user.client_id).all()
+    jobs = db.query(Job).filter(Job.client_id == current_user.workspace_client_id).all()
     jobs_by_code = {j.job_code: j for j in jobs if j.job_code}
     title_map = {code: j.title for code, j in jobs_by_code.items()}
-    job_code = next((j.job_code for j in jobs if j.id == job_id and j.user_id == current_user.id), None) if job_id else None
+    job_code = next((j.job_code for j in jobs if j.id == job_id and j.user_id == current_user.workspace_owner_id), None) if job_id else None
     uploads = (
         db.query(Candidate)
-        .filter(Candidate.client_id == current_user.client_id)
+        .filter(Candidate.client_id == current_user.workspace_client_id)
         .order_by(Candidate.updated_at.desc())
         .all()
     )
 
-    q = db.query(ScreenedProfile).filter(ScreenedProfile.client_id == current_user.client_id)
+    q = db.query(ScreenedProfile).filter(ScreenedProfile.client_id == current_user.workspace_client_id)
     if job_code:
         q = q.filter(ScreenedProfile.job_code == job_code)
     rows = q.all()
@@ -762,12 +827,12 @@ def _list_candidates_uncached(
         if job:
             data["job_id"] = job.id
             data["job"] = job.title
-        data = _merge_stored_profile_details(db, data, current_user.client_id, uploads)
+        data = _merge_stored_profile_details(db, data, current_user.workspace_client_id, uploads)
         results.append(_candidate_out_from_dict(data))
 
     # Include pending upload placeholders not yet written to Screened profile
     pending_q = db.query(Candidate).filter(
-        Candidate.user_id == current_user.id,
+        Candidate.user_id == current_user.workspace_owner_id,
         Candidate.screening_status.in_(["queued", "processing", "failed"]),
     )
     if job_id:
@@ -790,7 +855,7 @@ def get_candidate(
         db.query(ScreenedProfile)
         .filter(
             ScreenedProfile.row_id == candidate_id,
-            ScreenedProfile.client_id == current_user.client_id,
+            ScreenedProfile.client_id == current_user.workspace_client_id,
         )
         .first()
     )
@@ -799,18 +864,18 @@ def get_candidate(
         data = _enrich_screened_out(data, row)
         job = (
             db.query(Job)
-            .filter(Job.client_id == current_user.client_id, Job.job_code == row.job_code)
+            .filter(Job.client_id == current_user.workspace_client_id, Job.job_code == row.job_code)
             .first()
         )
         if job:
             data["job_id"] = job.id
             data["job"] = job.title
-        data = _merge_stored_profile_details(db, data, current_user.client_id)
+        data = _merge_stored_profile_details(db, data, current_user.workspace_client_id)
         return _candidate_out_from_dict(data)
 
     c = (
         db.query(Candidate)
-        .filter(Candidate.id == candidate_id, Candidate.user_id == current_user.id)
+        .filter(Candidate.id == candidate_id, Candidate.user_id == current_user.workspace_owner_id)
         .first()
     )
     if not c:
@@ -830,7 +895,7 @@ def download_candidate_resume(
         db.query(ScreenedProfile)
         .filter(
             ScreenedProfile.row_id == candidate_id,
-            ScreenedProfile.client_id == current_user.client_id,
+            ScreenedProfile.client_id == current_user.workspace_client_id,
         )
         .first()
     )
@@ -839,7 +904,7 @@ def download_candidate_resume(
     else:
         c = (
             db.query(Candidate)
-            .filter(Candidate.id == candidate_id, Candidate.user_id == current_user.id)
+            .filter(Candidate.id == candidate_id, Candidate.user_id == current_user.workspace_owner_id)
             .first()
         )
         if not c:
@@ -850,15 +915,23 @@ def download_candidate_resume(
     if not url:
         raise HTTPException(status_code=404, detail="No resume file is available for this candidate")
 
-    try:
-        with httpx.Client(timeout=60.0, follow_redirects=True) as client:
-            upstream = client.get(url)
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="Could not fetch the resume file") from exc
-    if upstream.status_code == 404:
-        raise HTTPException(status_code=404, detail="Resume file was not found in storage")
-    if upstream.status_code >= 400 or not upstream.content:
-        raise HTTPException(status_code=502, detail="Could not fetch the resume file")
+    if storage.is_local():  # development storage: read the file directly instead of fetching a link
+        try:
+            upstream = SimpleNamespace(
+                status_code=200, content=storage.download_resume_bytes(file_path or ""), headers={}
+            )
+        except StorageError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+    else:
+        try:
+            with httpx.Client(timeout=60.0, follow_redirects=True) as client:
+                upstream = client.get(url)
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail="Could not fetch the resume file") from exc
+        if upstream.status_code == 404:
+            raise HTTPException(status_code=404, detail="Resume file was not found in storage")
+        if upstream.status_code >= 400 or not upstream.content:
+            raise HTTPException(status_code=502, detail="Could not fetch the resume file")
 
     source_name = (file_path or "").split("/")[-1]
     ext = source_name.rsplit(".", 1)[-1].lower() if "." in source_name else "pdf"
@@ -874,6 +947,21 @@ def download_candidate_resume(
     )
 
 
+def _merge_note(stored: str | None, evaluation: str | None, note: str) -> str:
+    """Return the stored note text with `note` applied where it belongs.
+
+    Each action (Shortlisted, Human Review, Rejected) keeps its own note, so a note written while shortlisting is never
+    shown in, or overwritten by, the other actions. A save with no action (the Edit Note dialog) sets the general note.
+    """
+    general, by_action = split_action_notes(stored)
+    key = action_note_key(evaluation)
+    if key:
+        by_action[key] = note.strip()
+    else:
+        general = note.strip()
+    return join_action_notes(general, by_action)
+
+
 @router.patch("/candidates/{candidate_id}/workflow", response_model=CandidateOut)
 def update_candidate_workflow(
     candidate_id: str,
@@ -883,12 +971,15 @@ def update_candidate_workflow(
 ):
     eval_value = payload.humanEvaluation or payload.human_evaluation
     note_value = payload.humanNote if payload.humanNote is not None else payload.human_note
+    # Rejecting a candidate needs a written reason (checked here as well as in the dialog, so a direct API call cannot skip it).
+    if (eval_value or "").strip().lower() == "rejected" and not (note_value or "").strip():
+        raise HTTPException(status_code=400, detail="Rejection reason is required.")
 
     row = (
         db.query(ScreenedProfile)
         .filter(
             ScreenedProfile.row_id == candidate_id,
-            ScreenedProfile.client_id == current_user.client_id,
+            ScreenedProfile.client_id == current_user.workspace_client_id,
         )
         .first()
     )
@@ -898,7 +989,7 @@ def update_candidate_workflow(
         # Live Screened profile table has no note / availability column, so both ride along in the summary.
         if note_value is not None or payload.availability is not None:
             base, cur_note, cur_avail = split_summary_markers(row.summary)
-            note = cur_note if note_value is None else note_value.strip()
+            note = cur_note if note_value is None else _merge_note(cur_note, eval_value, note_value)
             avail = cur_avail if payload.availability is None else payload.availability.strip()
             parts = [(base or "").rstrip()]
             if note:
@@ -907,13 +998,13 @@ def update_candidate_workflow(
                 parts.append(f"[Availability]\n{avail}")
             row.summary = "\n\n".join(x for x in parts if x).strip()
         db.commit()
-        invalidate_client(current_user.client_id)
+        invalidate_client(current_user.workspace_client_id)
         db.refresh(row)
         data = screened_to_candidate_dict(row)
         data = _enrich_screened_out(data, row)
         job = (
             db.query(Job)
-            .filter(Job.client_id == current_user.client_id, Job.job_code == row.job_code)
+            .filter(Job.client_id == current_user.workspace_client_id, Job.job_code == row.job_code)
             .first()
         )
         if job:
@@ -923,7 +1014,7 @@ def update_candidate_workflow(
 
     c = (
         db.query(Candidate)
-        .filter(Candidate.id == candidate_id, Candidate.user_id == current_user.id)
+        .filter(Candidate.id == candidate_id, Candidate.user_id == current_user.workspace_owner_id)
         .first()
     )
     if not c:
@@ -933,12 +1024,12 @@ def update_candidate_workflow(
         c.human_evaluation = eval_value
         c.status = eval_value
     if note_value is not None:
-        c.human_note = note_value
+        c.human_note = _merge_note(c.human_note, eval_value, note_value)
     if payload.availability is not None:
         c.availability = payload.availability
 
     db.commit()
-    invalidate_client(current_user.client_id)
+    invalidate_client(current_user.workspace_client_id)
     db.refresh(c)
     job = db.get(Job, c.job_id)
     return _candidate_out_legacy(c, job.title if job else None)
@@ -967,10 +1058,10 @@ def _queue_screening(
     if local_ids:
         background_tasks.add_task(_run_screening_batch, local_ids)
     db.commit()
-    invalidate_client(current_user.client_id)
+    invalidate_client(current_user.workspace_client_id)
     return UploadResponse(
         message="Resumes stored and queued for AI screening",
-        client_id=current_user.client_id,
+        client_id=current_user.workspace_client_id,
         job_id=job.id,
         job_code=job.job_code,
         uploaded=uploaded_meta,
@@ -1000,6 +1091,19 @@ def _run_screening_task(candidate_id: str) -> None:
         db.close()
 
 
+@router.get("/screening/usage", response_model=ScreeningUsage)
+def screening_usage(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Profile screenings used in the current monthly cycle, and what is left on the plan."""
+    return usage_snapshot(db, current_user)
+
+
+_usage_locks: dict[str, asyncio.Lock] = {}
+
+
+def _usage_lock(user_id: str) -> asyncio.Lock:
+    return _usage_locks.setdefault(user_id, asyncio.Lock())
+
+
 @router.post("/screening/upload", response_model=UploadResponse)
 async def upload_resumes_for_screening(
     background_tasks: BackgroundTasks,
@@ -1013,70 +1117,200 @@ async def upload_resumes_for_screening(
     Resumes are stored in Supabase Storage bucket `Resume`, then screened one by one by the RAG worker,
     which writes the final row into Screened profile_Multitenent Profile screening.
     """
-    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.id).first()
+    job = db.query(Job).filter(Job.id == job_id, Job.user_id == current_user.workspace_owner_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found. Select a valid job before uploading.")
 
     if not files:
         raise HTTPException(status_code=400, detail="At least one resume is required")
 
-    plans.check_upload_allowed(db, current_user, [f.filename or "resume.pdf" for f in files])
+    plans._require_active(current_user)  # upstream guard: the plan must be active
+    # The limit follows the user's plan.
+    upload_limit = max_resumes_per_upload(current_user.workspace_plan_owner.plan)
+    if len(files) > upload_limit:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Maximum {upload_limit} resumes allowed per upload on your plan",
+        )
+
+    # Read and size-check every file BEFORE anything is stored, so a rejected batch leaves nothing behind. The sizes are
+    # measured from the bytes actually received, in chunks, and reading stops the moment a limit is passed.
+    total_limit = max_upload_total_bytes(current_user.workspace_plan_owner.plan)
+    total_read = 0
+    contents: list[bytes] = []
+    for f in files:
+        filename = f.filename or "resume.pdf"
+        lower = filename.lower()
+        is_word = lower.endswith(".doc") or lower.endswith(".docx")
+        if not (lower.endswith(".pdf") or is_word):
+            raise HTTPException(status_code=400, detail=f"Unsupported file type: {filename}")
+        if is_word and not allows_word_docs(current_user.workspace_plan_owner.plan):
+            raise HTTPException(status_code=400, detail=f'"{filename}" is not a PDF. Your plan accepts PDF resumes only.')
+
+        chunks: list[bytes] = []
+        size = 0
+        while True:
+            chunk = await f.read(_READ_CHUNK)
+            if not chunk:
+                break
+            size += len(chunk)
+            total_read += len(chunk)
+            if size > MAX_RESUME_BYTES:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f'"{filename}" exceeds the {MAX_RESUME_BYTES // (1024 * 1024)} MB limit. Each resume must be {MAX_RESUME_BYTES // (1024 * 1024)} MB or smaller.',
+                )
+            if total_read > total_limit:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"The upload is larger than {total_limit // (1024 * 1024)} MB, the total allowed per batch on your plan. Upload fewer or smaller resumes.",
+                )
+            chunks.append(chunk)
+        if size == 0:
+            raise HTTPException(status_code=400, detail=f"Empty file: {filename}")
+        contents.append(b"".join(chunks))
 
     uploaded_meta: list[dict] = []
     multipart_files = []
 
-    for f in files:
-        filename = f.filename or "resume.pdf"
-        lower = filename.lower()
-        if not (lower.endswith(".pdf") or lower.endswith(".doc") or lower.endswith(".docx")):
-            raise HTTPException(status_code=400, detail=f"Unsupported file type: {filename}")
+    # Monthly "Profile screenings" allowance. The check and the creation of the candidates (which reserves the slots) happen
+    # under a per-user lock and a row lock on the user (Postgres), so concurrent uploads cannot exceed the allowance.
+    async with _usage_lock(current_user.workspace_owner_id):
+        db.query(User).filter(User.id == current_user.workspace_owner_id).with_for_update().first()
+        usage = usage_snapshot(db, current_user)
+        if usage["limit"] is not None and len(files) > usage["remaining"]:
+            plan_name = usage["plan"]
+            resets = usage["period_end"].strftime("%d %b %Y")
+            # Starter and Growth can buy extra profiles (Pricing page); Free and others can only upgrade.
+            pl = str(plan_name).lower()
+            more = ("Purchase extra profiles" if pl == "growth"  # Growth has no higher self-serve plan to upgrade to
+                    else "Upgrade your plan or purchase extra profiles" if pl == "starter" else "Upgrade your plan")
+            if usage["remaining"] <= 0 and usage["used"] < usage["limit"]:
+                # The rest of the allowance is reserved by resumes still being screened (it comes back if one fails).
+                detail = (f"All your remaining profile screenings are already in progress on the {plan_name} plan. "
+                          "Please wait for them to finish, then try again.")
+            elif usage["remaining"] <= 0:
+                detail = (f"You've used all {usage['limit']} profile screenings for this month on the {plan_name} plan. "
+                          f"Your allowance resets on {resets}. {more} to screen more profiles.")
+            else:
+                detail = (f"You have {usage['remaining']} profile screening{'s' if usage['remaining'] != 1 else ''} left this month "
+                          f"on the {plan_name} plan, but selected {len(files)} resumes. "
+                          + ("Remove some resumes or purchase extra profiles." if more == "Purchase extra profiles" else "Remove some resumes, upgrade your plan or purchase extra profiles." if "extra" in more else "Remove some resumes or upgrade your plan."))
+            raise HTTPException(status_code=403, detail=detail)
 
-        content = await f.read()
-        if not content:
-            raise HTTPException(status_code=400, detail=f"Empty file: {filename}")
+        for f, content in zip(files, contents):
+            filename = f.filename or "resume.pdf"
 
-        candidate = Candidate(
-            user_id=current_user.id,
-            client_id=current_user.client_id,
-            job_id=job.id,
-            name=filename.rsplit(".", 1)[0].replace("_", " ").title(),
-            resume_filename=filename,
-            status="Pending",
-            screening_status="processing",
-        )
-        db.add(candidate)
-        db.flush()
-
-        try:
-            stored = upload_resume_bytes(
-                content=content,
-                filename=filename,
-                client_id=current_user.client_id,
-                job_code=job.job_code,
-                candidate_id=candidate.id,
-                content_type=f.content_type,
+            candidate = Candidate(
+                user_id=current_user.workspace_owner_id,
+                client_id=current_user.workspace_client_id,
+                job_id=job.id,
+                name=filename.rsplit(".", 1)[0].replace("_", " ").title(),
+                resume_filename=filename,
+                status="Pending",
+                screening_status="processing",
             )
-        except StorageError as exc:
-            db.rollback()
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+            db.add(candidate)
+            db.flush()
 
-        candidate.file_path = stored["file_path"]
-        candidate.resume_url = stored["resume_url"]
+            try:
+                stored = upload_resume_bytes(
+                    content=content,
+                    filename=filename,
+                    client_id=current_user.workspace_client_id,
+                    job_code=job.job_code,
+                    candidate_id=candidate.id,
+                    content_type=f.content_type,
+                )
+            except StorageError as exc:
+                db.rollback()
+                # 503, not 502: a proxy such as Cloudflare replaces the body of any 502/504 an origin sends with its
+                # own error page, which turned this message into a bare "Request failed (502)" in the browser.
+                raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-        uploaded_meta.append(
-            {
-                "candidate_id": candidate.id,
-                "resume_filename": filename,
-                "file_path": stored["file_path"],
-                "resume_url": stored["resume_url"],
-                "size": len(content),
-            }
-        )
-        multipart_files.append(
-            ("files", (filename, content, f.content_type or "application/pdf"))
-        )
+            candidate.file_path = stored["file_path"]
+            candidate.resume_url = stored["resume_url"]
 
-    db.commit()
-    invalidate_client(current_user.client_id)
+            uploaded_meta.append(
+                {
+                    "candidate_id": candidate.id,
+                    "resume_filename": filename,
+                    "file_path": stored["file_path"],
+                    "resume_url": stored["resume_url"],
+                    "size": len(content),
+                }
+            )
+            multipart_files.append(
+                ("files", (filename, content, f.content_type or "application/pdf"))
+            )
+
+        db.commit()
+    invalidate_client(current_user.workspace_client_id)
 
     return _queue_screening(db, background_tasks, current_user, job, uploaded_meta)
+
+
+@router.get("/screening/batch")
+def screening_batch_status(
+    ids: str = Query("", description="Comma-separated candidate ids from an upload"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Live status of the resumes of one upload: queued/processing, completed, or failed (with the reason)."""
+    wanted = [i.strip() for i in ids.split(",") if i.strip()][:100]
+    rows = db.query(Candidate).filter(Candidate.user_id == current_user.workspace_owner_id, Candidate.id.in_(wanted)).all() if wanted else []
+    by_id = {c.id: c for c in rows}
+    return [
+        {
+            "candidate_id": c.id,
+            "resume_filename": c.resume_filename,
+            "name": c.name,
+            "screening_status": c.screening_status,
+            "reason": (c.remarks or "") if c.screening_status == "failed" else None,
+        }
+        for c in (by_id[i] for i in wanted if i in by_id)
+    ]
+
+
+class RetryRequest(BaseModel):
+    candidate_ids: list[str]
+
+
+@router.post("/screening/retry", response_model=UploadResponse)
+async def retry_failed_screenings(
+    payload: RetryRequest,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Screen failed resumes again. Only the caller's own failed candidates are touched (completed ones are never
+    re-run or duplicated), and the monthly allowance is checked again because a retry reserves a slot while it runs."""
+    plans._require_active(current_user)
+    async with _usage_lock(current_user.workspace_owner_id):
+        db.query(User).filter(User.id == current_user.workspace_owner_id).with_for_update().first()
+        rows = (
+            db.query(Candidate)
+            .filter(Candidate.user_id == current_user.workspace_owner_id, Candidate.id.in_(payload.candidate_ids[:100]),
+                    Candidate.screening_status == "failed", Candidate.file_path.isnot(None))
+            .all()
+        )
+        if not rows:
+            raise HTTPException(status_code=400, detail="There are no failed resumes to retry.")
+        usage = usage_snapshot(db, current_user)
+        if usage["limit"] is not None and len(rows) > usage["remaining"]:
+            raise HTTPException(
+                status_code=403,
+                detail=f"You have {max(usage['remaining'], 0)} profile screening(s) left this month on the {usage['plan']} plan, "
+                       f"but are retrying {len(rows)} resume(s).",
+            )
+        job = db.get(Job, rows[0].job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="The job for these resumes no longer exists.")
+        meta = []
+        for c in rows:
+            c.screening_status = "processing"
+            c.remarks = None
+            meta.append({"candidate_id": c.id, "resume_filename": c.resume_filename, "file_path": c.file_path,
+                         "resume_url": c.resume_url, "size": 0})
+        db.commit()
+    return _queue_screening(db, background_tasks, current_user, job, meta)

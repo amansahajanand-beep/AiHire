@@ -31,6 +31,10 @@ def extract_text(filename: str, data: bytes, allow_ocr: bool = True) -> str:
     elif lower.endswith(".pdf"):
         from pypdf import PdfReader
 
+        # Not a PDF at all (wrong file renamed to .pdf, empty upload): fail clearly now instead of paying for an AI read
+        # that cannot succeed. A real PDF that is merely damaged still falls through to the model below.
+        if b"%PDF-" not in data[:1024]:
+            raise ValueError("This file is not a valid PDF, so it could not be read")
         try:
             reader = PdfReader(io.BytesIO(data))
             text = "\n".join((page.extract_text() or "") for page in reader.pages)

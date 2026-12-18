@@ -37,6 +37,15 @@ const HEAD_TAGS = [
   ['meta[name="twitter:title"]', 'content', (d) => d.metaTitle],
   ['meta[name="twitter:description"]', 'content', (d) => d.metaDescription],
   ['meta[name="twitter:url"]', 'content', (d, url) => url],
+  // Optional per-document share image (only documents that define `shareImage` change these tags).
+  ['meta[property="og:image"]', 'content', (d) => d.shareImage?.url],
+  ['meta[property="og:image:secure_url"]', 'content', (d) => d.shareImage?.url],
+  ['meta[property="og:image:type"]', 'content', (d) => d.shareImage?.type],
+  ['meta[property="og:image:width"]', 'content', (d) => d.shareImage?.width],
+  ['meta[property="og:image:height"]', 'content', (d) => d.shareImage?.height],
+  ['meta[property="og:image:alt"]', 'content', (d) => d.shareImage?.alt],
+  ['meta[name="twitter:image"]', 'content', (d) => d.shareImage?.url],
+  ['meta[name="twitter:image:alt"]', 'content', (d) => d.shareImage?.alt],
 ];
 
 function useHead(doc, url) {
@@ -44,9 +53,10 @@ function useHead(doc, url) {
     const restore = [];
     HEAD_TAGS.forEach(([selector, attr, value]) => {
       const el = document.head.querySelector(selector);
-      if (!el) return;
+      const next = value(doc, url);
+      if (!el || next == null) return;
       restore.push([el, attr, el.getAttribute(attr)]);
-      el.setAttribute(attr, value(doc, url));
+      el.setAttribute(attr, next);
     });
     return () => {
       restore.forEach(([el, attr, old]) => el.setAttribute(attr, old));
@@ -80,7 +90,7 @@ export default function LegalPage({ doc, other, noSchema = false, noKeywords = f
       </Link>
 
       <header className="mt-6 max-w-[760px]">
-        <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-indigo-600">Legal</p>
+        <p className="font-mono text-[11px] tracking-[0.14em] uppercase text-indigo-600">Legal</p>
         <h1 className="mt-3 text-[34px] sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.05] text-slate-900">{doc.title}</h1>
         <p className="mt-3 text-[13px] font-medium text-slate-600">Last updated: {LEGAL_UPDATED}</p>
         <p className="mt-5 text-[15px] leading-relaxed text-slate-700">{doc.intro}</p>
@@ -89,13 +99,13 @@ export default function LegalPage({ doc, other, noSchema = false, noKeywords = f
       <div className="mt-8 grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14">
         <nav aria-label={`${doc.title} contents`} className="lg:sticky lg:top-24 lg:self-start">
           <p className="text-[12px] font-bold uppercase tracking-wider text-slate-900">On this page</p>
-          <ul className="mt-3 space-y-1.5 border-l border-slate-200 pl-4">
+          <ul className="mt-3 space-y-0.5 border-l border-slate-200 pl-4 lg:space-y-1.5">
             {doc.sections.map((s) => (
               <li key={s.id}>
                 <button
                   type="button"
                   onClick={() => scrollToSection(s.id)}
-                  className="bounce-link inline-block py-1 text-left text-[13px] font-medium text-slate-700 hover:text-indigo-700"
+                  className="bounce-link inline-flex min-h-10 items-center py-1 text-left text-[13px] font-medium text-slate-700 hover:text-indigo-700"
                 >
                   {s.title}
                 </button>
