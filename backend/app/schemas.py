@@ -105,6 +105,7 @@ class UserOut(BaseModel):
     created_at: datetime
     role: str = "Admin"  # "Admin" for an owner; "Admin" or "Member" for someone invited into a workspace
     is_workspace_member: bool = False  # True when this account works inside another owner's workspace
+    is_super_admin: bool = False  # lets the UI show the Admin Panel link; the server checks it again on every /api/admin call
 
     model_config = {"from_attributes": True}
 

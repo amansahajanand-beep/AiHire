@@ -62,7 +62,7 @@ export const PLANS = [
   {
     id: 'starter',
     name: 'Starter',
-    price: '₹999',
+    price: '₹699',
     per: '/ month',
     tagline: 'For Individuals & Small Teams',
     cta: { label: 'Get Started', to: '/register', continueTo: '/pricing/starter', requiresAuth: true },
@@ -88,7 +88,7 @@ export const PLANS = [
   {
     id: 'growth',
     name: 'Growth',
-    price: '₹1,999',
+    price: '₹1,599',
     per: '/ month',
     tagline: 'For Recruiters & Growing Agencies',
     popular: true,
@@ -172,8 +172,8 @@ export const DURATION = {
   ],
   // Duration plans exist for Starter and Growth only. `addOn` is the one-month Advanced Intelligence price.
   plans: [
-    { id: 'starter', name: 'Starter', monthly: 999, profiles: 100, addOn: 299, extraProfile: 15 },
-    { id: 'growth', name: 'Growth', monthly: 1999, profiles: 300, addOn: 199, extraProfile: 10 },
+    { id: 'starter', name: 'Starter', monthly: 699, profiles: 100, addOn: 299, extraProfile: 15 },
+    { id: 'growth', name: 'Growth', monthly: 1599, profiles: 300, addOn: 199, extraProfile: 10 },
   ],
   note: {
     before: 'Prices in ₹. [',

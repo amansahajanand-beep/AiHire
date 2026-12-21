@@ -105,7 +105,7 @@ export default function PlanUsageTiles({ plan, usage = {}, className = '' }) {
         );
       })}
     </div>
-    {(exhausted || low) && <div ref={extraRef} data-extra-flash={flash ? 'on' : undefined} className={`mt-3.5 rounded-2xl ${flash ? 'extra-flash' : ''}`}><ExtraProfiles planId={info.id} low={low} /></div>}
+    {(exhausted || low || (info.id === 'starter' && extraPrice != null)) && <div ref={extraRef} data-extra-flash={flash ? 'on' : undefined} className={`mt-3.5 rounded-2xl ${flash ? 'extra-flash' : ''}`}><ExtraProfiles planId={info.id} low={low} usedUp={exhausted} /></div>}
     </div>
   );
 }
@@ -129,8 +129,8 @@ export function PlanUsageCard({ plan, status, usage }) {
             </span>
           )}
         </div>
-        {info.isFree ? (
-          // Free: a filled button (it navigates, so the address is not shown in the status bar on hover).
+        {info.isFree || info.id === 'starter' ? (
+          // Free and Starter: a filled button (it navigates, so the address is not shown in the status bar on hover).
           <button
             type="button"
             onClick={() => navigate('/pricing')}

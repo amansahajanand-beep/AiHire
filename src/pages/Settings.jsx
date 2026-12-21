@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarDays, CircleUser, Building2, Users, Bell, Plug, CreditCard, Camera, Mail, Hash, Briefcase, LayoutGrid, Plus, Check } from 'lucide-react';
+import { CalendarDays, CircleUser, Building2, Users, Bell, Plug, CreditCard, Camera, Mail, Hash, Briefcase, LayoutGrid, Plus, Check, Trash2 } from 'lucide-react';
 import { getStoredUser, setAuthSession } from '../api/config';
 import { INTEGRATIONS_ENABLED } from '../config/site';
 import { fetchMe, updateProfile, setAvatar, removeAvatar } from '../api/auth';
@@ -8,6 +8,7 @@ import { getInitials, resizeImageToDataUrl } from '../utils/helpers';
 import { useAppDispatch } from '../store/hooks';
 import { fetchDashboardTotals } from '../store/slices/dashboardSlice';
 import { fetchJobs } from '../store/slices/jobsSlice';
+import Button from '../components/ui/Button';
 import ChangePasswordCard from '../components/auth/ChangePasswordCard';
 import UserManagement from '../components/workspace/UserManagement';
 import Invoices from '../components/billing/Invoices';
@@ -81,6 +82,14 @@ export default function Settings() {
   // A saved link to the switched-off Integrations tab lands on Profile, with a notice.
   const integrationsOff = !INTEGRATIONS_ENABLED && requested === 'integrations';
   const [activeSection, setActiveSection] = useState(settingsNav.some((n) => n.id === requested) ? requested : 'profile');
+  // One address for Settings: /settings (sidebar, header menu) and /settings?section=profile (profile menu) both end up on
+  // /settings?section=profile, so every way in shows the same URL. Any other query parameter is kept.
+  useEffect(() => {
+    if (requested) return;
+    const next = new URLSearchParams(searchParams);
+    next.set('section', 'profile');
+    setSearchParams(next, { replace: true });
+  }, [requested, searchParams, setSearchParams]);
   // Follow the ?section= link while already on this page (e.g. the account chip in the top bar).
   useEffect(() => {
     if (requested && settingsNav.some((n) => n.id === requested)) setActiveSection(requested);
@@ -96,6 +105,13 @@ export default function Settings() {
   const [saveError, setSaveError] = useState('');
   const fileInputRef = useRef(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false); // the "Remove photo?" confirmation popup
+  useEffect(() => {
+    if (!confirmRemovePhoto) return undefined;
+    const onKey = (e) => e.key === 'Escape' && !photoBusy && setConfirmRemovePhoto(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirmRemovePhoto, photoBusy]);
   const [photoError, setPhotoError] = useState('');
   const [companyName, setCompanyName] = useState(storedUser?.company || '');
   const [saved, setSaved] = useState(false);
@@ -215,6 +231,7 @@ export default function Settings() {
       setPhotoError(err.message || 'Could not remove your picture');
     } finally {
       setPhotoBusy(false);
+      setConfirmRemovePhoto(false);
     }
   };
 
@@ -247,7 +264,7 @@ export default function Settings() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        <nav data-tour="settings-menu" className="w-full lg:w-[188px] shrink-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+        <nav data-tour="settings-menu" className="w-full lg:w-[188px] lg:sticky lg:top-4 shrink-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
           {settingsNav.map(({ id, label, hint, icon: Icon, group }, i) => (
             <div key={id} className="contents lg:block">
               {(i === 0 || settingsNav[i - 1].group !== group) && (
@@ -313,10 +330,10 @@ export default function Settings() {
                         <button
                           type="button"
                           disabled={photoBusy}
-                          onClick={handlePhotoRemove}
-                          className="h-8 px-2 text-meta font-medium text-slate-500 hover:text-slate-800 disabled:opacity-60"
+                          onClick={() => setConfirmRemovePhoto(true)}
+                          className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 text-ui font-medium text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:opacity-60"
                         >
-                          Remove
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" /> Remove
                         </button>
                       )}
                       <button type="button" disabled={photoBusy} onClick={() => fileInputRef.current?.click()} className={outlineBtn}>
@@ -367,18 +384,21 @@ export default function Settings() {
                 </Row>
                 <Row label="Phone Number" hint="Optional">
                   <div className="flex items-center gap-3 max-w-sm">
+                    <div className="flex min-w-0 flex-1 items-stretch">
+                    <span aria-hidden="true" className="inline-flex shrink-0 items-center rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-3 text-ui font-medium text-slate-600">+91</span>
                     <input
                       type="tel"
                       inputMode="numeric"
                       autoComplete="tel-national"
                       maxLength={10}
-                      aria-label="Phone number (10 digits)"
+                      aria-label="Mobile number, 10 digits, country code +91"
                       value={profile.phone}
                       disabled={!phoneEditable}
                       placeholder="e.g. 9876543210"
                       onChange={(e) => setProfile({ ...profile, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                      className={`${inputClass} ${lockedClass}`}
+                      className={`${inputClass} ${lockedClass} !rounded-l-none`}
                     />
+                    </div>
                     {savedPhone && !editingPhone && (
                       <button type="button" onClick={() => setEditingPhone(true)} className={editLink}>Edit</button>
                     )}
@@ -561,6 +581,35 @@ export default function Settings() {
           )}
         </div>
       </div>
+
+      {confirmRemovePhoto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={() => !photoBusy && setConfirmRemovePhoto(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-photo-title"
+            aria-describedby="remove-photo-message"
+            className="w-full max-w-sm bg-white rounded-2xl shadow-xl border border-slate-200 p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="remove-photo-title" className="dialog-title">Remove Photo?</h2>
+            <p id="remove-photo-message" className="text-ui text-slate-500 mt-1.5">
+              Are you sure you want to remove your profile photo? Your initials will be shown instead.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <Button variant="secondary" onClick={() => setConfirmRemovePhoto(false)} disabled={photoBusy} autoFocus>
+                Cancel
+              </Button>
+              <Button onClick={handlePhotoRemove} disabled={photoBusy}>
+                {photoBusy ? 'Removing...' : 'Remove'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

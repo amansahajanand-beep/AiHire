@@ -5,7 +5,6 @@ import {
 } from 'lucide-react';
 import { login, resendVerification } from '../api/auth';
 import { resolvePostAuthPath } from '../api/postAuthTarget';
-import logo from '../assets/logo.png';
 import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
@@ -17,8 +16,8 @@ const LOGIN_SEO = {
   title: ROUTE_TITLES['/login'],
   description: 'Log in to your HireScop account to screen resumes, review candidate reports and manage your recruitment activities with ease.',
   path: '/login',
-  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
-  image: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
+  // Share image for this page: the HireScop header logo (380 x 132 WebP in /public).
+  image: { url: 'https://hirescop.com/assets/logo.webp', type: 'image/webp', width: '400', height: '122', alt: 'HireScop logo' },
 };
 
 export default function Login() {
@@ -72,8 +71,8 @@ export default function Login() {
       {/* Left: logo, centred form, footer */}
       <div className="relative flex flex-col min-h-[640px] lg:min-h-screen">
         <div className="px-6 sm:px-8 pt-6">
-          <Link to="/" aria-label="HireScop home" className="inline-flex">
-            <img src={logo} alt="HireScop" className="h-10 w-auto max-w-[190px] object-contain object-left" />
+          <Link to="/" aria-label="HireScop home" className="tap-target inline-flex">
+            <img src="/assets/logo.webp" width="400" height="122" alt="HireScop" className="h-10 w-auto max-w-[190px] object-contain object-left" />
           </Link>
         </div>
 
@@ -124,7 +123,7 @@ export default function Login() {
                   <input type="checkbox" className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 accent-indigo-600 focus:ring-indigo-500" />
                   <span className="text-xs text-slate-600">Remember me</span>
                 </label>
-                <Link to="/forgot-password" className="inline-block py-2 -my-2 text-xs font-medium text-indigo-600 hover:text-indigo-700">Forgot password?</Link>
+                <Link to="/forgot-password" className="inline-block py-3.5 -my-3.5 text-xs font-medium text-indigo-600 hover:text-indigo-700">Forgot password?</Link>
               </div>
 
               <button

@@ -20,20 +20,38 @@ def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(plain, hashed)
 
 
-def create_access_token(subject: str) -> str:
-    expire = datetime.utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
-    return jwt.encode({"sub": subject, "exp": expire}, settings.secret_key, algorithm=ALGORITHM)
+def token_expiry(now: datetime | None = None) -> datetime:
+    """When a token issued now stops working (whole seconds, because that is the precision a JWT `exp` has)."""
+    return (now or datetime.utcnow()).replace(microsecond=0) + timedelta(minutes=settings.access_token_expire_minutes)
 
 
-def decode_access_token(token: str) -> str | None:
+def create_access_token(subject: str, sid: str | None = None, expire: datetime | None = None) -> str:
+    """`sid` (optional) ties the token to a row in user_sessions, so Admin Panel login tracking can follow it. Tokens without one
+    (issued before tracking existed, or by code that does not track) work exactly as they always did."""
+    claims = {"sub": subject, "exp": expire or token_expiry()}
+    if sid:
+        claims["sid"] = sid
+    return jwt.encode(claims, settings.secret_key, algorithm=ALGORITHM)
+
+
+def decode_access_payload(token: str) -> tuple[str, str | None] | None:
+    """(user id, session id or None) for a valid login token, else None."""
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
         if payload.get("purpose"):  # reset tokens must not work as login tokens
             return None
         sub = payload.get("sub")
-        return str(sub) if sub else None
+        if not sub:
+            return None
+        sid = payload.get("sid")
+        return str(sub), (str(sid) if sid else None)
     except JWTError:
         return None
+
+
+def decode_access_token(token: str) -> str | None:
+    decoded = decode_access_payload(token)
+    return decoded[0] if decoded else None
 
 
 def _password_fingerprint(hashed_password: str) -> str:

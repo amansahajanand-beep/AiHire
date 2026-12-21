@@ -4,11 +4,10 @@ The number of people is capped by the plan's "Users" limit (pricing page)."""
 
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth import (
-    create_access_token,
     generate_client_id,
     hash_email_verification_token,
     hash_password,
@@ -23,6 +22,7 @@ from app.models import User, WorkspaceInvite
 from app.plan_limits import max_users
 from app.schemas import AuthResponse, InviteAcceptRequest, InviteCreateRequest, InvitePreview
 from app.routers.auth import user_out
+from app.session_tracking import issue_login_token
 
 router = APIRouter(prefix="/api/workspace", tags=["Workspace"])
 
@@ -190,7 +190,7 @@ def preview_invite(token: str, db: Session = Depends(get_db)):
 
 
 @router.post("/invites/accept", response_model=AuthResponse)
-def accept_invite(payload: InviteAcceptRequest, db: Session = Depends(get_db)):
+def accept_invite(payload: InviteAcceptRequest, request: Request, db: Session = Depends(get_db)):
     invite = _invite_for_token(db, payload.token)
     owner = db.get(User, invite.owner_id)
     existing = db.query(User).filter(User.email == invite.email).first()
@@ -244,4 +244,4 @@ def accept_invite(payload: InviteAcceptRequest, db: Session = Depends(get_db)):
     invite.accepted_user_id = user.id
     db.commit()
     db.refresh(user)
-    return AuthResponse(access_token=create_access_token(user.id), user=user_out(user))
+    return AuthResponse(access_token=issue_login_token(db, user, request), user=user_out(user))

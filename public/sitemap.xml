@@ -7,6 +7,11 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://hirescop.com/features/ai-resume-screening-software</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://hirescop.com/about-us</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

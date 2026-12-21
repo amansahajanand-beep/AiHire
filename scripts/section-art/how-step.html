@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1000px;height:720px;position:relative;overflow:hidden;font-family:Inter,system-ui,sans-serif;background:radial-gradient(rgba(107,71,230,.16) 1.5px,transparent 1.5px) 0 0/22px 22px,linear-gradient(160deg,#F4F1FF,#F8F7FE)}
+.win{position:absolute;left:70px;top:34px;width:860px;height:652px;background:#fff;border-radius:30px;border:2px solid #E6E0FF;box-shadow:0 50px 90px -40px rgba(60,40,140,.5);overflow:hidden}
+.top{height:58px;background:#F8F7FE;border-bottom:2px solid #EFEBFF;display:flex;align-items:center;gap:10px;padding:0 24px}
+.top i{width:14px;height:14px;border-radius:50%;background:#DDD6FE}
+.body{padding:34px 40px}
+.b{height:16px;border-radius:9px;background:#E8EAF0}.v{background:#7C3AED}.l{background:#C4B5FD}
+.row{display:flex;align-items:center;gap:20px}
+.chip{height:38px;border-radius:19px;background:#EDE9FE}
+.btn{height:60px;border-radius:18px;background:linear-gradient(90deg,#6D28D9,#4F46E5);box-shadow:0 16px 30px -14px rgba(91,63,216,.7)}
+.file{display:flex;align-items:center;gap:18px;height:78px;border-radius:18px;background:#fff;border:2px solid #EFEBFF;box-shadow:0 14px 26px -18px rgba(60,40,140,.5);padding:0 22px;margin-top:16px}
+.doc{width:34px;height:44px;border-radius:8px;background:#EDE9FE;border:2px solid #C4B5FD}
+.av{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#C4B5FD,#7C3AED);flex:none}
+.dot{width:40px;height:40px;border-radius:50%;background:#10B981;display:flex;align-items:center;justify-content:center;flex:none}
+.pill{height:44px;padding:0 20px;border-radius:22px;background:#ECFDF5;border:2px solid #A7F3D0;display:flex;align-items:center;gap:10px}
+.s{display:none}
+.h1{font-size:32px;font-weight:800;letter-spacing:-.02em;color:#0F0F1A}.sub{margin-top:6px;font-size:17px;color:#6B7280}
+.lab{font-size:14px;font-weight:700;color:#374151;letter-spacing:.01em}.fld{margin-top:8px;height:48px;border-radius:12px;background:#F5F6FA;border:2px solid #ECEEF4;display:flex;align-items:center;padding:0 16px;font-size:17px;font-weight:600;color:#111827}
+.tag{height:38px;padding:0 16px;border-radius:19px;background:#EDE9FE;color:#5B21B6;font-weight:700;font-size:15px;display:flex;align-items:center}
+.btn{margin-top:28px;height:58px;border-radius:16px;background:linear-gradient(90deg,#6D28D9,#4F46E5);color:#fff;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center;box-shadow:0 16px 30px -14px rgba(91,63,216,.7)}
+.btn2{height:58px;padding:0 34px;border-radius:16px;border:2px solid #E5E7EB;color:#374151;font-weight:700;font-size:19px;display:flex;align-items:center}
+.drop{margin-top:22px;height:150px;border-radius:20px;border:3px dashed #C4B5FD;background:#FAF9FF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}.drop b{font-size:20px;color:#5B21B6}.drop span{font-size:15px;color:#6B7280}
+.file{display:flex;align-items:center;gap:16px;height:68px;border-radius:16px;background:#fff;border:2px solid #EFEBFF;box-shadow:0 12px 22px -16px rgba(60,40,140,.5);padding:0 20px;margin-top:12px}.file b{font-size:18px;color:#111827;flex:1}.file i{font-style:normal;font-size:14px;color:#9CA3AF}
+.doc{width:44px;height:34px;border-radius:8px;background:#FEE2E2;color:#DC2626;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:0;height:34px}
+.cand{display:flex;align-items:center;gap:18px;height:92px;border-radius:18px;background:#fff;border:2px solid #EFEBFF;box-shadow:0 14px 24px -18px rgba(60,40,140,.5);padding:0 22px;margin-top:16px}
+.av{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#C4B5FD,#7C3AED);color:#fff;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none}
+.cn{flex:1}.cn b{font-size:19px;color:#111827}.bar{display:block;margin-top:10px;height:12px;border-radius:7px;background:#EDE9FE;overflow:hidden}.bar i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#8B5CF6,#4F46E5)}
+.sc{font-style:normal;font-weight:800;font-size:22px;padding:8px 16px;border-radius:12px}.g{background:#D1FAE5;color:#047857}.y{background:#FEF3C7;color:#B45309}
+.pill{height:42px;padding:0 20px;border-radius:21px;background:#D1FAE5;color:#047857;font-weight:800;font-size:16px;display:flex;align-items:center}
+.ring{position:relative;width:190px;height:190px;flex:none;text-align:center}.ring svg{position:absolute;left:0;top:0}.ring b{position:absolute;left:0;right:0;top:62px;font-size:54px;font-weight:800;color:#0F0F1A}.ring small{font-size:24px}.ring span{position:absolute;left:0;right:0;top:124px;font-size:15px;color:#6B7280;font-weight:600}
+ul{list-style:none;padding:0;margin-top:8px}li{font-size:16px;color:#1F2937;font-weight:500;margin-top:8px;padding-left:22px;position:relative}li:before{content:"";position:absolute;left:0;top:7px;width:10px;height:10px;border-radius:50%;background:#10B981}.gap li:before{background:#F59E0B}
+#s1 .row{margin-top:14px!important}#s1 .lab{margin-top:16px!important}#s1 .btn{margin-top:18px}#s1 .row .lab{margin-top:0!important}#s1 .fld{height:42px!important}#s1 .row:first-of-type{margin-top:20px!important}</style>
+<div class="win"><div class="top"><i></i><i></i><i></i><div class="b" style="width:220px;margin-left:30px;height:20px;background:#fff"></div></div><div class="body">
+<div class="s" id="s1"><div class="h1">Create Job</div><div class="sub">Add the role requirements AI will screen against</div>
+<div class="row" style="margin-top:26px;gap:26px"><div style="flex:1"><div class="lab">Job Title</div><div class="fld">Senior Product Designer</div></div><div style="flex:1"><div class="lab">Location</div><div class="fld">Austin, TX</div></div></div>
+<div class="row" style="margin-top:20px;gap:26px"><div style="flex:1"><div class="lab">Department</div><div class="fld">Design</div></div><div style="flex:1"><div class="lab">Experience</div><div class="fld">5+ years</div></div></div>
+<div class="lab" style="margin-top:22px">Required skills</div><div class="row" style="margin-top:10px;gap:12px"><span class="tag">Figma</span><span class="tag">Design Systems</span><span class="tag">User Research</span><span class="tag">Prototyping</span></div>
+<div class="lab" style="margin-top:22px">Qualifications</div><div class="fld" style="height:52px;margin-top:8px;color:#8B91A5;font-weight:500">Bachelor's degree in Design or a related field</div>
+<div class="btn">Publish Job</div></div>
+<div class="s" id="s2"><div class="h1">Upload Resumes</div><div class="sub">Add the resumes you have collected</div>
+<div class="drop"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><b>Drop resumes here</b><span>PDF or DOCX · up to 50 files</span></div>
+<div class="file"><span class="doc">PDF</span><b>Marisol_Vega_Resume.pdf</b><i>212 KB</i></div><div class="file"><span class="doc">PDF</span><b>Tobias_Lindgren_CV.pdf</b><i>184 KB</i></div><div class="file"><span class="doc">DOC</span><b>Imani_Okoye_Resume.docx</b><i>167 KB</i></div></div>
+<div class="s" id="s3"><div class="h1">AI Match Scores</div><div class="sub">Every candidate scored from 0 to 100 against the job</div>
+<div class="cand"><span class="av">MV</span><div class="cn"><b>Marisol Vega</b><span class="bar"><i style="width:94%"></i></span></div><em class="sc g">94</em></div>
+<div class="cand"><span class="av">TL</span><div class="cn"><b>Tobias Lindgren</b><span class="bar"><i style="width:88%"></i></span></div><em class="sc g">88</em></div>
+<div class="cand"><span class="av">IO</span><div class="cn"><b>Imani Okoye</b><span class="bar"><i style="width:81%"></i></span></div><em class="sc g">81</em></div>
+<div class="cand"><span class="av">HV</span><div class="cn"><b>Henrik Voss</b><span class="bar"><i style="width:58%"></i></span></div><em class="sc y">58</em></div></div>
+<div class="s" id="s4"><div class="row" style="gap:22px"><span class="av" style="width:72px;height:72px;font-size:24px">MV</span><div style="flex:1"><div class="h1" style="font-size:30px">Marisol Vega</div><div class="sub" style="margin-top:4px">Senior Product Designer</div></div><span class="pill">Recommended</span></div>
+<div class="row" style="margin-top:26px;gap:34px;align-items:flex-start"><div class="ring"><svg width="190" height="190" viewBox="0 0 190 190"><circle cx="95" cy="95" r="78" fill="none" stroke="#EDE9FE" stroke-width="18"/><circle cx="95" cy="95" r="78" fill="none" stroke="#10B981" stroke-width="18" stroke-linecap="round" stroke-dasharray="460 490" transform="rotate(-90 95 95)"/></svg><b>94</b><span>AI Match</span></div>
+<div style="flex:1"><div class="lab">Strengths</div><ul><li>7 years designing B2B SaaS products</li><li>Built a 120-component design system</li><li>Ran 40+ moderated research sessions</li></ul><div class="lab" style="margin-top:16px">Gaps</div><ul class="gap"><li>No direct HR software experience</li></ul></div></div>
+<div class="row" style="margin-top:26px;gap:16px"><div class="btn" style="margin:0;width:240px">Shortlist candidate</div><div class="btn2">Reject</div></div></div>
+</div></div>
+<script>document.getElementById('s'+(location.hash.slice(1)||1)).style.display='block'</script>

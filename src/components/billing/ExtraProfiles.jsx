@@ -38,7 +38,7 @@ const QTY_MAX = MAX_EXTRA_PROFILES;
  * "Need More Profile Screenings?" Shown when the plan's included monthly screenings are used up. UI only for now: the
  * button never opens a payment, adds credits or confirms anything. It just says the feature is coming.
  */
-export default function ExtraProfiles({ planId, low = null, className = '' }) {
+export default function ExtraProfiles({ planId, low = null, usedUp = true, className = '' }) {
   const price = extraProfilePrice(planId);
   const [raw, setRaw] = useState('1');
   const [note, setNote] = useState(false);
@@ -70,7 +70,7 @@ export default function ExtraProfiles({ planId, low = null, className = '' }) {
           <p className="mt-1 text-ui text-slate-600">
             {low
               ? <>Only <strong className="font-semibold text-slate-900">{low.remaining} of {low.limit}</strong> screenings remaining this month. </>
-              : 'You have used all the screenings included in your plan this month. '}
+              : usedUp ? 'You have used all the screenings included in your plan this month. ' : ''}
             Buy additional screening credits for just <strong className="font-semibold text-slate-900">{rupees(price)}</strong> per profile.
           </p>
         </div>

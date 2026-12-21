@@ -11,6 +11,7 @@ const VALID_ROUTES = new Set([
   '/',
   '/pricing',
   '/pricing/starter',
+  '/features/ai-resume-screening-software',
   '/about-us',
   '/contact-us',
   '/privacy-policy',

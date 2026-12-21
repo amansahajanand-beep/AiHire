@@ -26,8 +26,8 @@ export const PRODUCT_JSON_LD = {
   brand: { '@type': 'Brand', name: 'HireScop' },
   offers: [
     offer('Free', '10 profile screenings per month. Candidate Report, Executive Summary and Candidate Strengths. No card needed.', '0'),
-    offer('Starter', '100 profile screenings per month. Extra profiles at ₹15 each.', '999'),
-    offer('Growth', '300 profile screenings per month. 100-Point Evaluation included. Extra profiles at ₹10 each.', '1999'),
+    offer('Starter', '100 profile screenings per month. Extra profiles at ₹15 each.', '699'),
+    offer('Growth', '300 profile screenings per month. 100-Point Evaluation included. Extra profiles at ₹10 each.', '1599'),
     offer('Enterprise', '1,000+ profile screenings per month. Starting price. Cost per profile falls as volume grows.', '6000'),
   ],
 };

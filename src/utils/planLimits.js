@@ -5,7 +5,7 @@
 const PER_FILE_MB = 2;
 
 const LIMITS = {
-  free: { maxFiles: 10, docs: false },
+  free: { maxFiles: 5, docs: false },
   starter: { maxFiles: 10, docs: false },
   growth: { maxFiles: 50, docs: true },
   enterprise: { maxFiles: 100, docs: true },

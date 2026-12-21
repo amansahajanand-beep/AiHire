@@ -22,7 +22,9 @@ const CHAIN_LABEL = {
 };
 
 // Agents that are not available yet (status 'Coming Soon') are not shown on this page.
-const agents = automationAgents.filter((a) => a.status !== 'Coming Soon');
+// Cards follow the same order as the workflow chain above (JD Optimizer, Resume Screener, Ranker, Summary, Interview Questions).
+const chainPos = (name) => { const i = CHAIN.indexOf(name); return i === -1 ? CHAIN.length : i; };
+const agents = automationAgents.filter((a) => a.status !== 'Coming Soon').sort((a, b) => chainPos(a.name) - chainPos(b.name));
 
 const defaults = () => Object.fromEntries(agents.map((a) => [a.id, a.status]));
 const toStatus = (on) => (on ? 'Active' : 'Available');

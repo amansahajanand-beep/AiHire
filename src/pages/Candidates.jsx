@@ -404,7 +404,22 @@ export default function Candidates() {
         ) : error ? (
           <div className="p-8 text-center text-ui text-red-600">{error.message || 'Failed to load candidates'}</div>
         ) : (
-          <CandidateTable candidates={paged} showJob showScreenedOn />
+          <>
+            <CandidateTable candidates={paged} showJob showScreenedOn />
+            {/* A job is picked and nothing has been screened for it yet (not just "no match for the search"): say what to do next. */}
+            {jobFilter !== 'All' && filtered.length === 0 && !candidates.some((c) => c.jobId === jobFilter || c.job === jobFilter) && (
+              <div data-testid="no-resumes-yet" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+                <p className="text-ui font-medium text-slate-700">Upload Resumes to See Candidates Report</p>
+                <Link
+                  to={`/resume-screening?job=${encodeURIComponent(jobFilter)}`}
+                  className="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-ui font-semibold"
+                >
+                  <FileSearch className="w-3.5 h-3.5" strokeWidth={2} />
+                  Screen Resumes
+                </Link>
+              </div>
+            )}
+          </>
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-100">

@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:1000px;background:#fff;position:relative;overflow:hidden;font-family:Inter,system-ui,sans-serif}
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 75% 15%,#D9CCFF 0%,transparent 60%),radial-gradient(ellipse 60% 55% at 10% 95%,#CFE9FF 0%,transparent 60%),linear-gradient(160deg,#F5F2FF,#EEF3FF)}
+.blob{position:absolute;left:90px;top:110px;width:1000px;height:780px;border-radius:120px;background:rgba(255,255,255,.55);border:2px solid rgba(167,139,250,.35);transform:rotate(-4deg)}
+.sheet{position:absolute;width:420px;height:560px;background:#fff;border-radius:26px;border:2px solid #E6E0FF;box-shadow:0 40px 80px -30px rgba(60,40,140,.45);padding:34px}
+.av{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#C4B5FD,#7C3AED)}
+.bar{height:14px;border-radius:9px;background:#E6E8EF;margin-top:16px}
+.hi{background:#C4B5FD}.vi{background:#7C3AED}
+.row{display:flex;gap:18px;align-items:center}
+.pill{position:absolute;height:50px;border-radius:25px;background:#fff;border:2px solid #E6E0FF;box-shadow:0 18px 36px -18px rgba(60,40,140,.5);display:flex;align-items:center;gap:12px;padding:0 20px 0 12px}
+.dot{width:28px;height:28px;border-radius:50%;background:#10B981;display:flex;align-items:center;justify-content:center}
+.dot svg{width:15px;height:15px}
+.pb{height:12px;border-radius:7px;background:#DDD6FE}
+</style><div class="bg"></div><div class="blob"></div>
+<div class="sheet" style="left:140px;top:170px;transform:rotate(-9deg);opacity:.75"><div class="row"><div class="av" style="background:#E6E0FF"></div><div style="flex:1"><div class="bar" style="margin:0;width:60%"></div><div class="bar" style="width:40%"></div></div></div><div class="bar" style="margin-top:44px"></div><div class="bar" style="width:85%"></div><div class="bar" style="width:92%"></div><div class="bar" style="width:70%"></div></div>
+<div class="sheet" style="left:300px;top:130px;transform:rotate(5deg);opacity:.9"><div class="row"><div class="av" style="background:#DDD6FE"></div><div style="flex:1"><div class="bar" style="margin:0;width:55%"></div><div class="bar" style="width:38%"></div></div></div><div class="bar" style="margin-top:44px"></div><div class="bar" style="width:90%"></div><div class="bar" style="width:76%"></div><div class="bar" style="width:84%"></div></div>
+<div class="sheet" style="left:300px;top:250px;transform:rotate(-2deg);z-index:3;width:460px;height:640px">
+ <div class="row"><div class="av" style="width:78px;height:78px"></div><div style="flex:1"><div class="bar vi" style="margin:0;width:62%;height:18px"></div><div class="bar" style="width:42%"></div></div></div>
+ <div class="bar" style="margin-top:46px;width:34%;height:16px;background:#CBD5E1"></div>
+ <div class="bar hi" style="width:96%"></div><div class="bar" style="width:88%"></div><div class="bar hi" style="width:92%"></div><div class="bar" style="width:70%"></div>
+ <div class="bar" style="margin-top:40px;width:30%;height:16px;background:#CBD5E1"></div>
+ <div class="bar hi" style="width:90%"></div><div class="bar" style="width:80%"></div><div class="bar hi" style="width:86%"></div>
+ <div class="bar" style="margin-top:40px;width:28%;height:16px;background:#CBD5E1"></div>
+ <div class="bar" style="width:94%"></div><div class="bar hi" style="width:72%"></div><div class="bar" style="width:84%"></div>
+</div>
+<!-- scanning beam -->
+<div style="position:absolute;left:280px;top:470px;width:500px;height:120px;z-index:4;background:linear-gradient(180deg,transparent,rgba(124,58,237,.18),transparent);border-top:2px solid rgba(124,58,237,.5);border-bottom:2px solid rgba(124,58,237,.5);transform:rotate(-2deg)"></div>
+<!-- magnifier -->
+<svg style="position:absolute;left:640px;top:420px;z-index:6" width="400" height="400" viewBox="0 0 400 400"><defs><filter id="s" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="24" stdDeviation="18" flood-color="#3B1F8C" flood-opacity=".35"/></filter><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs>
+<g filter="url(#s)"><circle cx="160" cy="160" r="118" fill="rgba(255,255,255,.82)" stroke="url(#g)" stroke-width="22"/><line x1="248" y1="248" x2="350" y2="350" stroke="url(#g)" stroke-width="34" stroke-linecap="round"/></g>
+<rect x="88" y="104" width="150" height="14" rx="7" fill="#7C3AED"/><rect x="88" y="138" width="110" height="14" rx="7" fill="#C4B5FD"/><rect x="88" y="172" width="140" height="14" rx="7" fill="#7C3AED"/><rect x="88" y="206" width="90" height="14" rx="7" fill="#C4B5FD"/></svg>
+<!-- floating match chips (no text) -->
+<div class="pill" style="left:90px;top:640px;z-index:7"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span class="pb" style="width:90px"></span></div>
+<div class="pill" style="left:60px;top:740px;z-index:7"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span class="pb" style="width:120px"></span></div>
+<div class="pill" style="left:110px;top:840px;z-index:7"><span class="dot" style="background:#FBBF24"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span class="pb" style="width:70px"></span></div>
+<!-- score ring -->
+<svg style="position:absolute;left:830px;top:130px;z-index:7" width="210" height="210" viewBox="0 0 210 210"><circle cx="105" cy="105" r="100" fill="#fff" stroke="#E6E0FF" stroke-width="2"/><circle cx="105" cy="105" r="70" fill="none" stroke="#EDE9FE" stroke-width="18"/><circle cx="105" cy="105" r="70" fill="none" stroke="#10B981" stroke-width="18" stroke-linecap="round" stroke-dasharray="414 440" transform="rotate(-90 105 105)"/><path d="M78 106l20 20 36-40" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="position:absolute;left:0;right:0;top:22px;text-align:center;z-index:9"><span style="display:inline-block;padding:14px 38px;border-radius:50px;background:linear-gradient(90deg,#4F46E5,#7C3AED);color:#fff;font-weight:800;font-size:58px;letter-spacing:-.02em;line-height:1.1;box-shadow:0 22px 40px -18px rgba(91,63,216,.75)">Resume Screening</span></div>

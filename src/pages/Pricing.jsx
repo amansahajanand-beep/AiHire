@@ -130,7 +130,7 @@ function CoreFeature({ id, label, included, items, open, onToggle }) {
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={id}
-        className="flex w-full items-center gap-2.5 py-2.5 text-left text-[13px] font-semibold text-slate-900 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+        className="flex w-full items-center gap-2.5 py-2.5 min-h-11 lg:min-h-0 text-left text-[13px] font-semibold text-slate-900 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
       >
         <Mark on={included} />
         <span className="flex-1">{label}</span>

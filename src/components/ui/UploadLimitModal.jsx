@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, X } from 'lucide-react';
 
 /**
  * "Upload Limit Reached" dialog. Purely informational: closing it keeps every uploaded resume and leaves
@@ -28,8 +28,17 @@ export default function UploadLimitModal({ open, count, limit, planName, onClose
         aria-labelledby="upload-limit-title"
         aria-describedby="upload-limit-desc"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[400px] rounded-2xl border border-indigo-100/80 bg-white p-6 text-center shadow-[0_24px_60px_-28px_rgba(31,20,80,0.45)] sm:p-8"
+        className="relative w-full max-w-[400px] rounded-2xl border border-indigo-100/80 bg-white p-6 text-center shadow-[0_24px_60px_-28px_rgba(31,20,80,0.45)] sm:p-8"
       >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          data-modal-close
+          className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+        >
+          <X className="h-4 w-4" strokeWidth={2} aria-hidden />
+        </button>
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-50 ring-8 ring-indigo-50/60">
           <AlertCircle className="h-7 w-7 text-indigo-600" strokeWidth={1.8} aria-hidden />
         </div>
@@ -70,7 +79,7 @@ export default function UploadLimitModal({ open, count, limit, planName, onClose
           ref={buttonRef}
           type="button"
           onClick={onClose}
-          className={(upgrade || extra) ? 'mt-2 h-11 w-full rounded-xl text-ui font-semibold text-slate-600 hover:bg-slate-50' : 'btn-3d btn-primary-3d mt-6 h-11 w-full rounded-xl text-ui font-semibold text-white'}
+          className={(upgrade || extra) ? 'mt-2 h-11 w-full rounded-xl border border-slate-200 bg-white text-ui font-semibold text-slate-700 shadow-[0_1px_2px_rgba(18,18,28,0.06)] transition hover:border-slate-300 hover:bg-slate-50' : 'btn-3d btn-primary-3d mt-6 h-11 w-full rounded-xl text-ui font-semibold text-white'}
           style={(upgrade || extra) ? undefined : { background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
         >
           Got it

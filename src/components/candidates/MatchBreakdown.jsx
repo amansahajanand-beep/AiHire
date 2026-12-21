@@ -56,7 +56,7 @@ export function weightedEntries(breakdown) {
 
 // `blurScores` blurs the bars and numbers (the category names stay readable): used while 100-Point Evaluation is locked.
 // `onUnlock` adds the "Unlock with Advanced Intelligence" button on top of the blurred scores; clicking anywhere on them calls it.
-export default function MatchBreakdown({ breakdown, blurScores = false, onUnlock }) {
+export default function MatchBreakdown({ breakdown, blurScores = false, onUnlock, unlockText = 'Unlock with Advanced Intelligence' }) {
   const entries = weightedEntries(breakdown);
   const blur = blurScores ? 'pointer-events-none select-none blur-[6px]' : '';
   // Open: on narrow cards the label and score share a line with the bar underneath. Locked: one line per row so the unlock button
@@ -91,12 +91,12 @@ export default function MatchBreakdown({ breakdown, blurScores = false, onUnlock
           type="button"
           data-evaluation-lock
           onClick={onUnlock}
-          aria-label="Unlock the 100-Point Evaluation scores with Advanced Intelligence"
+          aria-label={unlockText === 'Unlock with Advanced Intelligence' ? 'Unlock the 100-Point Evaluation scores with Advanced Intelligence' : 'Upgrade your plan to unlock the 100-Point Evaluation scores'}
           className="absolute inset-0 flex items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 pl-28 @xs:pl-36"
         >
           <span className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-white px-2.5 py-1.5 text-center text-meta font-semibold text-indigo-700 shadow-sm ring-1 ring-indigo-200 @xs:px-3">
             <Crown className="hidden h-3.5 w-3.5 @xs:block" strokeWidth={2} aria-hidden="true" />
-            Unlock with Advanced Intelligence
+            {unlockText}
           </span>
         </button>
       )}

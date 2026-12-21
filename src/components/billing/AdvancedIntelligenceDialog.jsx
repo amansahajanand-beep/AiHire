@@ -13,7 +13,7 @@ const planNameFor = (planId) => PLANS.find((p) => p.id === planId)?.name || 'cur
  * the add-on). "Proceed to pay" has nothing to charge from here yet and says so, the same message the Settings buy
  * dialog gives when online payment is not enabled. Wire the real payment call into `proceed` when checkout exists here.
  */
-export default function AdvancedIntelligenceDialog({ onClose, planId = 'enterprise' }) {
+export default function AdvancedIntelligenceDialog({ onClose, planId = 'enterprise', message }) {
   const navigate = useNavigate();
   const price = priceFor(planId);
   const planName = planNameFor(planId);
@@ -43,7 +43,7 @@ export default function AdvancedIntelligenceDialog({ onClose, planId = 'enterpri
             <span role="img" aria-label="Premium" title="Premium" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
               <Crown className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
             </span>
-            <h3 id="advanced-dialog-title" className="dialog-title">{isFree ? '' : 'Buy '}{ADVANCED.title}</h3>
+            <h3 id="advanced-dialog-title" className="dialog-title">{isFree ? 'Upgrade your plan' : `Buy ${ADVANCED.title}`}</h3>
           </div>
           <button
             type="button"
@@ -55,7 +55,7 @@ export default function AdvancedIntelligenceDialog({ onClose, planId = 'enterpri
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <p className="mt-1 text-ui text-slate-600">{isFree ? 'Deeper candidate reports are available as an add-on on Starter, Growth and Enterprise.' : `Add deeper candidate reports to your ${planName} plan.`}</p>
+        <p className="mt-1 text-ui text-slate-600">{isFree ? (message || 'Upgrade to a paid plan to unlock deeper candidate reports.') : `Add deeper candidate reports to your ${planName} plan.`}</p>
         <ul className="mt-4 space-y-2 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 text-ui text-slate-800">
           {/* Starter does not include 100-Point Evaluation, so for Starter it is listed too, on the last line. Other plans list the other three. */}
           {(planId === 'starter' ? [...ADVANCED.items.slice(1), ADVANCED.items[0]] : ADVANCED.items.slice(1)).map((item) => (

@@ -5,6 +5,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import GuestRoute from './components/auth/GuestRoute';
 import Landing from './pages/Landing';
 import PublicLayout from './components/public/PublicLayout';
+import AdminRoute from './components/admin/AdminRoute';
 import { PRICING_ENABLED } from './config/site';
 import {
   Login, Register, ThankYou, NotFound, Pricing, StarterPlan, AboutUs, ContactUs, PrivacyPage, TermsPage,
@@ -24,6 +25,14 @@ const AIAnalysisProgress = lazy(() => import('./pages/AIAnalysisProgress'));
 const AutomationSolutions = lazy(() => import('./pages/AutomationSolutions'));
 const HiringActivity = lazy(() => import('./pages/HiringActivity'));
 const Settings = lazy(() => import('./pages/Settings'));
+const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
+const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
+const AiResumeScreeningSoftware = lazy(() => import('./pages/features/AiResumeScreeningSoftware'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminUserDetail = lazy(() => import('./pages/admin/AdminUserDetail'));
+const AdminSubscriptions = lazy(() => import('./pages/admin/AdminSubscriptions'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminSessions = lazy(() => import('./pages/admin/AdminSessions'));
 
 export default function App() {
   return (
@@ -40,6 +49,7 @@ export default function App() {
               <Route path="/pricing/starter" element={<StarterPlan />} />
             )}
 
+            <Route path="/features/ai-resume-screening-software" element={<AiResumeScreeningSoftware />} />
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="/contact-us" element={<ContactUs />} />
 
@@ -93,6 +103,18 @@ export default function App() {
                 element={<HiringActivity />}
               />
               <Route path="/settings" element={<Settings />} />
+            </Route>
+          </Route>
+
+          {/* Admin Panel: Super Admins only (checked on the server) */}
+          <Route element={<AdminRoute />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<AdminOverview />} />
+              <Route path="/admin/users" element={<AdminUsers />} />
+              <Route path="/admin/users/:id" element={<AdminUserDetail />} />
+              <Route path="/admin/subscriptions" element={<AdminSubscriptions />} />
+              <Route path="/admin/sessions" element={<AdminSessions />} />
+              <Route path="/admin/settings" element={<AdminSettings />} />
             </Route>
           </Route>
 

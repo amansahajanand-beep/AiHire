@@ -1,5 +1,5 @@
 import { apiPostJson, apiGet, apiPatchJson, apiPutJson, apiDelete } from './client';
-import { setAuthSession, clearAuthSession, getStoredUser } from './config';
+import { apiConfig, getToken, setAuthSession, clearAuthSession, getStoredUser } from './config';
 
 /** Register — matches frontend fields: name, email, company, city, country, password, confirmPassword */
 export async function register({ name, email, password, confirmPassword, company, city, country }) {
@@ -41,6 +41,12 @@ export async function fetchPlan() {
 }
 
 export function logout() {
+  // Tells the server this was a deliberate sign-out (Admin Panel login tracking). Best effort: it never delays or blocks signing out,
+  // and the browser is signed out either way. The token itself is simply discarded, as before.
+  const token = getToken();
+  if (token) {
+    fetch(`${apiConfig.baseUrl}/api/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true }).catch(() => {});
+  }
   clearAuthSession();
 }
 

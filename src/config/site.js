@@ -50,7 +50,7 @@ const ALL_NAV = [
   {
     label: 'Feature',
     items: [
-      { label: 'AI Resume Screening Software', to: '/features/ai-resume-screening-software', soon: true },
+      { label: 'AI Resume Screening', to: '/features/ai-resume-screening-software' },
       { label: 'AI Candidate Ranking Software', to: '/features/ai-candidate-ranking-software', soon: true },
       { label: 'AI ATS Resume Checker', to: '/features/ai-ats-resume-checker', soon: true },
       { label: 'AI Resume Parsing Software', to: '/features/ai-resume-parsing-software', soon: true },
@@ -124,8 +124,9 @@ export const NAV = [
  */
 // Footer headings whose sub-links are hidden for now (their pages are not built). Remove a label from this list
 // to show its links again.
-const FOOTER_HIDE_LINKS = ['Features', 'Solutions', 'Compare', 'Resources'];
+const FOOTER_HIDE_LINKS = ['Solutions', 'Compare', 'Resources'];
 
-export const FOOTER_COLUMNS = ALL_FOOTER.map((g) => (g === ALL_NAV[0] ? { ...g, label: 'Features' } : g)).map((g) =>
+// Features lists only its live pages (same as the header menu), so nothing in the footer is a dead label.
+export const FOOTER_COLUMNS = ALL_FOOTER.map((g) => (g === ALL_NAV[0] ? { ...g, label: 'Features', items: g.items.filter(isLive) } : g)).map((g) =>
   FOOTER_HIDE_LINKS.includes(g.label) ? { ...g, items: [] } : g,
 );

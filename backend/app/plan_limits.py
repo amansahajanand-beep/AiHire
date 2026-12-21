@@ -1,6 +1,6 @@
 """Resume-upload limits per plan. Mirrors src/utils/planLimits.js (pricing page); unknown plans get the Free limits."""
 
-_MAX_FILES = {"free": 10, "starter": 10, "growth": 50, "enterprise": 100}
+_MAX_FILES = {"free": 5, "starter": 10, "growth": 50, "enterprise": 100}
 
 
 def max_resumes_per_upload(plan: str | None) -> int:
@@ -8,7 +8,7 @@ def max_resumes_per_upload(plan: str | None) -> int:
 
 
 # Size limits, the same ones the upload page shows (src/utils/planLimits.js): 2 MB per resume, and a batch total of
-# (resumes allowed) x 2 MB, i.e. Free 20 MB, Starter 20 MB, Growth 100 MB, Enterprise 200 MB (its configured 100 resumes x 2 MB).
+# (resumes allowed) x 2 MB, i.e. Free 10 MB, Starter 20 MB, Growth 100 MB, Enterprise 200 MB (its configured 100 resumes x 2 MB).
 MAX_RESUME_BYTES = 2 * 1024 * 1024
 
 
@@ -16,9 +16,9 @@ def max_upload_total_bytes(plan: str | None) -> int:
     return max_resumes_per_upload(plan) * MAX_RESUME_BYTES
 
 
-# Jobs an account may create, from the pricing page ("Create jobs"): Starter 10, Growth 20, Enterprise unlimited.
-# The pricing page lists no number for Free, so Free is not capped here (None = no limit).
-_MAX_JOBS = {"starter": 10, "growth": 20}
+# Jobs an account may create, from the pricing page ("Create jobs"): Free 1, Starter 10, Growth 20, Enterprise unlimited.
+# Free is 1 job. None = no limit.
+_MAX_JOBS = {"free": 1, "starter": 10, "growth": 20}
 
 
 def max_jobs(plan: str | None) -> int | None:

@@ -107,20 +107,29 @@ export default function AboutUs() {
       <section className={`${WRAP} mt-12 sm:mt-16`}>
         <div className="grid gap-4 md:grid-cols-2">
           <div className={`${CARD} p-6 sm:p-8`}>
-            <span className="text-[12px] font-medium uppercase tracking-[0.14em] text-indigo-700">Our mission</span>
+            <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-indigo-700">Our mission</span>
             <h2 className="mt-3 text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] leading-tight text-slate-900">
               Make recruitment clearer and less time-consuming
             </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-slate-800">
+              To help businesses find the right talent faster through AI-powered recruitment, while building solutions that
+              streamline the entire hiring journey — from screening and interviews to selection and onboarding — reducing manual
+              effort and improving productivity at every step.
+            </p>
             <p className="mt-4 text-[15px] leading-relaxed text-slate-800">
               To give recruiters a reliable way to assess candidates against a role, so routine screening takes less time and
               more attention goes to the people who are genuinely suitable.
             </p>
           </div>
           <div className={`${CARD} p-6 sm:p-8`} style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #F7F5FE 100%)' }}>
-            <span className="text-[12px] font-medium uppercase tracking-[0.14em] text-indigo-700">Our vision</span>
+            <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-indigo-700">Our vision</span>
             <h2 className="mt-3 text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] leading-tight text-slate-900">
               AI that supports people, not replaces them
             </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-slate-800">
+              To create an AI-powered HR ecosystem where technology handles repetitive tasks, people make better decisions and
+              businesses build stronger teams.
+            </p>
             <p className="mt-4 text-[15px] leading-relaxed text-slate-800">
               A future where hiring teams use AI to understand candidates better and decide more consistently, while keeping
               human judgment at the center of every hiring decision.

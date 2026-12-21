@@ -20,6 +20,10 @@ const ADDON_CATALOG = {
   },
 };
 
+// Starter does not include 100-Point Evaluation, so for Starter the add-on lists it too (last, as the buy popup does). Growth and
+// Enterprise already have it.
+const featuresFor = (meta, planId) => (planId === 'starter' ? [...meta.features, ADVANCED.items[0]] : meta.features);
+
 // Plans that can buy Advanced Intelligence on its own (mirrors ADDON_ONLY_PLANS in backend/app/routers/billing.py).
 const STANDALONE_PLANS = ['starter', 'growth'];
 
@@ -131,7 +135,7 @@ export default function PurchasedAddons({ addons, planId, ready = true, onPurcha
                 </span>
               </div>
               <ul className="mt-3 space-y-1.5">
-                {meta.features.map((f) => (
+                {featuresFor(meta, planId).map((f) => (
                   <li key={f} className="flex items-center gap-2 text-ui text-slate-700">
                     <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" strokeWidth={2.4} /> {f}
                   </li>

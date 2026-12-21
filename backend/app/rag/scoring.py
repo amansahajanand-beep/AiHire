@@ -10,8 +10,12 @@ from __future__ import annotations
 import re
 from datetime import date
 
-SIM_LOW = 0.55   # at or below this a requirement counts as not covered
+# Measured on real screenings: skills from an unrelated field (an HR resume against a Full Stack job) still reach about
+# 0.65 to 0.71 similarity, while a genuine match averages about 0.78 with single skills up to 0.87. SIM_LOW sits just above the
+# unrelated band so that unrelated skills earn (almost) nothing.
+SIM_LOW = 0.55   # experience and education: at or below this a requirement counts as not covered
 SIM_HIGH = 0.80  # at or above this a requirement counts as fully covered
+SKILL_SIM_LOW = 0.68  # skills sit in a higher band: below this the skill counts as not covered (SIM_HIGH is shared)
 
 MAX_SKILLS, MAX_EXPERIENCE, MAX_EDUCATION, MAX_STABILITY = 40, 30, 15, 15
 COVERED_AT = 0.5  # calibrated score at which a requirement is reported as "matched"
@@ -24,8 +28,8 @@ _LEVELS = [("phd", 4), ("doctor", 4), ("master", 3), ("m.tech", 3), ("mtech", 3)
            ("bsc", 2), ("bca", 2), ("b.com", 2), ("bcom", 2), ("diploma", 1)]
 
 
-def calibrate(sim: float) -> float:
-    return max(0.0, min(1.0, (sim - SIM_LOW) / (SIM_HIGH - SIM_LOW)))
+def calibrate(sim: float, low: float = SIM_LOW) -> float:
+    return max(0.0, min(1.0, (sim - low) / (SIM_HIGH - low)))
 
 
 def parse_month(value: str, today: date, *, end: bool = False) -> date | None:
@@ -89,9 +93,9 @@ def _best(item: dict) -> tuple[float, str]:
     return (top["sim"], top["content"]) if top else (0.0, "")
 
 
-def _evidence(item: dict) -> dict:
+def _evidence(item: dict, low: float = SIM_LOW) -> dict:
     sim, content = _best(item)
-    return {"requirement": item["content"], "similarity": round(sim, 3), "score": round(calibrate(sim), 3),
+    return {"requirement": item["content"], "similarity": round(sim, 3), "score": round(calibrate(sim, low), 3),
             "evidence": content}
 
 
@@ -100,7 +104,7 @@ def score_skills(matches: list[dict]) -> tuple[float, list[dict]]:
     items = skills or _by_section(matches, "role")  # no listed skills: fall back to overall role similarity
     if not items:
         return MAX_SKILLS * 0.0, []
-    evid = [_evidence(i) for i in items]
+    evid = [_evidence(i, SKILL_SIM_LOW) for i in items]
     return MAX_SKILLS * (sum(e["score"] for e in evid) / len(evid)), evid
 
 
@@ -137,7 +141,9 @@ def score_education(matches: list[dict], parsed_resume: dict, parsed_job: dict) 
     ratio = sum(e["score"] for e in evid) / len(evid)
     need, have = _level(parsed_job.get("qualifications") or []), _level(resume_edu)
     if need and have >= need:
-        ratio = max(ratio, 0.75)
+        # A high enough degree level counts for a lot only when the subject is related to what the job asks for; an
+        # unrelated degree (an MBA for a Computer Science role) still gets a small credit for the level.
+        ratio = max(ratio, 0.75 if ratio >= 0.45 else 0.25)
     elif need and have < need:
         ratio = min(ratio, 0.5)
     if not resume_edu:
@@ -179,6 +185,9 @@ def score_candidate(matches: list[dict], parsed_job: dict, parsed_resume: dict, 
     exp, exp_ev, years = score_experience(matches, parsed_resume, parsed_job.get("min_years"), today)
     edu, edu_ev = score_education(matches, parsed_resume, parsed_job)
     stab, stab_note = score_stability(parsed_resume.get("experience", []), today)
+    # Staying long in unrelated jobs is no sign of stability for THIS role: scale it by how well the skills match
+    # (full weight from half the skills covered upwards, about 30% when nothing matches).
+    stab *= 0.3 + 0.7 * min(1.0, (skills / MAX_SKILLS) / 0.5)
     r = lambda x: int(round(x))  # noqa: E731
     parts = {"skills": r(skills), "experience": r(exp), "education": r(edu), "stability": r(stab)}
     total = sum(parts.values())

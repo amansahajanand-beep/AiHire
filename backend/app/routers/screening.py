@@ -56,6 +56,29 @@ def _candidate_out_from_dict(data: dict) -> CandidateOut:
     return CandidateOut(**data)
 
 
+# What a Free account sees in place of the findings its plan does not include (the page blurs these placeholders).
+_LOCKED_TEXT = "Locked. Upgrade your plan to see this."
+
+
+def _hide_locked_for_free(result, user: User):
+    """Free has no 100-Point Evaluation, Risk / Gap Flags or Interview Questions and cannot buy Advanced Intelligence, so those
+    details are removed here, on the server, and not only blurred on screen. Other plans get the result unchanged.
+    Takes one CandidateOut or a list of them and returns copies; the cached list is never modified."""
+    if plans.get_plan(user).key != "free":
+        return result
+
+    def hide(c: CandidateOut) -> CandidateOut:
+        return c.model_copy(update={
+            "breakdown": {k: 0 for k in ("skills", "experience", "education", "stability")} if c.breakdown else None,
+            "score_details": None,
+            "weaknesses": [_LOCKED_TEXT] * 3 if c.weaknesses else c.weaknesses,
+            "risk": None,
+            "interview_questions": [_LOCKED_TEXT] * 3 if c.interview_questions else c.interview_questions,
+        })
+
+    return [hide(c) for c in result] if isinstance(result, list) else hide(result)
+
+
 def _profile_details_from_candidate(c: Candidate) -> dict:
     raw = c.raw_result if isinstance(c.raw_result, dict) else {}
     return build_profile_details(
@@ -631,7 +654,7 @@ def _hiring_activity_uncached(
             activities.append(
                 HiringActivityItem(
                     id=f"job-closed-{job.id}",
-                    type="rejected",
+                    type="job",
                     title="Job put on hold" if status == "on hold" else "Job closed",
                     description=f"{job.title} position {status}",
                     user=actor,
@@ -783,7 +806,7 @@ def list_candidates(
         lambda: _CandidateList(_list_candidates_uncached(db, current_user, job_id, status_filter)),
         extra=f"{current_user.id}:{job_id or ''}:{(status_filter or '').lower()}",
     )
-    return cached.root
+    return _hide_locked_for_free(cached.root, current_user)
 
 
 class _CandidateList(RootModel[list[CandidateOut]]):
@@ -871,7 +894,7 @@ def get_candidate(
             data["job_id"] = job.id
             data["job"] = job.title
         data = _merge_stored_profile_details(db, data, current_user.workspace_client_id)
-        return _candidate_out_from_dict(data)
+        return _hide_locked_for_free(_candidate_out_from_dict(data), current_user)
 
     c = (
         db.query(Candidate)
@@ -881,7 +904,7 @@ def get_candidate(
     if not c:
         raise HTTPException(status_code=404, detail="Candidate not found")
     job = db.get(Job, c.job_id)
-    return _candidate_out_legacy(c, job.title if job else None)
+    return _hide_locked_for_free(_candidate_out_legacy(c, job.title if job else None), current_user)
 
 
 @router.get("/candidates/{candidate_id}/resume")
@@ -1010,7 +1033,7 @@ def update_candidate_workflow(
         if job:
             data["job_id"] = job.id
             data["job"] = job.title
-        return _candidate_out_from_dict(data)
+        return _hide_locked_for_free(_candidate_out_from_dict(data), current_user)
 
     c = (
         db.query(Candidate)
@@ -1032,7 +1055,7 @@ def update_candidate_workflow(
     invalidate_client(current_user.workspace_client_id)
     db.refresh(c)
     job = db.get(Job, c.job_id)
-    return _candidate_out_legacy(c, job.title if job else None)
+    return _hide_locked_for_free(_candidate_out_legacy(c, job.title if job else None), current_user)
 
 
 def _queue_screening(

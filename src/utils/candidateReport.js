@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import logoUrl from '../assets/logo.png';
+import logoUrl from '../assets/logo-tagline.png'; // the same HireScop logo (with the tagline) as the site header
 import { weightedEntries, weightage, labels } from '../components/candidates/MatchBreakdown';
 import { formatDate, parseServerDate, humanReviewLabel, decisionNote } from './helpers';
 
@@ -99,7 +99,7 @@ async function loadLogo() {
     const size = await new Promise((resolve) => {
       const img = new Image();
       img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
-      img.onerror = () => resolve({ w: 1145, h: 348 });
+      img.onerror = () => resolve({ w: 760, h: 231 });
       img.src = dataUrl;
     });
     return { dataUrl, ...size };
@@ -108,8 +108,14 @@ async function loadLogo() {
   }
 }
 
-/** Builds and downloads the candidate screening report PDF from the candidate data loaded on the page. */
-export async function downloadCandidateReportPdf(candidate) {
+/**
+ * Builds and downloads the candidate screening report PDF from the candidate data loaded on the page.
+ * `locks` mirrors what the page itself hides behind Advanced Intelligence: a section that is locked on screen is never written into
+ * the PDF (its content is left out, not just covered), so the download cannot be used to read what the page keeps locked.
+ *   evaluationLocked: the 100-Point Evaluation scores in AI Match Breakdown
+ *   weakAreasLocked:  Missing / Weak Areas and Interview Questions
+ */
+export async function downloadCandidateReportPdf(candidate, { evaluationLocked = false, weakAreasLocked = false } = {}) {
   const logo = await loadLogo();
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   let y = TOP;
@@ -201,6 +207,7 @@ export async function downloadCandidateReportPdf(candidate) {
       case 'bulb': circ(0, -1.5, 4); line(-2, 3.4, 2, 3.4); line(-1.2, 5.2, 1.2, 5.2); break;
       case 'trend': poly([[-5.5, 4], [-1.5, 0], [1, 2.4], [5.5, -3]]); poly([[2, -3.4], [5.8, -3.4], [5.8, 0.4]]); break;
       case 'note': box(-4.5, -5.5, 9, 11, 1.4); line(-2.2, -2, 2.2, -2); line(-2.2, 0.6, 2.2, 0.6); line(-2.2, 3.2, 0.6, 3.2); break;
+      case 'lock': box(-4, -0.5, 8, 6, 1.2); poly([[-2.4, -0.5], [-2.4, -3], [-1.2, -4.6], [1.2, -4.6], [2.4, -3], [2.4, -0.5]]); break;
       case 'chat': box(-6, -4.8, 12, 8.4, 2); poly([[-2.4, 3.6], [-3.4, 6], [0.4, 3.6]]); break;
       case 'grid': box(-5.5, -5.5, 4.4, 4.4, 1); box(1.1, -5.5, 4.4, 4.4, 1); box(-5.5, 1.1, 4.4, 4.4, 1); box(1.1, 1.1, 4.4, 4.4, 1); break;
       default: circ(0, 0, 4);
@@ -218,8 +225,8 @@ export async function downloadCandidateReportPdf(candidate) {
     fillC(C.bg);
     doc.rect(0, 0, PW, PH, 'F');
     if (logo) {
-      const h = 28;
-      doc.addImage(logo.dataUrl, 'PNG', M, 18, (h * logo.w) / logo.h, h, 'logo', 'FAST');
+      const h = 40;
+      doc.addImage(logo.dataUrl, 'PNG', M, 11, (h * logo.w) / logo.h, h, 'logo', 'FAST');
     }
     txt('CANDIDATE INTELLIGENCE REPORT', PW / 2 + 14, 37, { size: 8.5, bold: true, color: C.navy, align: 'center', charSpace: 0.6 });
     const date = candidate.screenedOn ? formatDate(candidate.screenedOn) : '-';
@@ -430,8 +437,10 @@ export async function downloadCandidateReportPdf(candidate) {
   const colPct = M + CW - PAD;
   const barW = colPct - 44 - colBar;
   txt('Category', M + PAD, y + HEAD + 8, { size: 8, bold: true, color: C.slate });
-  txt('Score', colScore, y + HEAD + 8, { size: 8, bold: true, color: C.slate });
-  txt('Percent', colPct, y + HEAD + 8, { size: 8, bold: true, color: C.slate, align: 'right' });
+  if (!evaluationLocked) {
+    txt('Score', colScore, y + HEAD + 8, { size: 8, bold: true, color: C.slate });
+    txt('Percent', colPct, y + HEAD + 8, { size: 8, bold: true, color: C.slate, align: 'right' });
+  }
   const catIcon = { skills: 'target', experience: 'briefcase', education: 'cap', stability: 'shield', overall: 'chart' };
   if (breakdown.length === 0) {
     txt('No breakdown available.', M + PAD, y + HEAD + 36, { size: 9.5, color: C.slate });
@@ -443,12 +452,22 @@ export async function downloadCandidateReportPdf(candidate) {
     if (isOverall) rr(M + 8, rowY, CW - 16, bdRowH - 2, 7, { fill: C.blueTint });
     badge(catIcon[key] || 'target', M + PAD + 9, rowY + bdRowH / 2 - 1, C.blue, 18);
     txt(labels[key] || key, colCat, rowY + bdRowH / 2 + 2, { size: isOverall ? 10 : 9.5, bold: isOverall, color: C.navy });
+    if (evaluationLocked) return; // category names stay, like on the page; the scores, bars and percentages are not written at all
     txt(`${value} / ${max}`, colScore, rowY + bdRowH / 2 + 2, { size: isOverall ? 10 : 9.5, bold: isOverall, color: C.navy });
     const ratio = Math.max(0, Math.min(1, value / max));
     rr(colBar, rowY + bdRowH / 2 - 5, barW, isOverall ? 10 : 8, 4, { fill: C.track });
     if (ratio > 0) rr(colBar, rowY + bdRowH / 2 - 5, Math.max(barW * ratio, 8), isOverall ? 10 : 8, 4, { fill: C.blue });
     txt(`${Math.round(ratio * 100)}%`, colPct, rowY + bdRowH / 2 + 2, { size: isOverall ? 10 : 9.5, bold: true, color: C.navy, align: 'right' });
   });
+  if (evaluationLocked && breakdown.length > 0) {
+    const msg = 'Unlock with Advanced Intelligence';
+    const pw = widthOf(msg, 9, true) + 42;
+    const px = colScore + (colPct - colScore - pw) / 2;
+    const py = y + HEAD + 20 + (breakdown.length * bdRowH) / 2 - 12;
+    rr(px, py, pw, 24, 12, { fill: C.white, stroke: C.blueLine });
+    drawIcon('lock', px + 15, py + 12, { color: C.blue, size: 10, lw: 1.1 });
+    txt(msg, px + 26, py + 15, { size: 9, bold: true, color: C.blue });
+  }
   y += bdH + GAP;
 
   // Strengths / weak areas
@@ -476,9 +495,22 @@ export async function downloadCandidateReportPdf(candidate) {
       },
     }];
   });
+  // A locked section is replaced by this one line; the findings themselves are not used at all.
+  const lockedItems = (message, w) => {
+    const lines = wrap(message, 9, false, w - PAD * 2 - 10);
+    return [{
+      h: 24 + lines.length * 12 + 18,
+      draw: (x, iy, cw) => {
+        drawIcon('lock', x + cw / 2, iy + 18, { color: C.blue, size: 20, lw: 1.3 });
+        lines.forEach((line, li) => txt(line, x + cw / 2, iy + 46 + li * 12, { size: 9, color: C.slate, align: 'center' }));
+      },
+    }];
+  };
   const strengthItems = listItems(strengths, C.green, 'check');
   const weakIsEmptyState = !hasWeak && done && !candidate.risk;
-  const weakItems = weakIsEmptyState
+  const weakItems = weakAreasLocked
+    ? lockedItems('Locked. Unlock the Missing / Weak Areas findings with Advanced Intelligence.', colW)
+    : weakIsEmptyState
     ? (() => {
       const lines = wrap(weaknesses[0], 9, false, colW - PAD * 2 - 10);
       return [{
@@ -492,7 +524,7 @@ export async function downloadCandidateReportPdf(candidate) {
     : listItems(weaknesses, C.amber, 'alert');
   pairCards(
     { title: 'Key Strengths', icon: 'checkCircle', items: strengthItems, opts: { fill: C.greenTint, stroke: C.greenLine, accent: C.green } },
-    { title: 'Missing / Weak Areas', icon: 'alert', items: weakItems, opts: { fill: C.amberTint, stroke: C.amberLine, accent: C.amber } },
+    { title: 'Missing / Weak Areas', icon: weakAreasLocked ? 'lock' : 'alert', items: weakItems, opts: { fill: C.amberTint, stroke: C.amberLine, accent: C.amber } },
     colW,
     colW,
   );
@@ -525,8 +557,10 @@ export async function downloadCandidateReportPdf(candidate) {
   }
 
   // Interview questions
-  const questions = (candidate.interviewQuestions || []).map(asText).filter(Boolean);
-  if (questions.length > 0) {
+  const questions = weakAreasLocked ? [] : (candidate.interviewQuestions || []).map(asText).filter(Boolean);
+  if (weakAreasLocked) {
+    flowCard('Interview Questions', 'lock', lockedItems('Locked. Unlock the Interview Questions with Advanced Intelligence.', CW));
+  } else if (questions.length > 0) {
     const qItems = questions.map((q, i) => {
       const lines = wrap(q, 9, false, CW - PAD * 2 - 52);
       const h = Math.max(28, lines.length * 11.5 + 13);

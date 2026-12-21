@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>HireScop AI resume screening, promo storyboard</title>
+<style>
+  @font-face { font-family: 'Inter'; src: url('../../public/fonts/inter-latin.woff2') format('woff2'); font-weight: 100 900; font-style: normal; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; }
+  body { font-family: 'Inter', 'Segoe UI', system-ui, Arial, sans-serif; color: #12121C; background: #F4F1FF; position: relative; -webkit-font-smoothing: antialiased; }
+  .abs { position: absolute; }
+  #bg { left: 0; top: 0; width: 1280px; height: 720px; background: linear-gradient(135deg, #FAF9FF 0%, #EFEBFF 55%, #E6E0FF 100%); }
+  #dots { left: 0; top: 0; width: 1280px; height: 720px; background: radial-gradient(rgba(107,71,230,0.14) 1.2px, transparent 1.2px) 0 0 / 22px 22px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 20%, transparent 90%); }
+  .orb { border-radius: 50%; }
+  .scene { left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 640px 360px; }
+
+  .hd { font-size: 42px; font-weight: 800; line-height: 1.07; letter-spacing: -0.035em; color: #12121C; }
+  .hd em { font-style: normal; background: linear-gradient(90deg, #6B47E6 0%, #8467F5 50%, #4f8bff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bd { font-size: 17px; line-height: 1.6; color: #2b3142; font-weight: 500; }
+  .bd strong { font-weight: 800; color: #12121C; }
+  .sb { font-size: 18px; line-height: 1.45; color: #4b5266; font-weight: 500; }
+  .tag { font: 600 12px 'Inter'; letter-spacing: 0.16em; text-transform: uppercase; color: #6B47E6; }
+
+  .card { background: #fff; border: 1px solid #e3defc; border-radius: 20px; box-shadow: 0 34px 70px -34px rgba(60,40,140,0.38), 0 2px 6px rgba(60,40,140,0.05); }
+  .lbl { font-size: 12px; font-weight: 600; color: #5b6275; letter-spacing: 0.01em; }
+  .inp { height: 42px; border-radius: 11px; border: 1.5px solid #dcd7f2; background: #fff; font-size: 15px; font-weight: 500; line-height: 39px; padding: 0 14px; white-space: nowrap; transition: none; }
+  .skill { display: inline-block; height: 30px; line-height: 30px; padding: 0 14px; margin-right: 8px; border-radius: 15px; background: #EEEBFF; color: #4a2fc4; font-size: 13px; font-weight: 600; }
+  .btn { height: 44px; border-radius: 12px; font-size: 14.5px; font-weight: 700; text-align: center; line-height: 44px; }
+  .sk { height: 7px; border-radius: 4px; }
+  .av { border-radius: 50%; text-align: center; font-weight: 700; color: #fff; }
+
+  #wipe { top: -120px; height: 960px; width: 1700px; left: -1800px; transform: skewX(-12deg);
+    background: linear-gradient(100deg, #8467F5 0%, #6B47E6 45%, #4a2fc4 100%); box-shadow: -40px 0 80px rgba(107,71,230,0.35); z-index: 60; }
+  #veil { left: 0; top: 0; width: 1280px; height: 720px; background: #F4F1FF; z-index: 70; opacity: 0; pointer-events: none; }
+  #dock { left: 0; top: 686px; width: 1280px; height: 10px; z-index: 55; }
+  .dk { top: 0; height: 8px; border-radius: 4px; background: rgba(107,71,230,0.22); }
+
+  /* scene 5 */
+  .ocard { width: 280px; height: 372px; border-radius: 22px; }
+  .oico { left: 24px; top: 24px; width: 54px; height: 54px; border-radius: 16px; background: #eeebff; }
+  .oico svg { position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; fill: none; stroke: #6B47E6; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .onum { right: 24px; top: 38px; font: 600 14px 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.14em; color: #6B47E6; }
+  .oh { left: 22px; top: 100px; width: 236px; font-size: 20px; font-weight: 800; line-height: 1.22; letter-spacing: -0.02em; }
+  .oh span { color: #6B47E6; }
+  .ob { left: 22px; top: 178px; width: 236px; font-size: 15px; line-height: 1.55; color: #1e293b; font-weight: 450; }
+  .ob strong { font-weight: 800; color: #12121C; }
+  .obar { left: 24px; bottom: 26px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #6B47E6, #4f8bff); }
+  .oarr { top: 365px; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 1px solid #dcd6ff; z-index: 3; box-shadow: 0 4px 12px -4px rgba(60,40,140,0.35); }
+  .oarr svg { position: absolute; left: 8px; top: 8px; width: 14px; height: 14px; fill: none; stroke: #6B47E6; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div id="bg" class="abs"></div>
+<div id="dots" class="abs"></div>
+<div id="o1" class="abs orb" style="width:520px;height:520px;margin:-80px 0 0 -80px;background:radial-gradient(circle,rgba(132,103,245,0.36) 0%,rgba(132,103,245,0) 66%)"></div>
+<div id="o2" class="abs orb" style="width:460px;height:460px;margin:-80px 0 0 -80px;background:radial-gradient(circle,rgba(79,139,255,0.26) 0%,rgba(79,139,255,0) 66%)"></div>
+
+<div id="S0" class="scene abs"></div>
+<div id="S1" class="scene abs"></div>
+<div id="S2" class="scene abs"></div>
+<div id="S3" class="scene abs"></div>
+<div id="S4" class="scene abs"></div>
+<div id="S5" class="scene abs"></div>
+
+<div id="wipe" class="abs"></div>
+<div id="dock" class="abs"></div>
+<div id="veil" class="abs"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, x) => a + (b - a) * x;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const out = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const smooth = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
+const back = (x) => { x = clamp(x); const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const mk = (parent, cls, html, style) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; if (style) d.style.cssText = style; parent.appendChild(d); return d; };
+const show = (el, p, dy = 18, sc = 0.97) => { p = clamp(p); el.style.opacity = clamp(p * 1.5); el.style.transform = `translateY(${(1 - p) * dy}px) scale(${lerp(sc, 1, p)})`; };
+
+// ---- timeline (seconds) ----
+const DUR = [5.6, 7.0, 7.0, 7.8, 7.6, 6.6];
+const START = []; DUR.reduce((a, d, i) => (START[i] = a, a + d), 0);
+const TOTAL = DUR.reduce((a, b) => a + b, 0);
+const B = START.slice(1); // wipe centres
+
+// ---- invented demo data (not from the homepage video) ----
+const NAMES = ['Priya Nair', 'Daniel Okafor', 'Mei Lin Tan', 'Rafael Costa', 'Sana Qureshi', 'Lukas Weber', 'Aisha Rahman', 'Tomás Herrera', 'Nora Lindqvist', 'Kenji Ito', 'Zara Malik', 'Ethan Brooks'];
+const HUES = ['#6B47E6', '#8467F5', '#4f8bff', '#5b53d6', '#7a5af0', '#4a6cf7'];
+const inits = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
+const RANK = [ // final ranking (best first)
+  { name: 'Priya Nair', score: 92 }, { name: 'Daniel Okafor', score: 88 }, { name: 'Mei Lin Tan', score: 81 },
+  { name: 'Rafael Costa', score: 74 }, { name: 'Sana Qureshi', score: 69 },
+];
+
+const IC = {
+  brief: '<rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  files: '<path d="M20 7h-3a2 2 0 0 1-2-2V2"/><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"/><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  usercheck: '<path d="m16 11 2 2 4-4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
+};
+const svg = (p, c = '#6B47E6', w = 20, sw = 2) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const typed = (el, text, t, a, cps) => { const n = Math.floor(clamp((t - a) * cps, 0, text.length)); el.textContent = text.slice(0, n) + (t >= a && n < text.length ? '│' : ''); };
+const stepHead = (root, n, title, body) => {
+  const h = mk(root, 'hd abs', title, 'left:70px;top:112px;width:430px;font-size:40px');
+  const b = mk(root, 'bd abs', body, 'left:70px;top:262px;width:400px');
+  return [h, b];
+};
+const showHead = (e, u) => { show(e[0], out(seg(u, 0.15, 0.75)), 22); show(e[1], out(seg(u, 0.5, 1.2)), 14); };
+const headline = (root, html, sub, y = 150) => {
+  const h = mk(root, 'hd abs', html, `left:70px;top:${y}px;width:430px`);
+  const s = mk(root, 'sb abs', sub, `left:70px;top:${y + 118}px;width:400px`);
+  return [h, s];
+};
+
+/* =========================== SCENE 1: the problem =========================== */
+const s1 = $('S0');
+const s1chip = mk(s1, 'abs tag', '<span style="display:inline-block;height:32px;line-height:30px;padding:0 16px;border-radius:16px;background:#fff;border:1px solid #dcd6ff">● AI Resume Screening Software</span>', 'left:70px;top:84px');
+const s1h = headline(s1, 'AI resume screening, <em>made simple.</em>', 'Reviewing manually takes hours. HireScop reads and scores every CV for you.', 136);
+const clock = mk(s1, 'abs', `<svg viewBox="0 0 100 100" width="104" height="104"><circle cx="50" cy="50" r="44" fill="#fff" stroke="#12121C" stroke-width="5"/>
+  <line id="hh" x1="50" y1="50" x2="50" y2="28" stroke="#12121C" stroke-width="5" stroke-linecap="round"/><line id="mh" x1="50" y1="50" x2="50" y2="17" stroke="#6B47E6" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="#12121C"/></svg>`, 'left:70px;top:430px');
+const clockTxt = mk(s1, 'abs', '<div style="font-size:15px;font-weight:700">Hours of reading</div><div style="font-size:13px;color:#6b7285;margin-top:2px">for one open role</div>', 'left:190px;top:462px');
+const pile = Array.from({ length: 6 }, (_, i) => {
+  const c = mk(s1, 'card abs', `<div class="abs" style="left:14px;top:14px;width:26px;height:26px;border-radius:8px;background:#fef2f2;color:#dc2626;font:700 9px/26px 'Inter';text-align:center">PDF</div>
+    <div class="sk abs" style="left:14px;top:56px;width:92px;background:#e4e0f6"></div><div class="sk abs" style="left:14px;top:72px;width:70px;background:#eceaf8"></div><div class="sk abs" style="left:14px;top:88px;width:100px;background:#eceaf8"></div><div class="sk abs" style="left:14px;top:104px;width:60px;background:#eceaf8"></div>`,
+    `left:${330 + (i % 3) * 26}px;top:${394 + i * 14}px;width:130px;height:150px;border-radius:14px;z-index:${i}`);
+  return c;
+});
+const inbox = mk(s1, 'card abs', '', 'left:540px;top:66px;width:690px;height:588px;overflow:hidden');
+mk(inbox, 'abs', '<div style="font-size:20px;font-weight:800;letter-spacing:-0.02em">Inbox</div><div style="font-size:13px;color:#7a8296;margin-top:2px">Senior Data Analyst · Applications</div>', 'left:28px;top:22px');
+const cnt = mk(inbox, 'abs', '', 'right:28px;top:18px;text-align:right');
+mk(inbox, 'abs', '', 'left:0;top:84px;width:690px;height:1px;background:#eee9fb');
+const rowsBox = mk(inbox, 'abs', '', 'left:0;top:85px;width:690px;height:503px;overflow:hidden');
+const inRows = Array.from({ length: 30 }, (_, k) => {
+  const nm = NAMES[(k * 5 + 2) % NAMES.length];
+  return mk(rowsBox, 'abs', `<div class="av abs" style="left:26px;top:11px;width:34px;height:34px;line-height:34px;font-size:12px;background:${HUES[k % HUES.length]}">${inits(nm)}</div>
+    <div class="abs" style="left:76px;top:9px;font-size:14.5px;font-weight:700">${nm}</div>
+    <div class="abs" style="left:76px;top:29px;font-size:12.5px;color:#6b7285">Application · Senior Data Analyst</div>
+    <div class="abs" style="left:430px;top:17px;height:24px;line-height:24px;padding:0 10px;border-radius:12px;background:#f3f1fb;font-size:11.5px;font-weight:600;color:#5b5f78">📎 CV.pdf</div>
+    <div class="abs" style="right:26px;top:19px;font-size:12px;color:#9aa0b4">${(k % 9) + 1}m</div>
+    <div class="abs" style="left:10px;top:25px;width:7px;height:7px;border-radius:50%;background:#6B47E6"></div>`, `left:0;width:690px;height:56px;border-bottom:1px solid #f1eefb`);
+});
+function sc1(u) {
+  show(s1chip, out(seg(u, 0.05, 0.5)), 8); show(s1h[0], out(seg(u, 0.1, 0.7)), 22); show(s1h[1], out(seg(u, 0.4, 1.0)), 14);
+  const sp = u * 360; $('hh').setAttribute('transform', `rotate(${sp / 12} 50 50)`); $('mh').setAttribute('transform', `rotate(${sp * 1.2} 50 50)`);
+  show(clock, out(seg(u, 0.5, 1.1))); show(clockTxt, out(seg(u, 0.7, 1.3)), 8);
+  pile.forEach((c, i) => { const p = back(seg(u, 0.7 + i * 0.5, 1.2 + i * 0.5)); c.style.opacity = clamp(p * 1.6); c.style.transform = `translateY(${(1 - p) * -90}px) rotate(${lerp(-18, (i % 2 ? 1 : -1) * (4 + i), p)}deg)`; });
+  show(inbox, out(seg(u, 0, 0.6)), 24);
+  const n = Math.round(412 * out(seg(u, 0.5, 5.0)));
+  cnt.innerHTML = `<div style="font-size:34px;font-weight:800;letter-spacing:-0.03em;color:#6B47E6;line-height:1">${n}</div><div style="font-size:12px;color:#7a8296;margin-top:3px">resumes received</div>`;
+  const scroll = Math.max(0, (u - 1.4) * 190);
+  inRows.forEach((r, k) => { const p = out(seg(u, 0.3 + k * 0.13, 0.6 + k * 0.13)); r.style.top = k * 56 - scroll + (1 - p) * -14 + 'px'; r.style.opacity = p; });
+}
+
+/* =========================== SCENE 2: requirements =========================== */
+const s2 = $('S1');
+const s2h = stepHead(s2, 1, 'Add Your Job Requirements', 'Tell HireScop what is required for your job, such as skills, experience and qualifications. Clear requirements lead to more useful results.');
+const form = mk(s2, 'card abs', '', 'left:520px;top:70px;width:700px;height:560px');
+const fJob = mk(form, 'abs', '<div class="lbl">Job title</div>', 'left:32px;top:28px');
+const fJobIn = mk(form, 'inp abs', '', 'left:32px;top:50px;width:636px');
+mk(form, 'lbl abs', 'Required skills', 'left:32px;top:116px');
+const fSkIn = mk(form, 'inp abs', '', 'left:32px;top:138px;width:636px;height:54px;padding:0');
+const skillWrap = mk(fSkIn, 'abs', '', 'left:12px;top:10px;white-space:nowrap');
+['SQL', 'Python', 'Tableau', 'A/B testing', 'Statistics'].forEach((s) => { const c = document.createElement('span'); c.className = 'skill'; c.textContent = s; c.style.opacity = 0; skillWrap.appendChild(c); });
+mk(form, 'lbl abs', 'Experience', 'left:32px;top:222px');
+const fExp = mk(form, 'inp abs', '', 'left:32px;top:244px;width:636px;height:62px;padding:0');
+mk(fExp, 'abs', '', 'left:24px;top:30px;width:588px;height:4px;border-radius:2px;background:#e6e1f8');
+const band = mk(fExp, 'abs', '', 'left:24px;top:30px;height:4px;border-radius:2px;background:linear-gradient(90deg,#8467F5,#6B47E6)');
+const h1 = mk(fExp, 'abs', '', 'top:23px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #6B47E6;box-shadow:0 2px 6px rgba(107,71,230,0.4)');
+const h2 = mk(fExp, 'abs', '', 'top:23px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #6B47E6;box-shadow:0 2px 6px rgba(107,71,230,0.4)');
+const expTxt = mk(fExp, 'abs', '', 'right:20px;top:-1px;font-size:12.5px;font-weight:700;color:#4a2fc4');
+mk(form, 'lbl abs', 'Qualifications', 'left:32px;top:332px');
+const fQual = mk(form, 'inp abs', '', 'left:32px;top:354px;width:636px');
+const save = mk(form, 'btn abs', 'Save job', 'left:32px;top:446px;width:220px;background:#12121C;color:#fff');
+const fields = [fJobIn, fSkIn, fExp, fQual];
+function sc2(u) {
+  showHead(s2h, u); show(form, out(seg(u, 0, 0.6)), 28);
+  typed(fJobIn, 'Senior Data Analyst', u, 0.7, 20);
+  [...skillWrap.children].forEach((c, i) => { const p = back(seg(u, 1.4 + i * 0.22, 1.8 + i * 0.22)); c.style.opacity = clamp(p * 1.5); c.style.transform = `scale(${lerp(0.8, 1, clamp(p))})`; });
+  const e = out(seg(u, 2.5, 3.2));
+  const x1 = 24 + 588 * 0.2 - 9, x2 = lerp(x1 + 20, 24 + 588 * 0.6 - 9, e);
+  h1.style.left = x1 + 'px'; h2.style.left = x2 + 'px'; band.style.left = x1 + 9 + 'px'; band.style.width = x2 - x1 + 'px';
+  expTxt.textContent = e > 0.95 ? '4–6 years' : e > 0.2 ? 'Choose a range…' : '';
+  typed(fQual, "Bachelor's degree in Statistics or a related field", u, 3.3, 24);
+  const act = u < 1.3 ? 0 : u < 2.4 ? 1 : u < 3.3 ? 2 : u < 4.6 ? 3 : -1;
+  fields.forEach((f, i) => { f.style.borderColor = i === act ? '#6B47E6' : '#dcd7f2'; f.style.boxShadow = i === act ? '0 0 0 4px rgba(107,71,230,0.14)' : 'none'; });
+  const press = seg(u, 4.55, 4.65) * (1 - seg(u, 4.65, 4.8)); const done = u >= 4.65;
+  save.style.transform = `scale(${1 - 0.06 * press})`; save.textContent = done ? '✓  Job saved' : 'Save job'; save.style.background = done ? 'linear-gradient(180deg,#8467F5,#6B47E6)' : '#12121C';
+}
+
+/* =========================== SCENE 3: upload =========================== */
+const s3 = $('S2');
+const s3h = stepHead(s3, 2, 'Upload Candidate Resumes', 'Add the resumes you have collected. Our <strong>AI CV screening tool</strong> reads each CV and identifies relevant information relating to your job requirements.');
+const dz = mk(s3, 'abs', '', 'left:520px;top:70px;width:700px;height:190px;border-radius:22px;border:2.5px dashed #8467F5;background:linear-gradient(180deg,#F6F3FF,#EFEAFF)');
+const dzIcon = mk(dz, 'abs', svg('<path d="M12 13v8"/><path d="m8 17 4-4 4 4"/><path d="M20 16.7A4.5 4.5 0 0 0 18 8h-1.3A7 7 0 1 0 4 14.9"/>', '#6B47E6', 44, 1.8), 'left:326px;top:34px');
+const dzTxt = mk(dz, 'abs', '', 'left:0;top:96px;width:696px;text-align:center');
+const dzBar = mk(dz, 'abs', '<div class="abs" style="left:0;top:0;width:100%;height:100%;border-radius:5px;background:#e3defc"></div>', 'left:150px;top:152px;width:400px;height:8px;opacity:0');
+const dzFill = mk(dzBar, 'abs', '', 'left:0;top:0;height:8px;border-radius:5px;background:linear-gradient(90deg,#8467F5,#6B47E6)');
+const FILES = ['Priya_Nair_CV.pdf', 'Daniel_Okafor.pdf', 'MeiLin_Tan_Resume.pdf', 'R_Costa_CV.pdf', 'Sana_Qureshi.pdf', 'Lukas_Weber_CV.pdf', 'Aisha_Rahman.pdf', 'T_Herrera_Resume.pdf', 'Nora_Lindqvist.pdf', 'Kenji_Ito_CV.pdf', 'Zara_Malik.pdf', 'Ethan_Brooks_CV.pdf'];
+const ORIG = [[-300, -120], [1500, -80], [-260, 780], [1560, 800], [640, -260], [-340, 300], [1580, 360], [700, 900], [-200, -260], [1400, -240], [-380, 560], [1500, 640]];
+const tiles = FILES.map((f, i) => {
+  const c = i % 4, r = Math.floor(i / 4);
+  const el = mk(s3, 'card abs', `<div class="abs" style="left:12px;top:12px;width:28px;height:28px;border-radius:8px;background:#fef2f2;color:#dc2626;font:700 9px/28px 'Inter';text-align:center">PDF</div>
+    <div class="abs" style="left:48px;top:11px;width:112px;font-size:11.5px;font-weight:700;line-height:1.25;overflow:hidden;height:30px">${f}</div>
+    <div class="abs" style="left:12px;top:60px;width:144px;height:6px;border-radius:3px;background:#eee9fb"><div class="pf abs" style="left:0;top:0;height:6px;border-radius:3px;background:linear-gradient(90deg,#8467F5,#6B47E6);width:0"></div></div>
+    <div class="ck abs" style="right:12px;top:72px;font-size:11px;font-weight:700;color:#6B47E6;opacity:0">✓ Read</div>`,
+    `left:${520 + c * 178}px;top:${296 + r * 118}px;width:166px;height:100px;border-radius:14px`);
+  el._i = i; return el;
+});
+function sc3(u) {
+  showHead(s3h, u); show(dz, out(seg(u, 0, 0.6)), 24);
+  let landed = 0, read = 0;
+  tiles.forEach((el, i) => {
+    const a = 0.5 + i * 0.16, p = out(seg(u, a, a + 0.55)); if (p >= 1) landed++;
+    const o = ORIG[i], tx = lerp(o[0], 0, p), ty = lerp(o[1], 0, p);
+    el.style.opacity = p > 0 ? 1 : 0; el.style.transform = `translate(${tx}px,${ty}px) rotate(${(1 - p) * (i % 2 ? 24 : -24)}deg) scale(${lerp(0.85, 1, p)})`;
+    const b = 2.2 + i * 0.2, pr = seg(u, b, b + 0.7); el.querySelector('.pf').style.width = 100 * out(pr) + '%';
+    const ok = pr >= 1; if (ok) read++; el.querySelector('.ck').style.opacity = ok ? 1 : 0;
+    el.style.borderColor = pr > 0 && pr < 1 ? '#a794f7' : '#e3defc';
+  });
+  dzIcon.style.transform = `translateY(${Math.sin(u * 5) * 3 * (1 - seg(u, 2.5, 3))}px)`;
+  dzTxt.innerHTML = landed < 12 ? `<div style="font-size:21px;font-weight:800;letter-spacing:-0.02em">${landed === 0 ? 'Drop resumes here' : landed + ' resume' + (landed > 1 ? 's' : '') + ' added'}</div>`
+    : `<div style="font-size:21px;font-weight:800;letter-spacing:-0.02em">${read >= 12 ? '✓ 12 resumes analysed' : 'AI is reading your CVs · ' + read + '/12'}</div>`;
+  dzBar.style.opacity = landed >= 12 ? 1 : 0; dzFill.style.width = 100 * read / 12 + '%';
+}
+
+/* =========================== SCENE 4 (step 3): AI match scores =========================== */
+const s4 = $('S3');
+const s4h = stepHead(s4, 3, 'Get AI Match Scores', 'The <strong>AI resume scanning tool</strong> analyses each job applicant against your requirements and provides a score from 0 to 100. A higher score points to a closer match.');
+const doc = mk(s4, 'card abs', '', 'left:480px;top:70px;width:300px;height:410px;overflow:hidden');
+mk(doc, 'av abs', 'PN', 'left:20px;top:18px;width:38px;height:38px;line-height:38px;font-size:13px;background:#6B47E6');
+mk(doc, 'abs', '<div style="font-size:15px;font-weight:800">Priya Nair</div><div style="font-size:11.5px;color:#7a8296;margin-top:1px">Data Analyst · 5 years</div>', 'left:70px;top:19px');
+const LINES = [[0.82, 0], [0.64, 1], [0.9, 0], [0.5, 0], [0.76, 2], [0.88, 0], [0.58, 3], [0.8, 0], [0.7, 0], [0.45, 0]];
+const docLines = LINES.map(([w, k], i) => {
+  mk(doc, 'sk abs', '', `left:20px;top:${86 + i * 30}px;width:${w * 260}px;height:11px;background:#e9e5f8`);
+  const hi = mk(doc, 'sk abs', '', `left:20px;top:${86 + i * 30}px;width:0;height:11px;background:${k ? 'linear-gradient(90deg,#8467F5,#6B47E6)' : '#d8d2f3'}`);
+  return { hi, w: w * 260, k, y: 86 + i * 30 };
+});
+const beam = mk(doc, 'abs', '', 'left:0;top:60px;width:300px;height:46px;background:linear-gradient(180deg,rgba(132,103,245,0),rgba(132,103,245,0.28),rgba(132,103,245,0))');
+const TAGS = [['SQL', 1], ['Python', 4], ['5 yrs', 6], ['Statistics', 2]];
+const tagEls = TAGS.map(([tx, line], i) => mk(s4, 'abs', tx, `left:${690 + (i % 2) * 8}px;top:${70 + 86 + line * 30 - 8}px;height:26px;line-height:26px;padding:0 11px;border-radius:13px;background:#12121C;color:#fff;font-size:12px;font-weight:700;z-index:4`));
+const chk = mk(s4, 'card abs', '<div style="font-size:13px;font-weight:800;margin:14px 0 0 18px">Job requirements</div>', 'left:480px;top:500px;width:300px;height:130px');
+const CHK = ['SQL', 'Python', '4–6 years', 'Statistics'];
+const chkEls = CHK.map((c, i) => mk(chk, 'abs', `<span class="bx" style="display:inline-block;width:20px;height:20px;border-radius:6px;border:2px solid #cfc8ee;text-align:center;line-height:16px;font-size:12px;font-weight:800;color:#fff;vertical-align:middle;margin-right:9px"></span><span style="font-size:13.5px;font-weight:600;vertical-align:middle">${c}</span>`, `left:${18 + (i % 2) * 140}px;top:${48 + Math.floor(i / 2) * 38}px`));
+const rk = mk(s4, 'card abs', '', 'left:820px;top:70px;width:410px;height:560px');
+mk(rk, 'abs', '<div style="font-size:16px;font-weight:800">Match score</div><div style="font-size:12px;color:#7a8296;margin-top:2px">Senior Data Analyst</div>', 'left:24px;top:18px');
+const ARR = [3, 0, 4, 2, 1];
+const rkRows = RANK.map((c, i) => mk(rk, 'abs', `<div class="rn abs" style="left:8px;top:0;width:22px;height:68px;line-height:68px;text-align:center;font-size:13px;font-weight:800;color:#6B47E6;opacity:0">${i + 1}</div>
+  <div class="av abs" style="left:36px;top:17px;width:34px;height:34px;line-height:34px;font-size:12px;background:${HUES[i]}">${inits(c.name)}</div>
+  <div class="abs" style="left:82px;top:12px;font-size:14.5px;font-weight:700">${c.name}</div>
+  <div class="abs" style="left:82px;top:42px;width:170px;height:7px;border-radius:4px;background:#eee9fb"><div class="bar abs" style="left:0;top:0;height:7px;border-radius:4px;background:linear-gradient(90deg,#8467F5,#6B47E6);width:0"></div></div>
+  <div class="sc abs" style="right:16px;top:0;height:68px;line-height:68px;font-size:23px;font-weight:800;letter-spacing:-0.03em">0</div>
+  <div class="bm abs" style="right:70px;top:10px;height:19px;line-height:19px;padding:0 8px;border-radius:10px;background:#12121C;color:#fff;font-size:10px;font-weight:700;opacity:0">Best match</div>`,
+  `left:16px;width:378px;height:68px;border-radius:15px;border:1.5px solid #ece8fa;background:#fff`));
+function sc4(u) {
+  showHead(s4h, u); show(doc, out(seg(u, 0, 0.6)), 24); show(chk, out(seg(u, 0.2, 0.8)), 24); show(rk, out(seg(u, 0.1, 0.7)), 24);
+  const bp = seg(u, 0.8, 3.2); beam.style.top = lerp(40, 340, bp) + 'px'; beam.style.opacity = bp > 0 && bp < 1 ? 1 : 0;
+  docLines.forEach((l) => { const p = out(seg(u, 0.8 + (l.y - 60) / 340 * 2.4, 1.2 + (l.y - 60) / 340 * 2.4)); l.hi.style.width = l.w * p + 'px'; });
+  tagEls.forEach((tg, i) => { const a = 0.8 + (86 + TAGS[i][1] * 30 - 60) / 340 * 2.4 + 0.2; const p = back(seg(u, a, a + 0.4)); tg.style.opacity = clamp(p * 1.6); tg.style.transform = `translateX(${(1 - p) * -18}px) scale(${lerp(0.8, 1, clamp(p))})`; });
+  chkEls.forEach((c, i) => { const a = 1.2 + i * 0.7, p = back(seg(u, a, a + 0.35)); const bx = c.querySelector('.bx'); bx.style.background = p > 0.3 ? '#6B47E6' : 'transparent'; bx.style.borderColor = p > 0.3 ? '#6B47E6' : '#cfc8ee'; bx.textContent = p > 0.3 ? '✓' : ''; });
+  const sp = smooth(seg(u, 4.2, 5.0));
+  rkRows.forEach((r, i) => {
+    const a = 1.2 + i * 0.35, v = out(seg(u, a, a + 1.3)), pos = lerp(ARR[i], i, sp);
+    const p = out(seg(u, a - 0.2, a + 0.3)); r.style.top = 78 + pos * 82 + (1 - p) * 20 + 'px'; r.style.opacity = p;
+    r.querySelector('.sc').textContent = Math.round(RANK[i].score * v);
+    r.querySelector('.bar').style.width = RANK[i].score * v + '%';
+    r.querySelector('.rn').style.opacity = sp;
+    const top = i === 0 && sp > 0.9; r.querySelector('.bm').style.opacity = top ? 1 : 0;
+    r.style.borderColor = top ? '#6B47E6' : '#ece8fa'; r.style.boxShadow = top ? '0 0 0 4px rgba(107,71,230,0.12)' : 'none';
+  });
+}
+
+/* =========================== SCENE 5 (step 4): review and shortlist =========================== */
+const s5 = $('S4');
+const s5h = stepHead(s5, 4, 'Shortlist With Confidence', 'Review the report, check the strengths and decide who moves forward. You can do your <strong>AI resume screening online</strong>, from your first upload to your shortlist.');
+const sl2 = mk(s5, 'card abs', '<div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;margin:26px 0 0 30px">Shortlist</div><div style="font-size:13px;color:#7a8296;margin:3px 0 0 30px">Senior Data Analyst</div>', 'left:520px;top:70px;width:700px;height:560px');
+const slBadge2 = mk(sl2, 'abs', '', 'right:30px;top:26px;height:30px;line-height:30px;padding:0 14px;border-radius:15px;background:#12121C;color:#fff;font-size:13px;font-weight:700');
+const strP = mk(sl2, 'abs', '<div style="font-size:12.5px;font-weight:800;color:#0f7a63;margin:14px 0 0 18px">✓ Candidate strengths · Priya Nair</div>', 'left:30px;top:92px;width:640px;height:98px;border-radius:16px;background:#E7FAF4;border:1px solid #b6efdc');
+const strChips = ['Strong SQL and Python depth', 'Tableau dashboards', 'Clear A/B testing record'].map((c, i) => mk(strP, 'abs', c, `left:${[18, 240, 394][i]}px;top:50px;height:30px;line-height:28px;padding:0 13px;border-radius:15px;background:#fff;border:1px solid #b6efdc;color:#0f5f4d;font-size:12.5px;font-weight:700;white-space:nowrap`));
+const slRows2 = RANK.slice(0, 3).map((c, i) => mk(sl2, 'abs', `<div class="av abs" style="left:18px;top:17px;width:40px;height:40px;line-height:40px;font-size:14px;background:${HUES[i]}">${inits(c.name)}</div>
+  <div class="abs" style="left:74px;top:14px;font-size:16px;font-weight:700">${c.name}</div><div class="abs" style="left:74px;top:38px;font-size:12.5px;color:#7a8296">Match score ${c.score}</div>
+  <div class="ok abs" style="right:20px;top:18px;width:38px;height:38px;border-radius:50%;background:linear-gradient(180deg,#8467F5,#6B47E6);color:#fff;text-align:center;line-height:38px;font-size:18px;font-weight:800;opacity:0">✓</div>`,
+  `left:30px;top:${210 + i * 92}px;width:640px;height:74px;border-radius:16px;border:1.5px solid #ece8fa;background:#fff`));
+const more2 = mk(sl2, 'abs', '2 more candidates to review', 'left:30px;top:496px;font-size:13.5px;font-weight:600;color:#7a8296');
+function sc5(u) {
+  showHead(s5h, u); show(sl2, out(seg(u, 0, 0.6)), 26);
+  show(strP, out(seg(u, 0.9, 1.5)), 14);
+  strChips.forEach((c, i) => { const p = back(seg(u, 1.4 + i * 0.3, 1.8 + i * 0.3)); c.style.opacity = clamp(p * 1.5); c.style.transform = `scale(${lerp(0.85, 1, clamp(p))})`; });
+  let n = 0;
+  slRows2.forEach((r, i) => { const a = 2.8 + i * 0.8, p = back(seg(u, a, a + 0.45)); show(r, p, 18); const ok = back(seg(u, a + 0.35, a + 0.75)); r.querySelector('.ok').style.opacity = clamp(ok * 1.5); r.querySelector('.ok').style.transform = `scale(${clamp(ok, 0, 1.1)})`; r.style.borderColor = ok > 0.5 ? '#a794f7' : '#ece8fa'; if (ok > 0.5) n++; });
+  slBadge2.textContent = n + ' shortlisted'; slBadge2.style.opacity = u > 3.1 ? 1 : 0; show(more2, out(seg(u, 5.4, 5.9)), 6);
+}
+
+/* =========================== SCENE 6: evaluation result + HireScop end card =========================== */
+const s6 = $('S5');
+const rep = mk(s6, 'card abs', '', 'left:70px;top:60px;width:560px;height:580px');
+mk(rep, 'av abs', 'PN', 'left:28px;top:26px;width:44px;height:44px;line-height:44px;font-size:15px;background:#6B47E6');
+mk(rep, 'abs', '<div style="font-size:18px;font-weight:800">Priya Nair</div><div style="font-size:12.5px;color:#7a8296;margin-top:2px">Senior Data Analyst · Candidate evaluation</div>', 'left:86px;top:26px');
+const ringBox = mk(rep, 'abs', `<svg viewBox="0 0 104 104" width="124" height="124"><circle cx="52" cy="52" r="42" fill="none" stroke="#ECE7FF" stroke-width="9"/><circle id="arc2" cx="52" cy="52" r="42" fill="none" stroke="#6B47E6" stroke-width="9" stroke-linecap="round" transform="rotate(-90 52 52)" stroke-dasharray="0 264"/></svg><div id="rs" class="abs" style="left:0;top:40px;width:124px;text-align:center;font-size:30px;font-weight:800;letter-spacing:-0.03em">0</div>`, 'left:28px;top:96px');
+const evals = [['Skills', 94], ['Experience', 88], ['Qualifications', 90]];
+const evEls = evals.map(([l, v], i) => mk(rep, 'abs', `<div style="font-size:13px;font-weight:600;color:#475069;width:110px">${l}</div>
+  <div class="abs" style="left:116px;top:8px;width:200px;height:7px;border-radius:4px;background:#eee9fb"><div class="ev abs" style="left:0;top:0;height:7px;border-radius:4px;background:linear-gradient(90deg,#8467F5,#6B47E6);width:0"></div></div><div class="evn abs" style="left:326px;top:0;font-size:13px;font-weight:800">0</div>`, `left:180px;top:${112 + i * 34}px;width:360px`));
+const recBadge = mk(rep, 'abs', 'Recommended', 'left:420px;top:34px;height:26px;line-height:26px;padding:0 12px;border-radius:13px;background:#EEEBFF;color:#4a2fc4;font-size:12px;font-weight:800');
+const str = mk(rep, 'abs', '<div style="font-size:13px;font-weight:800;color:#0f7a63;margin:14px 0 0 18px">✓ Strengths</div><div style="font-size:13.5px;line-height:1.7;color:#1f3a34;margin:8px 0 0 18px">Strong SQL and Python depth<br>Dashboards built in Tableau<br>Clear A/B testing record</div>', 'left:28px;top:262px;width:240px;height:150px;border-radius:16px;background:#E7FAF4;border:1px solid #b6efdc');
+const gap = mk(rep, 'abs', '<div style="font-size:13px;font-weight:800;color:#a15c07;margin:14px 0 0 18px">⚑ Gaps to check</div><div style="font-size:13.5px;line-height:1.7;color:#4a3a1a;margin:8px 0 0 18px">Limited team-lead experience<br>No forecasting examples</div>', 'left:286px;top:262px;width:246px;height:150px;border-radius:16px;background:#FFF6E3;border:1px solid #f5dca0');
+const note = mk(rep, 'abs', '<div style="font-size:13px;font-weight:800;color:#4a2fc4;margin:14px 0 0 18px">✦ AI summary</div><div class="sk" style="margin:12px 18px 0;width:480px;background:#cfc6fb"></div><div class="sk" style="margin:10px 18px 0;width:400px;background:#d9d2fa"></div>', 'left:28px;top:432px;width:504px;height:120px;border-radius:16px;background:#F4F1FF;border:1px solid #dcd6ff');
+const sl = mk(s6, 'card abs', '<div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;margin:26px 0 0 30px">Ranked candidates</div><div style="font-size:13px;color:#7a8296;margin:3px 0 0 30px">Senior Data Analyst</div>', 'left:670px;top:60px;width:540px;height:580px');
+const slRows = RANK.map((c, i) => mk(sl, 'abs', `<div class="av abs" style="left:16px;top:16px;width:40px;height:40px;line-height:40px;font-size:14px;background:${HUES[i]}">${inits(c.name)}</div>
+  <div class="abs" style="left:72px;top:12px;font-size:15.5px;font-weight:700">${c.name}</div>
+  <div class="abs" style="left:72px;top:42px;width:250px;height:7px;border-radius:4px;background:#eee9fb"><div class="rb abs" style="left:0;top:0;height:7px;border-radius:4px;background:linear-gradient(90deg,#8467F5,#6B47E6);width:0"></div></div>
+  <div class="abs" style="right:22px;top:0;height:64px;line-height:64px;font-size:22px;font-weight:800;letter-spacing:-0.03em">${c.score}</div>`,
+  `left:30px;top:${104 + i * 88}px;width:480px;height:64px;border-radius:15px;border:1.5px solid ${i === 0 ? '#6B47E6' : '#ece8fa'};background:#fff`));
+const endCard = mk(s6, 'abs', '', 'left:0;top:0;width:1280px;height:720px;background:linear-gradient(135deg,#4a2fc4 0%,#6B47E6 45%,#8467F5 100%);z-index:30;opacity:0');
+mk(endCard, 'abs', '', 'left:760px;top:-140px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0) 68%)');
+mk(endCard, 'abs', '', 'left:-120px;top:420px;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(79,139,255,0.40) 0%,rgba(79,139,255,0) 68%)');
+const logoCard = mk(endCard, 'abs', '<img src="../../public/logo-header.webp" style="position:absolute;left:36px;top:24px;width:228px;height:79px" />', 'left:488px;top:178px;width:300px;height:128px;border-radius:26px;background:#fff;box-shadow:0 30px 70px -20px rgba(10,5,60,0.6)');
+const endTxt = mk(endCard, 'abs', 'AI resume screening software', 'left:0;top:334px;width:1280px;text-align:center;color:#fff;font-size:30px;font-weight:800;letter-spacing:-0.03em');
+const endBtn = mk(endCard, 'abs', 'Start for Free  →', 'left:508px;top:416px;width:264px;height:60px;border-radius:16px;background:#fff;color:#4a2fc4;font-size:20px;font-weight:800;text-align:center;line-height:60px;box-shadow:0 20px 40px -14px rgba(10,5,60,0.6)');
+function sc6(u) {
+  show(rep, out(seg(u, 0, 0.6)), 26); show(sl, out(seg(u, 0.2, 0.8)), 26);
+  const rp = out(seg(u, 0.5, 1.6));
+  $('arc2').setAttribute('stroke-dasharray', `${264 * 0.92 * rp} 264`); $('rs').textContent = Math.round(92 * rp);
+  evEls.forEach((e, i) => { const p = out(seg(u, 0.9 + i * 0.15, 1.7 + i * 0.15)); e.querySelector('.ev').style.width = evals[i][1] * p + '%'; e.querySelector('.evn').textContent = Math.round(evals[i][1] * p); });
+  show(recBadge, out(seg(u, 1.4, 1.8)), 8); show(str, out(seg(u, 1.5, 2.0)), 14); show(gap, out(seg(u, 1.7, 2.2)), 14); show(note, out(seg(u, 1.9, 2.4)), 14);
+  slRows.forEach((r, i) => { const a = 1.2 + i * 0.3; show(r, back(seg(u, a, a + 0.45)), 16); r.querySelector('.rb').style.width = RANK[i].score * out(seg(u, a + 0.1, a + 0.9)) + '%'; });
+  const ep = smooth(seg(u, 3.9, 4.5)); endCard.style.opacity = ep; endCard.style.visibility = ep > 0.01 ? 'visible' : 'hidden';
+  show(logoCard, out(seg(u, 4.1, 4.7)), 22, 0.94); show(endTxt, out(seg(u, 4.3, 4.9)), 16, 0.98); show(endBtn, back(seg(u, 4.5, 5.1)), 16, 0.94);
+}
+
+/* =========================== dock + master render =========================== */
+const dkEls = DUR.map((d, i) => mk($('dock'), 'dk abs', ''));
+const SCENES = [sc1, sc2, sc3, sc4, sc5, sc6];
+function render(t) {
+  $('o1').style.left = 820 + Math.sin(t * 0.5) * 90 + 'px'; $('o1').style.top = -80 + Math.cos(t * 0.4) * 60 + 'px';
+  $('o2').style.left = -60 + Math.cos(t * 0.35) * 80 + 'px'; $('o2').style.top = 420 + Math.sin(t * 0.55) * 70 + 'px';
+  let k = 0; START.forEach((s, i) => { if (t >= s) k = i; });
+  for (let i = 0; i < 6; i++) {
+    const el = $('S' + i), act = i === k;
+    el.style.visibility = act ? 'visible' : 'hidden';
+    if (act) {
+      const u = t - START[i], p = seg(u, 0, DUR[i]);
+      SCENES[i](u);
+      el.style.transform = `scale(${lerp(1.0, 1.035, p)}) translate(${lerp(0, i % 2 ? -8 : 8, p)}px, ${lerp(0, -4, p)}px)`;
+    }
+  }
+  // wipes between scenes
+  let wl = -1800;
+  B.forEach((b) => { const p = seg(t, b - 0.42, b + 0.42); if (p > 0 && p < 1) wl = lerp(-1800, 1500, smooth(p)); });
+  $('wipe').style.left = wl + 'px';
+  // dock (hidden on the end card)
+  const endP = k === 5 ? seg(t - START[5], 3.9, 4.4) : 0;
+  $('dock').style.opacity = 1 - endP;
+  dkEls.forEach((d, i) => { const on = i === k; d.style.left = 520 + i * 40 + (on ? 0 : 6) + 'px'; d.style.width = (on ? 30 : 18) + 'px'; d.style.background = on ? '#6B47E6' : 'rgba(107,71,230,0.22)'; });
+  // clean loop: lavender veil fades in at the very end and out at the very start
+  $('veil').style.opacity = Math.max(seg(t, TOTAL - 0.35, TOTAL), 1 - seg(t, 0, 0.35));
+}
+const q = new URLSearchParams(location.search);
+render(parseFloat(q.get('t') || '0'));
+</script>
+</body>
+</html>

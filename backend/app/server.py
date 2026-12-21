@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import get_settings
 from app.database import Base, get_engine
 from app import models  # noqa: F401 — register ORM models
-from app.routers import auth, automation, billing, contact, jobs, local_files, screening, internal, workspace
+from app.routers import admin, auth, automation, billing, contact, jobs, local_files, screening, internal, workspace
 
 logger = logging.getLogger("hireai")
 settings = get_settings()
@@ -79,9 +79,41 @@ def _ensure_user_workspace_columns() -> None:
             conn.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'Admin'"))
 
 
+def _ensure_user_admin_column() -> None:
+    """Adds users.is_super_admin to an existing database. Everyone already registered gets FALSE: nobody becomes an admin by upgrade.
+    Works on Postgres and SQLite."""
+    engine = get_engine()
+    if any(c["name"] == "is_super_admin" for c in inspect(engine).get_columns("users")):
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE users ADD COLUMN is_super_admin BOOLEAN NOT NULL DEFAULT FALSE"))
+
+
+def _ensure_session_columns() -> None:
+    """Adds user_sessions.browser and .os to a table created before they existed, and fills them for the rows already there from
+    the stored "Browser on OS" label (information that was recorded at login; nothing is guessed). Works on Postgres and SQLite."""
+    engine = get_engine()
+    names = {c["name"] for c in inspect(engine).get_columns("user_sessions")}
+    with engine.begin() as conn:
+        for col in ("browser", "os"):
+            if col not in names:
+                conn.execute(text(f"ALTER TABLE user_sessions ADD COLUMN {col} VARCHAR(40)"))
+        rows = conn.execute(text("SELECT id, device FROM user_sessions WHERE browser IS NULL AND os IS NULL AND device IS NOT NULL")).all()
+        for sid, device in rows:
+            if " on " in device:
+                browser, system = device.split(" on ", 1)
+            elif device == "Unknown device":
+                browser, system = None, None
+            else:
+                browser, system = device, None
+            conn.execute(text("UPDATE user_sessions SET browser = :b, os = :o WHERE id = :i"), {"b": browser, "o": system, "i": sid})
+
+
 def _init_db() -> None:
     Base.metadata.create_all(bind=get_engine())
     _ensure_user_tour_column()
+    _ensure_user_admin_column()
+    _ensure_session_columns()
     _ensure_user_verification_columns()
     _ensure_user_workspace_columns()
     _ensure_candidate_storage_columns()
@@ -146,6 +178,7 @@ app.include_router(screening.router)
 app.include_router(internal.router)
 app.include_router(contact.router)
 app.include_router(local_files.router)
+app.include_router(admin.router)
 
 
 @app.get("/")

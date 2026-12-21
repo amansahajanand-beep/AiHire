@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app import plans
 from app.auth import (
-    create_access_token,
     create_password_reset_token,
+    decode_access_payload,
     decode_password_reset_token,
     generate_client_id,
     hash_email_verification_token,
@@ -19,7 +19,8 @@ from app.auth import (
 )
 from app.config import get_settings
 from app.database import get_db
-from app.deps import get_current_user
+from app.deps import bearer, get_current_user
+from app.session_tracking import end_manually, issue_login_token
 from app.emailer import send_password_reset_email, send_verification_email
 from app.models import User
 from app.schemas import (
@@ -129,7 +130,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
 
 
 @router.post("/login", response_model=AuthResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == payload.email.lower()).first()
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
@@ -137,8 +138,22 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     if not user.email_verified:
         raise HTTPException(status_code=403, detail="Please verify your email address before logging in.")
 
-    token = create_access_token(user.id)
+    token = issue_login_token(db, user, request)  # the token plus its one login-tracking row
     return AuthResponse(access_token=token, user=user_out(user))
+
+
+@router.post("/logout")
+def logout(
+    credentials=Depends(bearer),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Records a deliberate sign-out for Admin Panel login tracking. It does NOT invalidate the token (tokens are stateless and stay
+    valid until they expire, exactly as before); the browser discards it. Safe to call twice, and a token from before tracking
+    existed simply has nothing to record."""
+    decoded = decode_access_payload(credentials.credentials) if credentials else None
+    recorded = bool(decoded and decoded[1] and end_manually(db, decoded[1], current_user.id))
+    return {"message": "Signed out", "recorded": recorded}
 
 
 @router.post("/verify-email")
