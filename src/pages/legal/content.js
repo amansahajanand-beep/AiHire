@@ -10,8 +10,8 @@ export const LEGAL_UPDATED = 'December 2, 2026';
 
 export const PRIVACY = {
   path: PRIVACY_PATH,
-  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
-  shareImage: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
+  // Share image for this page: the HireScop header logo (380 x 132 WebP in /public).
+  shareImage: { url: 'https://hirescop.com/assets/logo.webp', type: 'image/webp', width: '400', height: '122', alt: 'HireScop logo' },
   title: 'Privacy Policy',
   metaTitle: PRIVACY_TITLE,
   metaDescription:
@@ -136,8 +136,8 @@ export const PRIVACY = {
 
 export const TERMS = {
   path: TERMS_PATH,
-  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
-  shareImage: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
+  // Share image for this page: the HireScop header logo (380 x 132 WebP in /public).
+  shareImage: { url: 'https://hirescop.com/assets/logo.webp', type: 'image/webp', width: '400', height: '122', alt: 'HireScop logo' },
   title: 'Terms & Conditions',
   metaTitle: TERMS_TITLE,
   metaDescription:

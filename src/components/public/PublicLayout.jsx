@@ -30,7 +30,7 @@ export default function PublicLayout() {
         Skip to main content
       </a>
       <PublicHeader />
-      <main id="main-content" tabIndex={-1} className="flex-1 scroll-mt-[72px] outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 scroll-mt-[88px] outline-none">
         <Outlet />
       </main>
       {showFooter && <PublicFooter />}

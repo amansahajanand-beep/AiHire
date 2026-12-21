@@ -52,6 +52,9 @@ ACCOUNTS = [
     # Growth and Enterprise with Advanced Intelligence switched OFF (the main Growth and Enterprise accounts above have it on).
     {"plan": "Growth", "plan_id": "growth", "name": "Growth Inactive Tester", "email": "growth-inactive@hirescop.example", "password": "HireScop_GrowthOff@2026!", "advanced": False},
     {"plan": "Enterprise", "plan_id": None, "name": "Enterprise Inactive Tester", "email": "enterprise-inactive@hirescop.example", "password": "HireScop_EnterpriseOff@2026!", "advanced": False},
+    # Opens the Admin Panel at /admin (is_super_admin). A normal Free account otherwise. LOCAL test login only: this script refuses to run
+    # against a non-SQLite database or APP_ENV=production, so this password never reaches a real server. Real admins use make_super_admin.py.
+    {"plan": "Free", "plan_id": None, "name": "Super Admin Tester", "email": "superadmin@hirescop.example", "password": "HireScop_Admin@2026!", "advanced": False, "super_admin": True},
 ]
 COMPANY = "HireScop Testing"
 PLAN_MONTHS = 3  # Starter / Growth invoices cover 3 months (84 days) from the day the script runs
@@ -169,6 +172,10 @@ def main() -> None:
         for acct in ACCOUNTS:
             notes: list[str] = []
             user = _ensure_user(db, acct, notes)
+            if acct.get("super_admin") and not user.is_super_admin:
+                user.is_super_admin = True
+                db.commit()
+                notes.append("Admin Panel access granted")
             _ensure_plan(db, user, acct, notes)
             _ensure_addon(db, user, acct, notes)
             db.refresh(user)

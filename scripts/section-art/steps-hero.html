@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1600px;height:860px;position:relative;overflow:hidden;font-family:Inter,system-ui,sans-serif;background:#fff}
+.card{position:absolute;inset:14px;border-radius:44px;background:radial-gradient(ellipse 70% 60% at 50% 55%,#fff 0%,#F4F1FF 70%,#EDE8FF 100%);border:2px solid #E6E0FF;overflow:hidden}
+.dots{position:absolute;inset:0;background:radial-gradient(rgba(107,71,230,.12) 1.5px,transparent 1.5px) 0 0/26px 26px;opacity:.7}
+h1{position:absolute;top:44px;left:0;right:0;text-align:center;font-size:58px;font-weight:800;letter-spacing:-.02em;color:#17142E}
+h1 b{background:linear-gradient(90deg,#5B3FD8,#7C3AED);-webkit-background-clip:text;color:transparent}
+.ring{position:absolute;left:210px;top:200px;width:1180px;height:580px;border-radius:50%;border:2.5px dashed #C9BDF5}
+.lap{position:absolute;left:455px;top:232px;width:690px}
+.scr{height:430px;position:relative;background:#17142E;border-radius:22px 22px 0 0;padding:16px 14px 14px;box-shadow:0 40px 70px -30px rgba(60,40,140,.55)}
+.ui{height:100%;background:#fff;border-radius:12px;display:flex;gap:14px;padding:14px;overflow:hidden;font-size:13px;color:#17142E}
+.base{height:24px;background:linear-gradient(#E4E1F2,#C9C5DD);border-radius:0 0 26px 26px;width:790px;margin-left:-50px;position:relative}
+.base:after{content:"";position:absolute;left:50%;top:0;width:130px;height:9px;transform:translateX(-50%);background:#B3AECB;border-radius:0 0 12px 12px}
+.col1{width:215px;flex:none;border-right:1.5px solid #EFEBFF;padding-right:14px}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#C4B5FD,#7C3AED);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.nm{font-weight:700;font-size:14px}.sub{font-size:10.5px;color:#6B6890;margin-top:2px}
+.sc{display:flex;flex-direction:column;align-items:center;margin:14px 0 10px}
+.gauge{width:108px;height:108px;border-radius:50%;background:conic-gradient(#6D28D9 0 295deg,#E7E2FB 295deg 360deg);display:flex;align-items:center;justify-content:center}
+.gauge div{width:84px;height:84px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge b{font-size:34px;line-height:1;font-weight:800;color:#17142E}.gauge i{font-style:normal;font-size:10px;color:#6B6890}
+.tag{margin-top:8px;font-size:11px;font-weight:700;color:#16A34A;background:#DCFCE7;border-radius:99px;padding:3px 12px}
+.bar{margin-top:9px;font-size:10.5px}.bar span{display:flex;justify-content:space-between;color:#6B6890;margin-bottom:3px}
+.bar u{display:block;height:6px;border-radius:4px;background:#EDE9FE;text-decoration:none;position:relative}
+.bar u:after{content:"";position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#6D28D9,#8B5CF6);width:var(--w)}
+.col2{flex:1;display:flex;flex-direction:column;gap:10px}
+.box{border:1.5px solid #EFEBFF;border-radius:12px;padding:11px 13px}
+.box h4{font-size:11.5px;font-weight:700;margin-bottom:7px}
+.ln{height:6px;border-radius:4px;background:#E8EAF0;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{font-size:10px;font-weight:600;color:#15803D;background:#DCFCE7;border-radius:99px;padding:3px 9px}
+.chips span.g{color:#6D28D9;background:#EDE9FE}
+.q{font-size:10.5px;color:#3F3B66;line-height:1.45;margin-top:5px}
+.step{position:absolute;display:flex;flex-direction:column;align-items:center;width:210px;padding:16px 12px 14px;text-align:center;background:#fff;border:2px solid #ECE7FF;border-radius:24px;box-shadow:0 26px 44px -22px rgba(91,63,216,.45)}
+.ic{width:56px;height:56px;border-radius:50%;background:#F1ECFF;display:flex;align-items:center;justify-content:center;position:relative}
+.ic svg{width:32px;height:32px;stroke:#6D28D9;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic em{position:absolute;top:-8px;left:-10px;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#6D28D9,#4F46E5);color:#fff;font-style:normal;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:3px solid #fff}
+.step p{margin-top:9px;font-size:21px;font-weight:700;line-height:1.25;color:#17142E}
+.foot{position:absolute;left:46px;bottom:34px;display:flex;align-items:center;gap:12px;font-size:21px;font-weight:700;color:#5B3FD8}
+.foot img{height:36px}
+</style>
+<div class="card"><div class="dots"></div>
+<h1>AI <b>Resume Screening</b> Software</h1>
+<div class="ring"></div>
+<div class="lap"><div class="scr"><i style="position:absolute;top:6px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#4A4670"></i><div class="ui">
+ <div class="col1">
+  <div style="display:flex;gap:10px;align-items:center"><div class="av">PN</div><div><div class="nm">Priya Nair</div><div class="sub">Talent Acquisition Specialist</div></div></div>
+  <div class="sc"><div class="gauge"><div><b>82</b><i>/ 100</i></div></div><span class="tag">Strong match</span></div>
+  <div class="bar"><span><b>Skills match</b><b>86%</b></span><u style="--w:86%"></u></div>
+  <div class="bar"><span><b>Experience</b><b>78%</b></span><u style="--w:78%"></u></div>
+  <div class="bar"><span><b>Education</b><b>74%</b></span><u style="--w:74%"></u></div>
+  <div class="bar"><span><b>Job-title fit</b><b>88%</b></span><u style="--w:88%"></u></div>
+ </div>
+ <div class="col2">
+  <div class="box"><h4>Candidate summary</h4><div class="ln" style="width:96%"></div><div class="ln" style="width:88%"></div><div class="ln" style="width:70%"></div></div>
+  <div class="box"><h4>Key skills highlighted</h4><div class="chips"><span>Recruitment</span><span>Sourcing</span><span>ATS</span><span class="g">Interviewing</span><span class="g">Onboarding</span></div></div>
+  <div class="box"><h4>Interview questions</h4><div class="q">1. How do you prioritise a high-volume job post?</div><div class="q">2. Walk us through a difficult hire you closed.</div></div>
+  <div class="box"><h4>Risk &amp; gap flags</h4><div class="q">Limited exposure to enterprise hiring – worth a follow-up.</div></div>
+ </div>
+</div></div><div class="base"></div></div>
+
+<div class="step" style="left:128px;top:524px"><div class="ic"><svg viewBox="0 0 48 48"><path d="M13 5h16l8 8v28a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M29 5v8h8"/><path d="M17 24h14M17 31h14M17 17h6"/></svg></div><p>Add Your Job<br>Requirements</p></div>
+<div class="step" style="left:200px;top:262px"><div class="ic"><svg viewBox="0 0 48 48"><path d="M24 33V11M15 20l9-9 9 9"/><path d="M8 33v6a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2v-6"/></svg></div><p>Upload Candidate<br>Resumes</p></div>
+<div class="step" style="right:200px;top:262px"><div class="ic"><svg viewBox="0 0 48 48"><path d="M7 34a17 17 0 1 1 34 0"/><path d="M24 34l8-12"/><circle cx="24" cy="34" r="2.5"/><path d="M12 24l2 1M24 12v3M36 24l-2 1"/></svg></div><p>Get AI Match<br>Scores</p></div>
+<div class="step" style="right:128px;top:524px"><div class="ic"><svg viewBox="0 0 48 48"><circle cx="24" cy="16" r="8"/><path d="M8 41c0-9 7-14 16-14s16 5 16 14"/><path d="M18 17l4 4 8-8" stroke-width="2.4"/></svg></div><p>Shortlist With<br>Confidence</p></div>
+<img src="../../src/assets/logo-header.webp" alt="" style="position:absolute;left:52px;top:40px;height:56px">
+<div class="foot">hirescop.com</div>
+</div>

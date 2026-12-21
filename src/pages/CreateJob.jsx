@@ -3,6 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, MapPin, Plus, Save, Send, Sparkles } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { useAppDispatch } from '../store/hooks';
+import useJobs from '../hooks/useJobs';
+import usePlanUsage from '../hooks/usePlanUsage';
+import { getPlanInfo } from '../utils/planInfo';
 import { DetailSkeleton } from '../components/ui/Skeleton';
 import { generateJobDescription, getJob } from '../api/jobs';
 import { createJobThunk, updateJobThunk } from '../store/slices/jobsSlice';
@@ -70,6 +73,15 @@ export default function CreateJob() {
   const editId = searchParams.get('edit');
   const isEdit = Boolean(editId);
   const [loadingJob, setLoadingJob] = useState(isEdit);
+  // A new job past the plan's job limit (Free 1, Starter 10, Growth 20): go back to Jobs, which opens the Upgrade Plan popup.
+  // The server refuses the job as well, so typing the address by hand gets nowhere.
+  const { jobs: allJobs, loading: jobsLoading } = useJobs();
+  const { plan: planName } = usePlanUsage();
+  const jobCapInfo = getPlanInfo(planName).jobs;
+  const atJobLimit = !isEdit && !jobsLoading && jobCapInfo && !jobCapInfo.unlimited && allJobs.length >= jobCapInfo.value;
+  useEffect(() => {
+    if (atJobLimit) navigate('/jobs', { replace: true, state: { jobCreated: true } });
+  }, [atJobLimit, navigate]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [form, setForm] = useState({
     title: '', department: '', location: '', types: ['Full-time'],
@@ -333,7 +345,7 @@ export default function CreateJob() {
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="card-title">Write it with AI</h2>
+              <h2 className="card-title">Generate Job Details with AI</h2>
               <p className="text-meta text-slate-500 mt-0.5">
                 Describe the role and AI drafts the full job posting. Review it below, then publish.
               </p>

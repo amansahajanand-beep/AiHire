@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 
-import logo from '../../assets/logo-header.webp'; // same small logo as the header
 import { FOOTER_COLUMNS } from '../../config/site';
 
 const linkClass = 'bounce-link inline-flex items-center text-[13px] leading-snug font-medium text-slate-900 hover:text-indigo-700';
@@ -73,7 +72,7 @@ function BrandBlock({ className = '' }) {
   return (
     <div className={className}>
       <Link to="/" className="inline-flex min-h-11 items-center lg:min-h-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2" aria-label="HireScop home">
-        <img src={logo} alt="HireScop" width="380" height="132" className="h-9 w-auto max-w-[190px] object-contain md:h-10" />
+        <img src="/assets/logo.webp" alt="HireScop" width="400" height="122" className="h-6 min-[360px]:h-[33px] min-[400px]:h-[37px] sm:h-[41px] lg:h-[60px] w-auto max-w-full object-contain" />
       </Link>
       <p className="mt-3.5 text-[13.5px] font-medium leading-snug text-slate-800 sm:text-[14px]">AI-Powered Hiring Intelligence.</p>
     </div>

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MailCheck, ArrowLeft } from 'lucide-react';
 import { forgotPassword } from '../api/auth';
-import logo from '../assets/logo.png';
 import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
@@ -12,8 +11,8 @@ const FORGOT_PASSWORD_SEO = {
   title: ROUTE_TITLES['/forgot-password'],
   description: 'Forgot your HireScop password? Reset it securely to regain access to your account and continue your recruitment activities.',
   path: '/forgot-password',
-  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
-  image: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
+  // Share image for this page: the HireScop header logo (380 x 132 WebP in /public).
+  image: { url: 'https://hirescop.com/assets/logo.webp', type: 'image/webp', width: '400', height: '122', alt: 'HireScop logo' },
 };
 
 export default function ForgotPassword() {
@@ -43,8 +42,8 @@ export default function ForgotPassword() {
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 sm:p-10">
-        <Link to="/" aria-label="HireScop home" className="mb-8 inline-flex">
-          <img src={logo} alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain" />
+        <Link to="/" aria-label="HireScop home" className="tap-target mb-8 inline-flex">
+          <img src="/assets/logo.webp" width="400" height="122" alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain" />
         </Link>
 
         {sent ? (
@@ -71,13 +70,13 @@ export default function ForgotPassword() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full min-h-11 px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-3d btn-primary-3d w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold"
+                className="btn-3d btn-primary-3d w-full min-h-11 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold"
               >
                 {loading ? 'Sending...' : 'Send reset link'}
               </button>

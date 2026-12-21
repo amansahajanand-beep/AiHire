@@ -85,12 +85,12 @@ export const COMPARE = {
     [
       'Time Spent per Resume',
       'Manual CV review takes an estimated 5–7 minutes per resume.',
-      'AI resume screening takes about **1.2 to 1.5 seconds** per resume, with a structured candidate evaluation.',
+      'Our AI engine for resume screening takes about **1.2 to 1.5 seconds** per resume, with a structured candidate evaluation.',
     ],
     [
       'Screening 100 Resumes',
       'Manual resume screening takes **8 hours 20 minutes to 11 hours 40 minutes**.',
-      'About **2 to 3 minutes** of AI processing (1.2 to 1.5 seconds per resume).',
+      'About **5 minutes** of AI processing (1.2 to 1.5 seconds per resume).',
     ],
     [
       'Candidate Evaluation & Documentation',
@@ -164,7 +164,7 @@ export const FAQS = [
   },
   {
     q: '6. How long does HireScop take to evaluate 100 candidates?',
-    a: 'HireScop can analyze 100 applicants in around 2 to 3 minutes. It takes approximately 1.2 to 1.5 seconds to analyze an individual. Processing times will depend on both the number of pages and type of documents. So, you can analyze the results using this AI tool for recruiting and decide which candidates to progress.',
+    a: 'HireScop can analyze 100 applicants in around 5 minutes. It takes approximately 1.2 to 1.5 seconds to analyze an individual. Processing times will depend on both the number of pages and type of documents. So, you can analyze the results using this AI tool for recruiting and decide which candidates to progress.',
   },
   {
     q: '7. Is HireScop an AI ATS?',

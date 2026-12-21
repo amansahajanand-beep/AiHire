@@ -23,6 +23,7 @@ export default function FileUploadZone({
   maxTotalSize = MAX_TOTAL_SIZE,
   allowDocs = false, // plans with "PDF + Docs" resume format
   onLimitReached, // called when the user tries to add more files than the plan allows
+  blocked = false, // true when nothing may be added at all (e.g. the monthly allowance is used up): every attempt calls onLimitReached
 }) {
   const [errors, setErrors] = useState([]);
   // Word files are accepted when the plan says so (`allowDocs`) or its `allowedExtensions` list them.
@@ -39,6 +40,10 @@ export default function FileUploadZone({
   };
 
   const addFiles = (newFiles) => {
+    if (blocked) {
+      onLimitReached?.();
+      return;
+    }
     const accepted = [];
     const problems = [];
     let overCount = false;
@@ -79,6 +84,13 @@ export default function FileUploadZone({
   return (
     <div>
       <div
+        // Anywhere in the box counts as a click: when nothing more can be added it opens the limit popup, otherwise it
+        // opens the file picker (the label inside handles its own clicks).
+        onClick={(e) => {
+          if (e.target.closest('label, input')) return;
+          if (blocked || files.length >= maxFiles) onLimitReached?.();
+          else document.getElementById('file-upload')?.click();
+        }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
         className="relative rounded-2xl border border-dashed border-indigo-200 bg-[radial-gradient(rgba(107,71,230,0.13)_1px,transparent_1px)] [background-size:14px_14px] bg-slate-50/40 px-6 py-16 text-center hover:border-indigo-400 hover:bg-indigo-50/30 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-300 transition-colors cursor-pointer"
@@ -90,9 +102,9 @@ export default function FileUploadZone({
           onChange={handleSelect}
           className="sr-only"
           id="file-upload"
-          disabled={files.length >= maxFiles}
+          disabled={blocked || files.length >= maxFiles}
         />
-        <label htmlFor="file-upload" onClick={() => files.length >= maxFiles && onLimitReached?.()} className="cursor-pointer block">
+        <label htmlFor="file-upload" onClick={() => (blocked || files.length >= maxFiles) && onLimitReached?.()} className="cursor-pointer block">
           <div className="w-12 h-12 mx-auto mb-4 rounded-2xl bg-white border border-slate-200 shadow-[0_4px_12px_-4px_rgba(18,18,28,0.12)] flex items-center justify-center">
             <Upload className="w-5 h-5 text-indigo-600" strokeWidth={1.8} />
           </div>

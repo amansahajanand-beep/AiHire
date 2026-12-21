@@ -37,11 +37,9 @@ import { downloadCsv } from '../utils/csv';
 
 const tabs = ['All Jobs', 'Published', 'Draft', 'Closed', 'On Hold'];
 
-// Card highlight by status: a coloured left edge and border, so Published and On Hold jobs are told apart at a glance.
-const STATUS_CARD = {
-  Published: 'border-emerald-200/80 shadow-[inset_3px_0_0_0_#10B981,0_1px_2px_rgba(18,18,28,0.04)]',
-  'On Hold': 'border-sky-200/80 shadow-[inset_3px_0_0_0_#0EA5E9,0_1px_2px_rgba(18,18,28,0.04)]',
-};
+// Card edge: the same brand-coloured left edge and border on every job card, whatever its status (the status badge tells them apart).
+const CARD_EDGE = 'border-indigo-200/80 shadow-[inset_3px_0_0_0_#6B47E6,0_1px_2px_rgba(18,18,28,0.04)]';
+const STATUS_CARD = { Published: CARD_EDGE, 'On Hold': CARD_EDGE, Draft: CARD_EDGE, Closed: CARD_EDGE };
 const CARD_DEFAULT = 'border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)]';
 
 const sortOptions = [
@@ -96,7 +94,7 @@ export default function Jobs() {
   const { jobs, loading, error, updateJob, removeJob } = useJobs();
   const candidates = useAppSelector((s) => s.candidates.lists['all::all']?.items);
   const { plan } = usePlanUsage();
-  const jobLimit = getPlanInfo(plan).jobs; // from the Pricing page's "Create jobs" row; null when the plan lists none (Free)
+  const jobLimit = getPlanInfo(plan).jobs; // from the Pricing page's "Create jobs" row (Free 1, Starter 10, Growth 20, Enterprise unlimited)
   const jobCap = jobLimit && !jobLimit.unlimited ? jobLimit.value : null;
   const atJobLimit = jobCap !== null && jobs.length >= jobCap;
   const [limitModal, setLimitModal] = useState(false);
@@ -403,7 +401,7 @@ export default function Jobs() {
           placeholder="Search by job title or job ID..."
           className="flex-1"
         />
-        <FilterDropdown value={sortBy} options={sortOptions} onChange={setSortBy} className="sm:w-56" />
+        <FilterDropdown value={sortBy} options={sortOptions} onChange={setSortBy} highlighted={sortBy !== 'newest'} className="sm:w-56" />
       </div>
 
       {loading ? (
@@ -527,7 +525,7 @@ export default function Jobs() {
 
           <button
             type="button"
-            onClick={() => navigate('/jobs/create')}
+            onClick={() => (atJobLimit ? setLimitModal(true) : navigate('/jobs/create'))}
             className="w-full flex items-center gap-3.5 rounded-2xl border border-dashed border-slate-300 bg-white/50 p-4 text-left hover:border-indigo-300 hover:bg-indigo-50/30 transition-colors"
           >
             <span className="w-11 h-11 rounded-xl border border-slate-200 bg-white flex items-center justify-center shrink-0">
@@ -669,7 +667,7 @@ export default function Jobs() {
         limit={jobCap}
         planName={planLabel(plan)}
         title="Job Limit Reached"
-        message={`You've reached your ${planLabel(plan)} Plan limit of ${jobCap} jobs.`}
+        message={`You've reached your ${planLabel(plan)} Plan limit of ${jobCap} ${jobCap === 1 ? 'job' : 'jobs'}.`}
         detail="Upgrade your plan to create more jobs."
         upgrade={planLabel(plan) !== 'Enterprise'}
         onClose={() => setLimitModal(false)}

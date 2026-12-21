@@ -39,3 +39,5 @@ backend/local_storage/
 test-results/
 
 backend/hireai.db.bak-before-15dec
+
+backend/hireai.db.bak-before-starter-copy

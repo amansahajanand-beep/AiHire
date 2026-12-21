@@ -9,6 +9,7 @@ export const ROUTE_TITLES = {
   '/': DEFAULT_TITLE,
   '/pricing': PRICING_TITLE,
   '/pricing/starter': 'HireScop Starter & Growth Plans: Pay for Longer, Save More',
+  '/features/ai-resume-screening-software': 'AI Resume Screening Software for Faster Hiring | HireScop',
   '/about-us': 'About Us | HireScop',
   '/contact-us': 'Contact Us | HireScop',
   '/login': 'Log In to HireScop | AI Recruitment Platform',
@@ -43,6 +44,12 @@ const APP_TITLES = [
   [/^\/automation$/, 'Automation Solutions | HireScop'],
   [/^\/hiring-activity$/, 'Hiring Activity | HireScop'],
   [/^\/settings$/, 'Settings | HireScop'],
+  [/^\/admin$/, 'Admin Overview | HireScop'],
+  [/^\/admin\/users$/, 'Admin Users | HireScop'],
+  [/^\/admin\/users\/[^/]+$/, 'Admin User Details | HireScop'],
+  [/^\/admin\/subscriptions$/, 'Admin Subscriptions | HireScop'],
+  [/^\/admin\/sessions$/, 'Admin Login Activity | HireScop'],
+  [/^\/admin\/settings$/, 'Admin Settings | HireScop'],
 ];
 
 export function titleForPath(pathname) {

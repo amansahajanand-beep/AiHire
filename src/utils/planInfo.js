@@ -34,9 +34,9 @@ export function getPlanInfo(planName) {
     isTop: plan.id === 'enterprise',
     screenings: parseLimit(rowValue(plan, 'Profile screenings per month')),
     // The Free column of the Pricing page now lists these rows, but the app's Free limits are unchanged for now:
-    // users and active jobs stay "Not specified" and the scan size stays the upload limit the app already enforces.
+    // users stay "Not specified" and the scan size stays the upload limit the app already enforces.
     users: plan.id === 'free' ? null : parseLimit(rowValue(plan, 'Users')),
-    jobs: plan.id === 'free' ? null : parseLimit(rowValue(plan, 'Create jobs')),
+    jobs: parseLimit(rowValue(plan, 'Create jobs')), // Free lists 1 on the Pricing page, and the server enforces it
     scan: (plan.id === 'free' ? null : parseLimit(scan)) || { text: String(uploadLimits(plan.name).maxFiles), value: uploadLimits(plan.name).maxFiles, unlimited: false, atLeast: false },
   };
 }

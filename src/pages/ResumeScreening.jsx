@@ -113,17 +113,22 @@ export default function ResumeScreening() {
   // "Upload Limit Reached" popup: shown once, right after the last allowed resume is added (the count rises to the limit).
   // It is shown again only for a new batch, i.e. after the batch has been emptied.
   const [limitModal, setLimitModal] = useState(false);
+  // What is left of this month's allowance (completed plus still-being-screened resumes already count). When it is fewer than
+  // the per-scan limit, it becomes the cap for this batch, so more resumes than the account can still screen are never accepted.
+  const monthlyLeft = typeof usage?.limit === 'number' && usage.remaining > 0 ? usage.remaining : null;
+  const monthlyIsTheCap = monthlyLeft !== null && monthlyLeft < MAX_FILES;
+  const uploadCap = monthlyIsTheCap ? monthlyLeft : MAX_FILES;
   const prevCount = useRef(0);
   const limitShown = useRef(false);
   useEffect(() => {
     const before = prevCount.current;
     prevCount.current = files.length;
     if (files.length === 0) limitShown.current = false;
-    if (files.length === MAX_FILES && before < MAX_FILES && !limitShown.current) {
+    if (files.length === uploadCap && before < uploadCap && !limitShown.current) {
       limitShown.current = true;
       setLimitModal(true);
     }
-  }, [files.length, MAX_FILES]);
+  }, [files.length, uploadCap]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -156,6 +161,12 @@ export default function ResumeScreening() {
       return;
     }
 
+    // More resumes selected than screenings left this month: nothing is sent, a popup says how many are left instead.
+    if (typeof usage?.remaining === 'number' && files.length > usage.remaining) {
+      setShortModal(true);
+      return;
+    }
+
     startInFlight.current = true;
     setUploading(true);
     try {
@@ -175,7 +186,8 @@ export default function ResumeScreening() {
       });
       return; // keep the "in flight" lock: the next page loads lazily, and a second click on this one must not upload the batch again
     } catch (err) {
-      setError(err.message || 'Upload / screening request failed');
+      if (/profile screenings left this month/.test(err.message || '')) setShortModal(true); // the server's "selected N resumes" refusal: shown as a popup
+      else setError(err.message || 'Upload / screening request failed');
       if (/used all \d+ profile screenings/.test(err.message || '')) setMonthlyModal(true);
       loadUsage();
     }
@@ -194,6 +206,7 @@ export default function ResumeScreening() {
   // "Monthly Limit Reached" popup: opens once when the monthly allowance is used up (on arrival or live, right after the
   // last screening finishes) and again if an upload is refused for that reason. It re-arms when the allowance frees up.
   const [monthlyModal, setMonthlyModal] = useState(false);
+  const [shortModal, setShortModal] = useState(false); // more resumes selected than screenings left this month
   const monthlyShownRef = useRef(false);
   useEffect(() => {
     if (allowanceExhausted && !monthlyShownRef.current) {
@@ -251,9 +264,9 @@ export default function ResumeScreening() {
           <section data-tour="screen-upload" className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
             <h2 className="flex items-center gap-2.5 card-title mb-4">
               <span className="font-mono text-meta font-semibold text-indigo-600 bg-indigo-50 rounded-md px-1.5 py-1">02</span>
-              <span>Upload Resumes <span className="font-normal text-slate-500">(Max {MAX_FILES})</span></span>
+              <span>Upload Resumes <span className="font-normal text-slate-500">(Max {uploadCap})</span></span>
             </h2>
-            <FileUploadZone files={files} onFilesChange={setFiles} maxFiles={MAX_FILES} maxTotalSize={MAX_TOTAL_MB * 1024 * 1024} allowDocs={allowDocs} onLimitReached={() => setLimitModal(true)} />
+            <FileUploadZone files={files} onFilesChange={setFiles} maxFiles={uploadCap} maxTotalSize={MAX_TOTAL_MB * 1024 * 1024} allowDocs={allowDocs} blocked={allowanceUsedUp} onLimitReached={() => (allowanceUsedUp ? setMonthlyModal(true) : setLimitModal(true))} />
           </section>
 
           {error && (
@@ -276,11 +289,11 @@ export default function ResumeScreening() {
               <p className="mt-3 flex items-baseline gap-1.5">
                 <span className="text-meta text-slate-600">Uploaded:</span>
                 <span className="text-kpi font-bold tracking-tight tabular-nums text-slate-900 leading-none">{files.length}</span>
-                <span className="text-ui text-slate-500">/ {MAX_FILES}</span>
+                <span className="text-ui text-slate-500">/ {uploadCap}</span>
               </p>
               <div className="mt-3 grid grid-cols-10 gap-1">
                 {Array.from({ length: 10 }).map((_, i) => (
-                  <span key={i} className={`h-1.5 rounded-full ${i < Math.ceil((files.length / MAX_FILES) * 10) ? 'bg-indigo-600' : 'bg-slate-200'}`} />
+                  <span key={i} className={`h-1.5 rounded-full ${i < Math.ceil((files.length / uploadCap) * 10) ? 'bg-indigo-600' : 'bg-slate-200'}`} />
                 ))}
               </div>
               <dl className="mt-5 space-y-3 text-meta">
@@ -328,6 +341,18 @@ export default function ResumeScreening() {
         </div>
       </div>
       <UploadLimitModal
+        open={shortModal}
+        title="Not Enough Screenings Left"
+        count={usage?.remaining ?? 0}
+        limit={usage?.limit ?? 0}
+        planName={planLabel(plan)}
+        message={`Your ${usage?.remaining ?? 0} resume ${usage?.remaining === 1 ? 'screening is' : 'screenings are'} remaining out of ${usage?.limit ?? ''} for this month. You selected ${files.length} ${files.length === 1 ? 'resume' : 'resumes'}.`}
+        detail={`Remove some resumes, ${planLabel(plan) === 'Growth' ? 'purchase extra profiles' : canBuyExtra ? 'upgrade your plan or purchase extra profiles' : 'upgrade your plan'}.`}
+        upgrade={planLabel(plan) !== 'Growth'}
+        extra={canBuyExtra ? EXTRA_PROFILES_LINK : null}
+        onClose={() => setShortModal(false)}
+      />
+      <UploadLimitModal
         open={monthlyModal}
         title="Monthly Limit Reached"
         count={usage?.used ?? 0}
@@ -339,7 +364,17 @@ export default function ResumeScreening() {
         extra={canBuyExtra ? EXTRA_PROFILES_LINK : null}
         onClose={() => setMonthlyModal(false)}
       />
-      <UploadLimitModal open={limitModal} count={files.length} limit={MAX_FILES} planName={planLabel(plan)} detail={planLabel(plan) === 'Enterprise' ? undefined : 'Upgrade your plan to upload more resumes.'} upgrade={planLabel(plan) !== 'Enterprise'} onClose={() => setLimitModal(false)} />
+      <UploadLimitModal
+        open={limitModal}
+        count={monthlyIsTheCap ? usage.limit - usage.remaining : files.length}
+        limit={monthlyIsTheCap ? usage.limit : MAX_FILES}
+        planName={planLabel(plan)}
+        title={monthlyIsTheCap ? 'Screenings Left This Month' : undefined}
+        message={monthlyIsTheCap ? `Your ${monthlyLeft} resume ${monthlyLeft === 1 ? 'screening is' : 'screenings are'} remaining out of ${usage.limit} for this month.` : undefined}
+        detail={monthlyIsTheCap ? (planLabel(plan) === 'Growth' ? 'Purchase extra profiles to screen more resumes.' : canBuyExtra ? 'Upgrade your plan or purchase extra profiles to screen more resumes.' : 'Upgrade your plan to screen more resumes.') : planLabel(plan) === 'Enterprise' ? undefined : 'Upgrade your plan to upload more resumes.'}
+        upgrade={planLabel(plan) !== 'Enterprise' && !(monthlyIsTheCap && planLabel(plan) === 'Growth')}
+        extra={monthlyIsTheCap && canBuyExtra ? EXTRA_PROFILES_LINK : null}
+        onClose={() => setLimitModal(false)} />
     </div>
   );
 }

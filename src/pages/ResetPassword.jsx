@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { resetPassword } from '../api/auth';
-import logo from '../assets/logo.png';
 import PasswordEyeButton from '../components/auth/PasswordEyeButton';
 import { PASSWORD_INPUT_PROPS } from '../components/auth/passwordInputProps';
 
@@ -48,7 +47,7 @@ export default function ResetPassword() {
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 sm:p-10">
         <Link to="/" aria-label="HireScop home" className="mb-8 inline-flex">
-          <img src={logo} alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain" />
+          <img src="/assets/logo.webp" width="400" height="122" alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain" />
         </Link>
 
         {done ? (

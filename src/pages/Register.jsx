@@ -4,7 +4,6 @@ import {
   Upload, FileSearch, Zap, UserCheck, Mail, Lock, User, Building2, MapPin, Globe, Sparkles,
 } from 'lucide-react';
 import { registerWithoutSignIn } from '../api/auth';
-import logo from '../assets/logo.png';
 import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
@@ -17,8 +16,8 @@ const REGISTER_SEO = {
   title: ROUTE_TITLES['/register'],
   description: 'Create your HireScop account to analyse resumes, evaluate candidates and simplify your recruitment process with AI.',
   path: '/register',
-  // Share image for this page: the HireScop logo (999 x 348 PNG in /public).
-  image: { url: 'https://hirescop.com/logo.png', type: 'image/png', width: '999', height: '348', alt: 'HireScop logo' },
+  // Share image for this page: the HireScop header logo (380 x 132 WebP in /public).
+  image: { url: 'https://hirescop.com/assets/logo.webp', type: 'image/webp', width: '400', height: '122', alt: 'HireScop logo' },
 };
 
 const PASSWORD_ONLY_SPACES = 'Password cannot contain only spaces.';
@@ -94,8 +93,8 @@ export default function Register() {
       {/* Left: logo, form, footer */}
       <div className="relative flex flex-col min-h-[640px] lg:min-h-screen">
         <div className="px-6 sm:px-8 pt-6">
-          <Link to="/" aria-label="HireScop home" className="inline-flex">
-            <img src={logo} alt="HireScop" className="h-10 w-auto max-w-[190px] object-contain object-left" />
+          <Link to="/" aria-label="HireScop home" className="tap-target inline-flex">
+            <img src="/assets/logo.webp" width="400" height="122" alt="HireScop" className="h-10 w-auto max-w-[190px] object-contain object-left" />
           </Link>
         </div>
 
@@ -109,7 +108,7 @@ export default function Register() {
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Full name</label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="name" value={form.name} onChange={handleChange} placeholder="John Doe" autoComplete="name" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'full-name-error' : undefined} className={`w-full h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 ${nameError ? 'border-red-400 focus:ring-red-100 focus:border-red-400' : 'border-slate-200 focus:ring-indigo-200 focus:border-indigo-400'}`} />
+                  <input name="name" value={form.name} onChange={handleChange} placeholder="John Doe" autoComplete="name" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'full-name-error' : undefined} className={`w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 ${nameError ? 'border-red-400 focus:ring-red-100 focus:border-red-400' : 'border-slate-200 focus:ring-indigo-200 focus:border-indigo-400'}`} />
                 </div>
                 {nameError && <p id="full-name-error" role="alert" className="mt-1.5 text-[11.5px] text-red-600">{nameError}</p>}
               </div>
@@ -117,14 +116,14 @@ export default function Register() {
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Work email</label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="you@company.com" className="w-full h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="you@company.com" className="w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Company</label>
                 <div className="relative">
                   <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="company" value={form.company} onChange={handleChange} placeholder="Acme Inc." autoComplete="organization" required className="w-full h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <input name="company" value={form.company} onChange={handleChange} placeholder="Acme Inc." autoComplete="organization" required className="w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -132,14 +131,14 @@ export default function Register() {
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">City</label>
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="city" value={form.city} onChange={handleChange} placeholder="Surat" autoComplete="address-level2" required className="w-full h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <input name="city" value={form.city} onChange={handleChange} placeholder="Surat" autoComplete="address-level2" required className="w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Country</label>
                 <div className="relative">
                   <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="country" value={form.country} onChange={handleChange} placeholder="India" autoComplete="country-name" required className="w-full h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <input name="country" value={form.country} onChange={handleChange} placeholder="India" autoComplete="country-name" required className="w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                 </div>
               </div>
               </div>
@@ -147,7 +146,7 @@ export default function Register() {
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Password</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="password" type={showPassword ? 'text' : 'password'} {...PASSWORD_INPUT_PROPS} value={form.password} onChange={handleChange} placeholder="Create a password" className="w-full h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <input name="password" type={showPassword ? 'text' : 'password'} {...PASSWORD_INPUT_PROPS} value={form.password} onChange={handleChange} placeholder="Create a password" className="w-full h-11 lg:h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                   <PasswordEyeButton shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />
                 </div>
               </div>
@@ -155,7 +154,7 @@ export default function Register() {
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">Confirm password</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
-                  <input name="confirmPassword" type={showConfirm ? 'text' : 'password'} {...PASSWORD_INPUT_PROPS} value={form.confirmPassword} onChange={handleChange} placeholder="Confirm your password" className="w-full h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
+                  <input name="confirmPassword" type={showConfirm ? 'text' : 'password'} {...PASSWORD_INPUT_PROPS} value={form.confirmPassword} onChange={handleChange} placeholder="Confirm your password" className="w-full h-11 lg:h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                   <PasswordEyeButton shown={showConfirm} onToggle={() => setShowConfirm(!showConfirm)} />
                 </div>
               </div>

@@ -49,7 +49,7 @@ function formatScreenedTime(dateStr) {
 
 
 /** Blurs a section's body while it is locked; a click anywhere on it calls `onUnlock` (opens the Advanced Intelligence popup). */
-function LockedBlur({ locked, onUnlock, label, name, children }) {
+function LockedBlur({ locked, onUnlock, label, name, unlockText = 'Unlock with Advanced Intelligence', children }) {
   return (
     // The content always sits in the same light inner panel as the AI Match Breakdown card; locked, it is also blurred.
     <div className="relative rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
@@ -64,7 +64,7 @@ function LockedBlur({ locked, onUnlock, label, name, children }) {
         >
           <span className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-white px-3 py-1.5 text-center text-meta font-semibold text-indigo-700 shadow-sm ring-1 ring-indigo-200">
             <Crown className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            Unlock with Advanced Intelligence
+            {unlockText}
           </span>
         </button>
       )}
@@ -79,7 +79,11 @@ export default function CandidateDetails() {
   const { showPremiumBadge, evaluationLocked, weakAreasLocked, planId: gatePlanId } = useAdvancedIntelligenceGate(); // Advanced Intelligence prompt on the actions: Free, Starter, Growth or Enterprise without the add-on
   const [activeTab, setActiveTab] = useState('overview');
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [upgradeOnlyOpen, setUpgradeOnlyOpen] = useState(false); // "Upgrade Plan" popup opened from Download PDF (Starter without the add-on)
   const [premiumOpen, setPremiumOpen] = useState(false); // Advanced Intelligence popup opened from the PREMIUM icon
+  // Free has no Advanced Intelligence add-on to buy, so Free never sees its name: its prompts say "upgrade" instead.
+  const isFreePlan = gatePlanId === 'free';
+  const unlockText = isFreePlan ? 'Upgrade to unlock' : 'Unlock with Advanced Intelligence';
   const openPremium = () => { setActionsOpen(false); setPremiumOpen(true); };
   const [saving, setSaving] = useState(false);
   const [pendingAction, setPendingAction] = useState(null); // { evaluation | null, title }
@@ -142,10 +146,22 @@ export default function CandidateDetails() {
   };
 
   const handleDownloadPdf = async () => {
+    // The Free plan has no PDF report: the Advanced Intelligence popup opens instead of a download.
+    if (gatePlanId === 'free') {
+      openPremium();
+      return;
+    }
+    // Starter without Advanced Intelligence would get a report with the locked parts left out: it is pointed to Upgrade Plan
+    // instead, the same as Free.
+    if (gatePlanId === 'starter' && (evaluationLocked || weakAreasLocked)) {
+      setActionsOpen(false);
+      setUpgradeOnlyOpen(true);
+      return;
+    }
     setDownloadError('');
     setDownloading(true);
     try {
-      await downloadCandidateReportPdf(candidate);
+      await downloadCandidateReportPdf(candidate, { evaluationLocked, weakAreasLocked });
     } catch (err) {
       setDownloadError(err?.message || 'Could not generate the PDF');
     } finally {
@@ -268,7 +284,7 @@ export default function CandidateDetails() {
                   <>
                     <button type="button" data-premium-header onClick={openPremium} className="flex w-[calc(100%-1rem)] mx-2 items-center gap-2 rounded-lg px-3 py-1.5 text-left whitespace-nowrap text-meta font-semibold text-indigo-800 bg-indigo-100 transition-colors hover:bg-indigo-200">
                       <PremiumBadge />
-                      <span>Advanced Intelligence</span>
+                      <span>{isFreePlan ? 'Upgrade Plan' : 'Advanced Intelligence'}</span>
                     </button>
                     <div className="my-1 mx-3 border-t border-slate-200" />
                   </>
@@ -291,6 +307,7 @@ export default function CandidateDetails() {
       </div>
 
       {premiumOpen && <AdvancedIntelligenceDialog planId={gatePlanId} onClose={() => setPremiumOpen(false)} />}
+      {upgradeOnlyOpen && <AdvancedIntelligenceDialog planId="free" message="Upgrade your plan to download the full candidate report." onClose={() => setUpgradeOnlyOpen(false)} />}
 
       {pendingAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
@@ -403,7 +420,7 @@ export default function CandidateDetails() {
             {/* Outer card = this Card; the scores sit in an inner panel. Starter and Free have no 100-Point Evaluation: the bars
                 and scores stay blurred (category names readable) and the unlock button sits on top of them, until the Advanced Intelligence add-on is bought. */}
             <div className="relative rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
-              <MatchBreakdown breakdown={candidate.breakdown} blurScores={evaluationLocked} onUnlock={evaluationLocked ? openPremium : undefined} />
+              <MatchBreakdown breakdown={candidate.breakdown} blurScores={evaluationLocked} onUnlock={evaluationLocked ? openPremium : undefined} unlockText={unlockText} />
             </div>
           </Card>
 
@@ -424,7 +441,7 @@ export default function CandidateDetails() {
           <Card className="!p-6">
             <h3 className="flex items-center gap-2 card-title mb-4"><AlertTriangle className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Missing / Weak Areas</h3>
             {/* Free: the findings stay blurred until the Advanced Intelligence add-on is bought. */}
-            <LockedBlur locked={weakAreasLocked} onUnlock={openPremium} name="Missing / Weak Areas" label="Unlock the Missing / Weak Areas findings with Advanced Intelligence">
+            <LockedBlur locked={weakAreasLocked} onUnlock={openPremium} name="Missing / Weak Areas" unlockText={unlockText} label={isFreePlan ? 'Upgrade your plan to unlock the Missing / Weak Areas findings' : 'Unlock the Missing / Weak Areas findings with Advanced Intelligence'}>
               <ul className="space-y-3.5">
                 {weaknesses.map((w) => (
                   <li key={w} className="flex items-start gap-3">
@@ -472,7 +489,7 @@ export default function CandidateDetails() {
           {(candidate.interviewQuestions || []).length > 0 && (
             <Card className="!p-6 lg:col-span-2">
               <h3 className="flex items-center gap-2 card-title mb-4"><MessageSquareText className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Interview Questions</h3>
-              <LockedBlur locked={weakAreasLocked} onUnlock={openPremium} name="Interview Questions" label="Unlock the Interview Questions with Advanced Intelligence">
+              <LockedBlur locked={weakAreasLocked} onUnlock={openPremium} name="Interview Questions" unlockText={unlockText} label={isFreePlan ? 'Upgrade your plan to unlock the Interview Questions' : 'Unlock the Interview Questions with Advanced Intelligence'}>
                 <ol className="space-y-3 list-decimal list-inside">
                   {candidate.interviewQuestions.map((q) => (
                     <li key={q} className="text-read text-slate-600">{q}</li>

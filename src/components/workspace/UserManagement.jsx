@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { UserPlus, X, Copy, Check } from 'lucide-react';
 import { fetchWorkspaceMembers, inviteUser, cancelInvite, removeMember } from '../../api/workspace';
 import { getInitials } from '../../utils/helpers';
+import { getStoredUser } from '../../api/config';
+import { planLabel } from '../../utils/planLimits';
+import UploadLimitModal from '../ui/UploadLimitModal';
 
 const field =
   'w-full h-10 px-3 text-ui text-slate-900 placeholder:text-slate-500 border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400';
@@ -23,6 +26,7 @@ export default function UserManagement() {
   const [copied, setCopied] = useState(false);
   const [confirmId, setConfirmId] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [limitOpen, setLimitOpen] = useState(false); // the "User Limit Reached" popup with Upgrade Plan
 
   const load = useCallback(async () => {
     try {
@@ -36,6 +40,7 @@ export default function UserManagement() {
   useEffect(() => { load(); }, [load]);
 
   const full = data ? data.seats_used >= data.seats_max : false;
+  const plan = planLabel(getStoredUser()?.plan);
 
   const closeDialog = () => {
     if (sending) return;
@@ -75,9 +80,7 @@ export default function UserManagement() {
         {data?.can_manage && (
           <button
             type="button"
-            onClick={() => setOpen(true)}
-            disabled={full}
-            title={full ? 'Your plan has no free user seat. Remove a member or upgrade to invite more people.' : undefined}
+            onClick={() => (full ? setLimitOpen(true) : setOpen(true))}
             className="btn-3d btn-primary-3d inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-ui font-semibold disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
           >
             <UserPlus className="w-4 h-4" strokeWidth={2.2} /> Invite user
@@ -184,6 +187,17 @@ export default function UserManagement() {
           </div>
         </div>
       )}
+      <UploadLimitModal
+        open={limitOpen}
+        count={data?.seats_used}
+        limit={data?.seats_max}
+        planName={plan}
+        title="User Limit Reached"
+        message={`You've reached your ${plan} Plan limit of ${data?.seats_max} ${data?.seats_max === 1 ? 'user' : 'users'}.`}
+        detail="Upgrade your plan to invite more people."
+        upgrade={plan !== 'Enterprise'}
+        onClose={() => setLimitOpen(false)}
+      />
     </>
   );
 }

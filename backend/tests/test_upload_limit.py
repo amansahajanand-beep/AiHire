@@ -70,7 +70,7 @@ def _post(client, headers, job_id, count, size=None):
     return client.post("/api/screening/upload", data={"job_id": job_id}, files=files, headers=headers)
 
 
-@pytest.mark.parametrize("plan,limit", [("Free", 10), ("Starter", 10), ("Growth", 50), ("Enterprise", 100)])
+@pytest.mark.parametrize("plan,limit", [("Free", 5), ("Starter", 10), ("Growth", 50), ("Enterprise", 100)])
 def test_limit_per_plan(plan, limit):
     assert max_resumes_per_upload(plan) == limit
 
@@ -97,11 +97,11 @@ MB = 1024 * 1024
 
 def test_size_limits_per_plan():
     assert MAX_RESUME_BYTES == 2 * MB
-    assert max_upload_total_bytes("Free") == 20 * MB
+    assert max_upload_total_bytes("Free") == 10 * MB  # Free: 5 resumes x 2 MB
     assert max_upload_total_bytes("Starter") == 20 * MB
     assert max_upload_total_bytes("Growth") == 100 * MB
     assert max_upload_total_bytes("Enterprise") == 200 * MB  # its configured 100 resumes x 2 MB, nothing new invented
-    assert max_upload_total_bytes(None) == 20 * MB  # unknown plans get the Free limits
+    assert max_upload_total_bytes(None) == 10 * MB  # unknown plans get the Free limits
 
 
 def test_growth_file_size_exactly_2mb_ok_and_over_rejected(env):
@@ -131,7 +131,7 @@ def test_growth_batch_over_100mb_rejected(env, monkeypatch):
     assert app.state.stored == []  # nothing was stored for the rejected batch
 
 
-@pytest.mark.parametrize("plan", ["Starter", "Free"])
+@pytest.mark.parametrize("plan", ["Starter"])
 def test_20mb_plans_total_limit(env, monkeypatch, plan):
     client, Session = env
     headers, job_id = _user_and_job(Session, plan, plan[:3])
@@ -161,19 +161,19 @@ def test_unauthenticated_and_bad_format_still_rejected(env):
     assert r.status_code == 400 and "Unsupported file type" in r.json()["detail"]
 
 
-# ---- job-count limits (Starter 10, Growth 20, Enterprise unlimited; Free not listed on the pricing page) ----
+# ---- job-count limits (Free 1, Starter 10, Growth 20, Enterprise unlimited) ----
 def test_job_limits_table():
     from app.plan_limits import max_jobs
 
     assert max_jobs("Starter") == 10 and max_jobs("Growth") == 20
-    assert max_jobs("Enterprise") is None and max_jobs("Free") is None and max_jobs(None) is None
+    assert max_jobs("Free") == 1 and max_jobs("Enterprise") is None and max_jobs(None) is None
 
 
 def _create(client, headers, n):
     return client.post("/api/jobs", json={"title": f"Role {n}"}, headers=headers)
 
 
-@pytest.mark.parametrize("plan,limit", [("Starter", 10), ("Growth", 20)])
+@pytest.mark.parametrize("plan,limit", [("Free", 1), ("Starter", 10), ("Growth", 20)])
 def test_create_job_is_blocked_at_plan_limit(env, plan, limit, monkeypatch):
     from app.routers import jobs as jobs_router
 
@@ -187,13 +187,13 @@ def test_create_job_is_blocked_at_plan_limit(env, plan, limit, monkeypatch):
     assert over.status_code == 403 and f"{limit}-job limit" in over.json()["detail"]
 
 
-def test_free_and_enterprise_jobs_are_not_capped(env, monkeypatch):
+def test_enterprise_jobs_are_not_capped(env, monkeypatch):
     from app.routers import jobs as jobs_router
 
     monkeypatch.setattr(jobs_router, "_index_job_safely", lambda *a, **k: None)
     monkeypatch.setattr(jobs_router, "invalidate_client", lambda *_: None)
     client, Session = env
-    for plan in ("Free", "Enterprise"):
+    for plan in ("Enterprise",):
         headers, _ = _user_and_job(Session, plan, plan[:2])
         assert all(_create(client, headers, n).status_code == 201 for n in range(25))
 
@@ -261,6 +261,17 @@ def test_starter_at_99_allows_one_and_rejects_two(env):
     assert _snap(Session, "u2")["remaining"] == 0  # the accepted resume is reserved while it is screened
 
 
+def test_free_total_limit_is_5_resumes_and_10mb(env, monkeypatch):
+    client, Session = env
+    headers, job_id = _user_and_job(Session, "Free", "fre")
+    assert _post(client, headers, job_id, 5, size=2 * MB).status_code == 200  # 5 x 2 MB = 10 MB exactly
+    count_over = _post(client, headers, job_id, 6, size=1000)
+    assert count_over.status_code == 400 and "Maximum 5" in count_over.json()["detail"]
+    monkeypatch.setattr(screening, "max_resumes_per_upload", lambda p: 60)
+    size_over = _post(client, headers, job_id, 6, size=2 * MB)
+    assert size_over.status_code == 400 and "10 MB" in size_over.json()["detail"]
+
+
 def test_starter_at_100_is_blocked_with_a_clear_message(env):
     client, Session = env
     headers, job_id = _user_and_job(Session, "Starter", "u3")
@@ -276,7 +287,7 @@ def test_failed_screenings_do_not_use_the_allowance(env):
     headers, job_id = _user_and_job(Session, "Free", "u4")
     _seed(Session, "u4", 10, status="failed")
     assert _snap(Session, "u4")["remaining"] == 10
-    assert _post(client, headers, job_id, 10).status_code == 200  # a failed run frees its slot
+    assert _post(client, headers, job_id, 5).status_code == 200  # a failed run frees its slot (Free: 5 resumes per upload)
 
 
 def test_accepted_upload_reserves_slots_and_completion_counts_them(env):
@@ -499,7 +510,7 @@ def _fresh_user(Session, tag):
     return uid, t
 
 
-@pytest.mark.parametrize("plan_id,monthly,add_on", [("starter", 999, 299), ("growth", 1999, 199)])
+@pytest.mark.parametrize("plan_id,monthly,add_on", [("starter", 699, 299), ("growth", 1599, 199)])
 def test_addon_price_is_the_plans_own_and_comes_from_the_server(billing_env, plan_id, monthly, add_on):
     client, Session = billing_env
     _, token = _fresh_user(Session, f"ad-{plan_id}")

@@ -10,6 +10,7 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchDashboardTotals } from '../store/slices/dashboardSlice';
 import { PlanUsageCard } from '../components/billing/PlanUsage';
 import usePlanUsage from '../hooks/usePlanUsage';
+import useAdvancedIntelligenceGate from '../hooks/useAdvancedIntelligenceGate';
 import useScreeningsLeft, { LOW_SCREENINGS_LEFT } from '../hooks/useScreeningsLeft';
 import { getScoreColor } from '../utils/helpers';
 import { getPlanInfo } from '../utils/planInfo';
@@ -63,6 +64,9 @@ export default function Dashboard() {
   const planUsage = usePlanUsage();
   const planInfo = getPlanInfo(planUsage.plan);
   const isFree = planInfo.isFree;
+  // Starter without the Advanced Intelligence add-on keeps Risk / Gap Flags and Interview Questions locked, like Free.
+  const gate = useAdvancedIntelligenceGate();
+  const showRiskUpsell = isFree || (gate.planId === 'starter' && gate.showPremiumBadge);
   const screenings = useScreeningsLeft(planUsage.plan);
   const screeningsNoun = screenings.remaining === 1 ? 'screening' : 'screenings';
   const goToPricing = () => navigate('/pricing');
@@ -151,15 +155,24 @@ export default function Dashboard() {
               label until that count has loaded. */}
           <button
             type="button"
-            onClick={() => document.getElementById('plan-usage')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            onClick={() => {
+              // Scroll to the Plan & Usage card and flash a highlight around it so the eye lands on it.
+              const card = document.getElementById('plan-usage');
+              if (!card) return;
+              card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              card.classList.remove('plan-usage-flash');
+              void card.offsetWidth; // restart the animation when clicked again
+              card.classList.add('plan-usage-flash');
+              window.setTimeout(() => card.classList.remove('plan-usage-flash'), 3600);
+            }}
             title="Jump to Plan & Usage"
             data-usage-chip
             aria-label={isFree && screenings.ready ? `Free plan: ${screenings.remaining} of ${screenings.limit} screenings left. Jump to Plan & Usage` : undefined}
-            className={`inline-flex items-center gap-2 rounded-xl border bg-white px-3 text-left text-ui font-medium transition-colors hover:bg-slate-50 ${
+            className={`group inline-flex cursor-pointer items-center gap-2 rounded-xl border bg-white px-3 text-left text-ui font-medium transition-all duration-200 hover:-translate-y-px hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800 hover:shadow-[0_4px_12px_rgba(99,102,241,0.18)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
               isFree ? 'min-h-11 py-1.5 lg:min-h-9' : 'h-9'
             } ${isFree && screenings.ready && screenings.remaining === 0 ? 'border-indigo-300 text-indigo-800' : 'border-slate-200 text-slate-700'}`}
           >
-            <Gem className="h-3.5 w-3.5 shrink-0 text-indigo-600" strokeWidth={2} aria-hidden="true" />
+            <Gem className="h-3.5 w-3.5 shrink-0 text-indigo-600 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} aria-hidden="true" />
             {isFree && screenings.ready ? (
               <span>Free · {screenings.remaining} of {screenings.limit} {screeningsNoun} left</span>
             ) : (
@@ -213,7 +226,7 @@ export default function Dashboard() {
         <ScreeningChart />
         <HiringPipeline />
 
-        <RecentCandidates upsell={isFree ? { label: 'See risks and interview questions with Advanced Intelligence', onClick: goToPricing } : undefined} />
+        <RecentCandidates upsell={showRiskUpsell ? { label: 'To See Risk / Gap and Interview Questions', onClick: goToPricing } : undefined} />
         <TopJobs />
       </div>
 

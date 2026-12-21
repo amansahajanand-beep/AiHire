@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { resendVerification } from '../api/auth';
 import { CheckCircle2, MailCheck, ArrowLeft } from 'lucide-react';
-import logo from '../assets/logo.png';
 import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
@@ -56,7 +55,7 @@ export default function ThankYou() {
     <div className="min-h-screen flex items-center justify-center p-4 sm:p-6" style={{ background: 'linear-gradient(180deg, #F1EEFD 0%, #F8F7FE 100%)' }}>
       <div className="w-full max-w-md rounded-2xl border border-indigo-100/80 bg-white p-6 text-center shadow-[0_24px_60px_-28px_rgba(31,20,80,0.35)] sm:p-10">
         <Link to="/" aria-label="HireScop home" className="mb-7 inline-flex">
-          <img src={logo} alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain" />
+          <img src="/assets/logo.webp" width="400" height="122" alt="HireScop" className="h-9 w-auto max-w-[160px] object-contain" />
         </Link>
 
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 ring-8 ring-emerald-50/60">

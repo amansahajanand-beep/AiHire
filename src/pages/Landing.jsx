@@ -689,11 +689,11 @@ const REVIEW_EVERY = 3600; // time between automatic slides
 /* Continuously moving review showcase: an endless loop with the active card centred, enlarged and highlighted.
    Every review is rendered exactly once; each card is placed by its distance from the active one, and the card that
    wraps from one end to the other jumps without a transition (it is off screen on both sides).
-   One timer drives the auto-advance; manual actions restart it. */
-export function Reviews() {
+   One timer drives the auto-advance; manual actions restart it.
+   All reviews are real, selectable text (Select All and Copy include every one, not only the visible cards). */
+export function Reviews({ items = REVIEWS.items, h2 = REVIEWS.h2, body = REVIEWS.body } = {}) {
   const section = useRef(null);
   const view = useRef(null);
-  const items = REVIEWS.items;
   const count = items.length;
 
   const [seen, setSeen] = useState(false);
@@ -818,6 +818,7 @@ export function Reviews() {
     if (!moved.current && Math.abs(dx) > 6) {
       moved.current = true;
       setDragging(true);
+      window.getSelection?.()?.removeAllRanges(); // sliding must not highlight text (the text itself stays selectable and copyable)
       try { view.current?.setPointerCapture(st.id); } catch { /* not capturable: keep dragging without capture */ }
     }
     if (moved.current) setDrag(Math.max(-slot, Math.min(slot, dx)));
@@ -836,7 +837,7 @@ export function Reviews() {
   };
 
   const arrow =
-    'w-[42px] h-[42px] shrink-0 lg:h-10 lg:w-10 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-800 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all duration-200 hover:bg-indigo-600 hover:border-indigo-600 hover:text-white hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_8px_18px_-8px_rgba(107,71,230,0.5)] active:scale-95';
+    'w-11 h-11 shrink-0 lg:h-10 lg:w-10 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-800 shadow-[0_1px_2px_rgba(18,18,28,0.04)] transition-all duration-200 hover:bg-indigo-600 hover:border-indigo-600 hover:text-white hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_8px_18px_-8px_rgba(107,71,230,0.5)] active:scale-95';
   const reveal = seen ? 'hs-up' : 'opacity-0';
   const hold = { onMouseEnter: () => setPaused(true), onMouseLeave: () => setPaused(false), onFocus: () => setPaused(true), onBlur: () => setPaused(false) };
   const slideMs = reduced ? 0 : REVIEW_MS;
@@ -848,8 +849,8 @@ export function Reviews() {
         <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-indigo-700">
           <Star className="w-3 h-3 fill-indigo-600 text-indigo-600" aria-hidden /> Reviews
         </span>
-        <h2 className={`${H2} mt-4`}><Colored text={REVIEWS.h2} /></h2>
-        <p className="mt-4 text-[13.5px] leading-relaxed text-slate-700">{REVIEWS.body}</p>
+        <h2 className={`${H2} mt-4`}><Colored text={h2} /></h2>
+        <p className="mt-4 text-[13.5px] leading-relaxed text-slate-700">{body}</p>
       </div>
 
       <div
@@ -860,7 +861,7 @@ export function Reviews() {
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         onClickCapture={(e) => { if (moved.current) { e.preventDefault(); e.stopPropagation(); moved.current = false; } }}
-        className={`relative mt-8 overflow-hidden py-8 select-none touch-pan-y ${dragging ? 'cursor-grabbing' : 'cursor-grab'} ${reveal}`}
+        className={`relative mt-8 overflow-hidden py-8 touch-pan-y ${dragging ? 'cursor-grabbing select-none' : 'cursor-grab'} ${reveal}`}
         style={{ visibility: width ? 'visible' : 'hidden' }}
       >
         <div
@@ -912,7 +913,7 @@ export function Reviews() {
                     {r.image ? (
                       <img src={r.image} alt={r.name} draggable={false} className="w-12 h-12 rounded-full object-cover shrink-0 ring-2 ring-white shadow-md" />
                     ) : (
-                      <span className={`lp-icon w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-white text-[13px] font-semibold flex items-center justify-center shrink-0 ring-4 shadow-md transition-colors ${tm} ${on ? 'ring-indigo-200' : 'ring-indigo-100'}`}>
+                      <span className={`lp-icon select-none w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-white text-[13px] font-semibold flex items-center justify-center shrink-0 ring-4 shadow-md transition-colors ${tm} ${on ? 'ring-indigo-200' : 'ring-indigo-100'}`}>
                         {r.name.split(' ').map((w) => w[0]).join('')}
                       </span>
                     )}

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON, UniqueConstraint
+from sqlalchemy import String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON, UniqueConstraint, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -42,6 +42,10 @@ class User(Base):
     # member the owner invited, and works on the owner's data. Accounts that existed before these columns were added are owners.
     owner_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     role: Mapped[str] = mapped_column(String(20), default="Admin", server_default="Admin")  # "Admin" | "Member"
+    # Platform super admin: the HireScop operator's own accounts, who may open the Admin Panel (/api/admin). This is NOT the workspace
+    # `role` above ("Admin" there only means "owner of a workspace", which every normal account is). It is never set by sign-up or by
+    # any API: only scripts/make_super_admin.py, run on the server, switches it on.
+    is_super_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     jobs: Mapped[list["Job"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     candidates: Mapped[list["Candidate"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
@@ -179,6 +183,31 @@ class ScreenedProfile(Base):
     education: Mapped[str | None] = mapped_column("Education", Text, nullable=True)
     skill: Mapped[str | None] = mapped_column("Skill", Text, nullable=True)
     strength: Mapped[str | None] = mapped_column("Strength", Text, nullable=True)
+
+
+class UserSession(Base):
+    """One row per successful login (Admin Panel login tracking). All times are SERVER times in UTC.
+
+    The app's tokens are stateless JWTs, so the server only learns about two things by itself: when a login happened, and (through
+    POST /api/auth/logout) when someone signed out on purpose. Everything else is derived, never guessed:
+      * `ended_at` + end_reason "manual"  -> the person signed out (Completed)
+      * no end, and `expires_at` has passed -> the login simply lapsed (Expired); its end time is the token expiry
+      * no end, and the token is still valid  -> Active (closing the browser or losing internet is not a logout)
+    `last_seen_at` is the last time that token made an API call (updated at most every few minutes). No IP address is stored.
+    """
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)  # also the `sid` claim inside the token
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    end_reason: Mapped[str | None] = mapped_column(String(20), nullable=True)  # "manual" today
+    device: Mapped[str | None] = mapped_column(String(80), nullable=True)  # e.g. "Chrome on Windows"
+    browser: Mapped[str | None] = mapped_column(String(40), nullable=True)  # parsed from the User-Agent; NULL when not detected
+    os: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class Invoice(Base):

@@ -22,8 +22,8 @@ router = APIRouter(prefix="/api/billing", tags=["Billing"])
 # One subscription month is exactly 28 days (see src/utils/planDuration.js).
 DAYS_PER_MONTH = 28
 PLANS = {
-    "starter": {"name": "Starter", "monthly": 999, "add_on": 299},
-    "growth": {"name": "Growth", "monthly": 1999, "add_on": 199},
+    "starter": {"name": "Starter", "monthly": 699, "add_on": 299},
+    "growth": {"name": "Growth", "monthly": 1599, "add_on": 199},
 }
 DISCOUNT_PCT = {3: 0, 6: 15, 12: 20}
 

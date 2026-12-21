@@ -26,8 +26,8 @@ _PDF = (".pdf",)
 _PDF_DOCS = (".pdf", ".doc", ".docx")
 
 PLANS: dict[str, PlanLimits] = {
-    # The pricing design shows no "single scanning" row for Free; 10 matches its monthly allowance.
-    "free": PlanLimits("free", "Free", 10, 10, None, _PDF, False),
+    # Free: 5 CVs per scan, 10 profiles a month, 1 job (the pricing page Free column).
+    "free": PlanLimits("free", "Free", 10, 5, 1, _PDF, False),
     "starter": PlanLimits("starter", "Starter", 100, 10, 10, _PDF, False),
     "growth": PlanLimits("growth", "Growth", 300, 50, 20, _PDF_DOCS, True),
     "enterprise": PlanLimits("enterprise", "Enterprise", 1000, 100, None, _PDF_DOCS, True),

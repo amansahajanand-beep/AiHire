@@ -7,9 +7,9 @@ import {
 import { logout, getCurrentUser, fetchMe } from '../../api/auth';
 import { getStoredUser } from '../../api/config';
 import { getPlanInfo } from '../../utils/planInfo';
+import useAdvancedIntelligenceGate from '../../hooks/useAdvancedIntelligenceGate';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { resetHiringData } from '../../store';
-import logo from '../../assets/logo.png';
 
 const sections = [
   {
@@ -77,6 +77,9 @@ export default function AppSidebar({ isOpen, onClose }) {
     };
   }, []);
   const isFreePlan = getPlanInfo(account?.plan).isFree;
+  // Starter without the Advanced Intelligence add-on gets a "Buy Advanced Intelligence" shortcut to Subscription & Billing.
+  const gate = useAdvancedIntelligenceGate();
+  const showBuyAdvanced = gate.planId === 'starter' && gate.showPremiumBadge;
 
   useEffect(() => {
     const uid = countsUserId();
@@ -107,7 +110,7 @@ export default function AppSidebar({ isOpen, onClose }) {
           <div className="flex items-center justify-between gap-2 px-1.5">
             <NavLink to="/dashboard" aria-label="HireScop dashboard" className="inline-flex min-w-0">
               <img
-                src={logo}
+                src="/assets/logo.webp" width="400" height="122"
                 alt="HireScop"
                 className="h-10 w-auto max-w-[170px] object-contain object-left"
               />
@@ -143,6 +146,19 @@ export default function AppSidebar({ isOpen, onClose }) {
               </div>
             ))}
           </nav>
+
+          {showBuyAdvanced && (
+            <Link
+              to="/settings?section=billing"
+              onClick={onClose}
+              data-buy-advanced
+              style={{ '--btn-rim': '#4527b8', '--btn-glow': 'rgba(107, 71, 230, 0.7)', backgroundImage: 'linear-gradient(135deg, #6B47E6 0%, #8B5CF6 55%, #A78BFA 100%)' }}
+              className="see-plans-btn btn-grad-3d mb-2 hidden h-10 w-full lg:flex items-center justify-center gap-2 rounded-xl text-ui font-semibold text-white transition-[transform,filter,box-shadow] hover:-translate-y-px active:translate-y-0"
+            >
+              <Sparkles className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
+              <span>Buy Advanced Intelligence</span>
+            </Link>
+          )}
 
           {isFreePlan && (
             <Link

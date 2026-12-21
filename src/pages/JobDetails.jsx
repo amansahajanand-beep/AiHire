@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, FileText, Info, ListChecks } from 'lucide-react';
+import { ArrowLeft, FileText, Info, ListChecks, ScanText } from 'lucide-react';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Card, { CardHeader } from '../components/ui/Card';
@@ -89,6 +89,12 @@ export default function JobDetails() {
           <p className="text-slate-500 mt-1">Job ID: {job.jobCode || '—'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 lg:pt-8">
+          {/* Same rule as the Screen button on the Jobs list: open jobs (Published or Draft) can be screened, on every plan. */}
+          {(job.status === 'Published' || job.status === 'Draft') && (
+            <Button onClick={() => navigate(`/resume-screening?job=${encodeURIComponent(job.id)}`)}>
+              <ScanText className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" /> Resume Screening
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => navigate(`/jobs/create?edit=${encodeURIComponent(job.id)}`)}>
             Edit Job
           </Button>

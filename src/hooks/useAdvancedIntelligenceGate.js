@@ -52,7 +52,9 @@ export default function useAdvancedIntelligenceGate() {
     };
   }, [isGated]);
 
-  const advancedActive = addonsFromInvoices(invoices || []).some((a) => a.active);
+  // The Free plan has no Advanced Intelligence add-on at all (the Pricing page lists no add-on price for it and the server refuses
+  // the purchase), so a Free account never counts as having it, even if an add-on invoice somehow exists on the account.
+  const advancedActive = planId !== 'free' && addonsFromInvoices(invoices || []).some((a) => a.active);
   // Free and Starter do not include 100-Point Evaluation (the Pricing page marks it with a cross); only the add-on unlocks it.
   // Stays locked until the invoices have loaded, so the scores never flash up for an account that has not bought it.
   const evaluationLocked = (planId === 'free' || planId === 'starter') && !advancedActive;

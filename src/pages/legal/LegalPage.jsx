@@ -27,6 +27,9 @@ function Block({ block, nofollowMail = false }) {
   );
 }
 
+/* Dev server only: the share image link becomes a relative path, so clicking it in DevTools opens the local /public file (as the live link does after deploy). */
+const localShareUrl = (url) => (import.meta.env.DEV ? url?.replace(/^https:\/\/hirescop\.com(?=\/)/, '') : url);
+
 /* Point the page's single set of <head> tags at this document (and put the home-page values back on leave). */
 const HEAD_TAGS = [
   ['meta[name="description"]', 'content', (d) => d.metaDescription],
@@ -38,13 +41,13 @@ const HEAD_TAGS = [
   ['meta[name="twitter:description"]', 'content', (d) => d.metaDescription],
   ['meta[name="twitter:url"]', 'content', (d, url) => url],
   // Optional per-document share image (only documents that define `shareImage` change these tags).
-  ['meta[property="og:image"]', 'content', (d) => d.shareImage?.url],
-  ['meta[property="og:image:secure_url"]', 'content', (d) => d.shareImage?.url],
+  ['meta[property="og:image"]', 'content', (d) => localShareUrl(d.shareImage?.url)],
+  ['meta[property="og:image:secure_url"]', 'content', (d) => localShareUrl(d.shareImage?.url)],
   ['meta[property="og:image:type"]', 'content', (d) => d.shareImage?.type],
   ['meta[property="og:image:width"]', 'content', (d) => d.shareImage?.width],
   ['meta[property="og:image:height"]', 'content', (d) => d.shareImage?.height],
   ['meta[property="og:image:alt"]', 'content', (d) => d.shareImage?.alt],
-  ['meta[name="twitter:image"]', 'content', (d) => d.shareImage?.url],
+  ['meta[name="twitter:image"]', 'content', (d) => localShareUrl(d.shareImage?.url)],
   ['meta[name="twitter:image:alt"]', 'content', (d) => d.shareImage?.alt],
 ];
 
@@ -85,7 +88,7 @@ export default function LegalPage({ doc, other, noSchema = false, noKeywords = f
   useWithoutHeadTags('meta[name="keywords"]', noKeywords);
   return (
     <article className={`${WRAP} pt-8 sm:pt-12 pb-8`}>
-      <Link to="/" className="inline-flex items-center gap-1.5 py-2 text-[13px] font-semibold text-indigo-700 hover:text-indigo-900">
+      <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 py-2 text-[13px] font-semibold text-indigo-700 hover:text-indigo-900">
         <ArrowLeft className="w-3.5 h-3.5" /> Back to home
       </Link>
 
@@ -105,7 +108,7 @@ export default function LegalPage({ doc, other, noSchema = false, noKeywords = f
                 <button
                   type="button"
                   onClick={() => scrollToSection(s.id)}
-                  className="bounce-link inline-flex min-h-10 items-center py-1 text-left text-[13px] font-medium text-slate-700 hover:text-indigo-700"
+                  className="bounce-link inline-flex min-h-11 lg:min-h-10 items-center py-1 text-left text-[13px] font-medium text-slate-700 hover:text-indigo-700"
                 >
                   {s.title}
                 </button>

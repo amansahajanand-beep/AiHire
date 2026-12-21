@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowRight, ChevronRight, Search, FileText, Sparkles } from 'lucide-react';
 import Card, { CardHeader } from '../ui/Card';
-import Badge from '../ui/Badge';
+import { BUCKET_STYLE, recommendationBucket } from '../../utils/recommendation';
 import { RecentCandidatesSkeleton } from './DashboardSkeletons';
 import { CARD_PAD_X, CARD_PAD_TOP, VIEW_ALL_BUTTON } from './dashStyles';
-import { getInitials, getStatusColor, getScoreColor, formatDate, isScreeningFailed, SCREENING_FAILED } from '../../utils/helpers';
+import { getInitials, getScoreColor, formatDate, isScreeningFailed, SCREENING_FAILED } from '../../utils/helpers';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchCandidates } from '../../store/slices/candidatesSlice';
 
@@ -91,10 +91,10 @@ export default function RecentCandidates({ upsell }) {
                     <span className="block text-ui font-semibold text-slate-900 line-clamp-2 break-words">{c.name}</span>
                     <span className="block text-meta text-slate-500 line-clamp-2 break-words">{c.job || '—'}</span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Badge className={`gap-1.5 max-w-full !whitespace-normal leading-snug text-left ${getStatusColor(label)}`}>
-                        <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80 shrink-0" />
+                      <span className={`inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-meta font-medium leading-snug text-left ${BUCKET_STYLE[isScreeningFailed(c) ? 'not' : recommendationBucket(c.status)].pill}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${BUCKET_STYLE[isScreeningFailed(c) ? 'not' : recommendationBucket(c.status)].dot}`} />
                         <span>{label}</span>
-                      </Badge>
+                      </span>
                       <span className="text-meta text-slate-500 whitespace-nowrap">{c.screenedOn ? formatDate(c.screenedOn) : '—'}</span>
                     </span>
                   </span>
@@ -151,10 +151,16 @@ export default function RecentCandidates({ upsell }) {
                       <span className={`text-ui font-semibold tabular-nums ${tone.text}`}>{score}%</span>
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <Badge className={`gap-1.5 max-w-full !whitespace-normal leading-snug text-left ${getStatusColor(isScreeningFailed(c) ? SCREENING_FAILED : c.status)}`}>
-                        <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80 shrink-0" />
-                        <span>{isScreeningFailed(c) ? SCREENING_FAILED : c.status}</span>
-                      </Badge>
+                      {/* Same colours as the Candidates list: green Recommended, blue Consider, red Not Recommended, amber other. */}
+                      {(() => {
+                        const bucket = BUCKET_STYLE[isScreeningFailed(c) ? 'not' : recommendationBucket(c.status)];
+                        return (
+                          <span className={`inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-meta font-medium leading-snug text-left ${bucket.pill}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${bucket.dot}`} />
+                            <span>{isScreeningFailed(c) ? SCREENING_FAILED : c.status}</span>
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4 text-center text-meta text-slate-600 whitespace-nowrap">
                       {c.screenedOn ? formatDate(c.screenedOn) : '—'}

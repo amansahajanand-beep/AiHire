@@ -79,7 +79,7 @@ export default function CandidateTable({ candidates, showJob = true, showScreene
       <table className="w-full min-w-[1000px] [&_th]:border-r [&_td]:border-r [&_th]:border-slate-200/80 [&_td]:border-slate-200/80 [&_th:last-child]:border-r-0 [&_td:last-child]:border-r-0">
         <thead>
           <tr className="border-b border-slate-300 bg-slate-100 [&_th]:bg-slate-100 [&_th]:text-slate-900">
-            <th className={`${TH} px-5`}>{showJob ? 'Candidate · Applied For' : 'Candidate'}</th>
+            <th className={`${TH} px-5 !text-left`}>{showJob ? 'Candidate · Applied For' : 'Candidate'}</th>
             <th className={TH}>Match Score</th>
             <th className={TH}>Recommendation</th>
             <th className={TH}>Human Review</th>
@@ -100,8 +100,9 @@ export default function CandidateTable({ candidates, showJob = true, showScreene
             const statusText = candidate.isDuplicate ? 'Duplicate' : formatScreeningStatus(candidate.screeningStatus);
             return (
               <tr key={candidate.id} className="h-12 hover:bg-indigo-50/60 transition-colors">
-                <td className="align-middle text-center py-2 px-5">
-                  <div className="flex items-center justify-center gap-3">
+                <td className="align-middle text-left py-2 px-5">
+                  {/* Left-aligned so every avatar and name starts at the same spot, whatever the name's length. */}
+                  <div className="flex items-center justify-start gap-3">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${avatarTint(candidate.name)}`}>
                       <span className="text-meta font-semibold">{getInitials(candidate.name)}</span>
                     </div>
