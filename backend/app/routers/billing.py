@@ -8,7 +8,7 @@ import threading
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, computed_field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Invoice, User
+from app.plans import ADDON_DAYS, active_advanced_intelligence_invoice
 
 router = APIRouter(prefix="/api/billing", tags=["Billing"])
 
@@ -54,6 +55,30 @@ class InvoiceOut(BaseModel):
 
     model_config = {"from_attributes": True}
 
+    @computed_field
+    @property
+    def advanced_expires_at(self) -> datetime | None:
+        if not self.advanced:
+            return None
+        if self.months == 0:
+            return self.period_end
+        start = self.period_start.replace(hour=0, minute=0, second=0, microsecond=0)
+        return start + timedelta(days=ADDON_DAYS)
+
+    @computed_field
+    @property
+    def advanced_active(self) -> bool:
+        expires_at = self.advanced_expires_at
+        if not self.advanced or self.status.lower() != "paid" or expires_at is None:
+            return False
+        start = self.period_start.replace(hour=0, minute=0, second=0, microsecond=0)
+        return start <= datetime.utcnow() < expires_at
+
+    @computed_field
+    @property
+    def advanced_checked_at(self) -> datetime | None:
+        return datetime.utcnow() if self.advanced else None
+
 
 def _next_number(db: Session, now: datetime) -> str:
     prefix = f"HS-{now.year}-"
@@ -61,22 +86,16 @@ def _next_number(db: Session, now: datetime) -> str:
     return f"{prefix}{count + 1:06d}"
 
 
-ADDON_DAYS = 30  # mirrors ADDON_DAYS in src/utils/planDuration.js
-
-
 def _active_addon_invoice(db: Session, user: User, today: datetime | None = None):
-    """The paid invoice whose Advanced Intelligence add-on is still running (purchase date + 30 days), if any."""
-    today = (today or datetime.utcnow()).replace(hour=0, minute=0, second=0, microsecond=0)
-    rows = db.query(Invoice).filter(Invoice.user_id == user.id, Invoice.advanced.is_(True), func.lower(Invoice.status) == "paid").all()
-    for inv in rows:
-        start = inv.period_start.replace(hour=0, minute=0, second=0, microsecond=0)
-        if start <= today < start + timedelta(days=ADDON_DAYS):
-            return inv
-    return None
+    """The paid invoice whose 30-day Advanced Intelligence entitlement is still active, if any."""
+    return active_advanced_intelligence_invoice(db, user, today)
 
 
 # Plans that may buy Advanced Intelligence on its own (without buying or renewing the plan). 
-ADDON_ONLY_PLANS = {"starter", "growth"}  # Free and Enterprise have no add-on price, so they never qualify
+# Who can buy the add-on on its own, and the 30-day price. Free never qualifies. Enterprise's plan itself is sold by sales (it is not in
+# PLANS), but its add-on has the listed price.
+ADDON_ONLY_PRICES = {"starter": 299, "growth": 199, "enterprise": 499}
+ADDON_ONLY_NAMES = {"starter": "Starter", "growth": "Growth", "enterprise": "Enterprise"}
 _addon_lock = threading.Lock()  # one add-on purchase at a time, so two requests can never both pass the "already active" check
 
 
@@ -88,8 +107,8 @@ def create_addon_invoice(db: Session, user: User) -> Invoice:
     read from invoices that have plan months, do not move.
     """
     plan_id = str(user.plan or "").lower()
-    plan = PLANS.get(plan_id)
-    if plan is None or plan_id not in ADDON_ONLY_PLANS:
+    price = ADDON_ONLY_PRICES.get(plan_id)
+    if price is None:
         raise HTTPException(status_code=400, detail="Advanced Intelligence cannot be bought on its own on your plan.")
     if user.plan_status != "Active":
         raise HTTPException(status_code=400, detail="Your plan is not active.")
@@ -103,13 +122,13 @@ def create_addon_invoice(db: Session, user: User) -> Invoice:
             user_id=user.id,
             number=_next_number(db, now),
             plan_id=plan_id,
-            plan_name=plan["name"],
+            plan_name=ADDON_ONLY_NAMES[plan_id],
             months=0,
             advanced=True,
             subtotal=0,
             discount=0,
-            add_on=plan["add_on"],
-            total=plan["add_on"],
+            add_on=price,
+            total=price,
             period_start=start,
             period_end=start + timedelta(days=ADDON_DAYS),
             bill_to={

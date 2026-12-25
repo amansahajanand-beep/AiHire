@@ -1,6 +1,6 @@
 
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import GuestRoute from './components/auth/GuestRoute';
 import Landing from './pages/Landing';
@@ -34,9 +34,32 @@ const AdminSubscriptions = lazy(() => import('./pages/admin/AdminSubscriptions')
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminSessions = lazy(() => import('./pages/admin/AdminSessions'));
 
+function SessionExpiryRedirect() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const redirecting = useRef(false);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      if (pathname === '/login' || redirecting.current) return;
+      redirecting.current = true;
+      navigate('/login', { replace: true, state: { from: pathname } });
+    };
+    window.addEventListener('hireai:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('hireai:session-expired', handleSessionExpired);
+  }, [navigate, pathname]);
+
+  useEffect(() => {
+    if (pathname !== '/login') redirecting.current = false;
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <SessionExpiryRedirect />
       <Suspense fallback={null}>
         <Routes>
           {/* Public pages */}

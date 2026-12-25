@@ -11,6 +11,7 @@ import { resetHiringData } from '../../store';
 import { isPaidPlan } from '../../utils/planLimits';
 import { getPlanInfo } from '../../utils/planInfo';
 import Avatar from '../ui/Avatar';
+import DashboardAccentLine from './DashboardAccentLine';
 
 const PAGE_TITLES = [
   ['/dashboard', 'Dashboard'],
@@ -176,6 +177,7 @@ export default function TopNavbar({ onMenuClick }) {
           )}
         </div>
       </div>
+      <DashboardAccentLine />
     </header>
   );
 }

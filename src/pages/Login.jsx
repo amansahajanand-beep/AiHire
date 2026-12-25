@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { login, resendVerification } from '../api/auth';
 import { resolvePostAuthPath } from '../api/postAuthTarget';
+import { getStoredUser } from '../api/config';
 import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
@@ -45,7 +46,10 @@ export default function Login() {
     setLoading(true);
     try {
       await login({ email, password });
-      navigate(resolvePostAuthPath(location.state?.from), { replace: true });
+      // an admin lands on the Admin Panel (also when sign-in was asked for by the user dashboard)
+      const isAdmin = Boolean(getStoredUser()?.is_super_admin);
+      const from = location.state?.from;
+      navigate(resolvePostAuthPath(isAdmin && from === '/dashboard' ? undefined : from, isAdmin ? '/admin' : '/dashboard'), { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed');
       setUnverified(err.status === 403);

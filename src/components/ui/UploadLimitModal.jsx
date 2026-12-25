@@ -6,7 +6,7 @@ import { AlertCircle, X } from 'lucide-react';
  * "Upload Limit Reached" dialog. Purely informational: closing it keeps every uploaded resume and leaves
  * "Start AI Analysis" available. The numbers and plan name come from the page's plan configuration.
  */
-export default function UploadLimitModal({ open, count, limit, planName, onClose, title, message, detail, upgrade = false, extra = null }) {
+export default function UploadLimitModal({ open, count, limit, planName, onClose, title, message, detail, upgrade = false, extra = null, contact = false }) {
   const buttonRef = useRef(null);
 
   useEffect(() => {
@@ -75,7 +75,18 @@ export default function UploadLimitModal({ open, count, limit, planName, onClose
             Upgrade Plan
           </Link>
         )}
-        <button
+        {/* For a plan with nothing above it: Contact Us takes the place of "Got it" (the close button and Esc still close). */}
+        {contact ? (
+          <Link
+            ref={buttonRef}
+            to="/contact-us"
+            data-modal-contact
+            className="btn-3d btn-primary-3d mt-6 flex h-11 w-full items-center justify-center rounded-xl text-ui font-semibold text-white"
+            style={{ background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
+          >
+            Contact Us
+          </Link>
+        ) : <button
           ref={buttonRef}
           type="button"
           onClick={onClose}
@@ -83,7 +94,7 @@ export default function UploadLimitModal({ open, count, limit, planName, onClose
           style={(upgrade || extra) ? undefined : { background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
         >
           Got it
-        </button>
+        </button>}
       </div>
     </div>
   );

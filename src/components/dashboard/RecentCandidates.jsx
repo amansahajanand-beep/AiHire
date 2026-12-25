@@ -183,7 +183,7 @@ export default function RecentCandidates({ upsell }) {
         </>
       )}
 
-      {/* Free plan only: a quiet line about what Advanced Intelligence adds (risks and interview questions are locked on Free). */}
+      {/* A quiet line about what Advanced Intelligence adds (risks and interview questions are locked without it). */}
       {upsell && rows.length > 0 && (
         <div className={`${CARD_PAD_X} mt-auto border-t border-slate-200`}>
           <button

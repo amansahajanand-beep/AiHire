@@ -6,6 +6,7 @@ import { useAppDispatch } from '../../store/hooks';
 import { resetHiringData } from '../../store';
 import useClickOutside from '../../hooks/useClickOutside';
 import Avatar from '../ui/Avatar';
+import DashboardAccentLine from '../layout/DashboardAccentLine';
 
 const NAV = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -162,6 +163,7 @@ export default function AdminLayout() {
                 </div>
               )}
             </div>
+            <DashboardAccentLine />
           </header>
           <main id="main-content" className="app-main min-w-0 px-4 pb-12 pt-6 sm:px-6 lg:px-10">
             <div className="mx-auto w-full max-w-[1240px]"><Outlet /></div>

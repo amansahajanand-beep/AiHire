@@ -50,7 +50,7 @@ const ALL_NAV = [
   {
     label: 'Feature',
     items: [
-      { label: 'AI Resume Screening', to: '/features/ai-resume-screening-software' },
+      { label: 'AI Resume Screening Software', to: '/features/ai-resume-screening-software' },
       { label: 'AI Candidate Ranking Software', to: '/features/ai-candidate-ranking-software', soon: true },
       { label: 'AI ATS Resume Checker', to: '/features/ai-ats-resume-checker', soon: true },
       { label: 'AI Resume Parsing Software', to: '/features/ai-resume-parsing-software', soon: true },

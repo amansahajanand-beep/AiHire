@@ -18,7 +18,7 @@ function DesktopItem({ item, onHashClick, open, onToggle, onClose }) {
     if (item.soon || !item.to) {
       return <span className={`${BASE_TOP_LINK} h-20 cursor-default hover:text-indigo-700`}>{item.label}</span>;
     }
-    return <Link to={item.to} onClick={() => onHashClick(item.to)} className={`${TOP_LINK} h-20`}>{item.label}</Link>;
+    return <Link to={item.to} onClick={(e) => onHashClick(item.to, e)} className={`${TOP_LINK} h-20`}>{item.label}</Link>;
   }
 
   const hasLiveItems = item.items.some((sub) => !sub.soon);
@@ -39,12 +39,12 @@ function DesktopItem({ item, onHashClick, open, onToggle, onClose }) {
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       <div className={`${open ? 'visible opacity-100' : 'invisible opacity-0'} transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full`}>
-        <div className="w-[260px] rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(18,18,28,0.3)]">
+        <div className="w-[260px] rounded-xl border border-violet-200 bg-[#F5F2FF] p-1.5 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.32)] ring-1 ring-violet-200/70">
           {item.items.map((sub) => (
             sub.soon || !sub.to ? (
               <span
                 key={sub.label}
-                className="block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-800 cursor-default"
+                className="block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-600 cursor-default"
               >
                 {sub.label}
               </span>
@@ -52,8 +52,8 @@ function DesktopItem({ item, onHashClick, open, onToggle, onClose }) {
               <Link
                 key={sub.to}
                 to={sub.to}
-                onClick={() => { onHashClick(sub.to); onClose(); }}
-                className="bounce-link block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-800 hover:bg-indigo-50 hover:text-indigo-700"
+                onClick={(e) => { onHashClick(sub.to, e); onClose(); }}
+                className="bounce-link block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-900 transition-colors hover:bg-indigo-100 hover:text-indigo-900"
               >
                 {sub.label}
               </Link>
@@ -76,7 +76,7 @@ function MobileItem({ item, onNavigate, onHashClick }) {
       );
     }
     return (
-      <Link to={item.to} onClick={() => { onHashClick(item.to); onNavigate(); }} className="block px-1 py-3 text-[14px] font-semibold text-slate-800 border-b border-slate-100">
+      <Link to={item.to} onClick={(e) => { onHashClick(item.to, e); onNavigate(); }} className="block px-1 py-3 text-[14px] font-semibold text-slate-800 border-b border-slate-100">
         {item.label}
       </Link>
     );
@@ -110,7 +110,7 @@ function MobileItem({ item, onNavigate, onHashClick }) {
                 {sub.label}
               </span>
             ) : (
-              <Link key={sub.to} to={sub.to} onClick={() => { onHashClick(sub.to); onNavigate(); }} className="block py-2 text-[13px] font-medium text-slate-800 hover:text-indigo-700">
+              <Link key={sub.to} to={sub.to} onClick={(e) => { onHashClick(sub.to, e); onNavigate(); }} className="block py-2 text-[13px] font-medium text-slate-800 hover:text-indigo-700">
                 {sub.label}
               </Link>
             )
@@ -226,7 +226,15 @@ export default function PublicHeader() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileOpen]);
-  const handleHashClick = (to) => {
+  // Clicking the link of the page you are already on loads it afresh, from the top.
+  const reloadIfCurrent = (to, e) => {
+    if (to !== pathname || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // those open a new tab or window
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.location.reload();
+  };
+  const handleHashClick = (to, e) => {
+    reloadIfCurrent(to, e);
     if (!to?.startsWith('/#')) return;
     const targetHash = to.slice(1);
     if (pathname === '/' && hash === targetHash) {
@@ -241,7 +249,7 @@ export default function PublicHeader() {
     <>
       <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200 bg-white backdrop-blur-md">
         <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto h-16 lg:h-20 flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3 md:gap-4 min-w-0">
-          <Link to="/" className="flex min-h-11 items-center shrink-0 lg:justify-self-start" aria-label="HireScop home">
+          <Link to="/" onClick={(e) => reloadIfCurrent('/', e)} className="flex min-h-11 items-center shrink-0 lg:justify-self-start" aria-label="HireScop home">
             <img src="/assets/logo.webp" alt="HireScop" width="400" height="122" className="h-6 min-[360px]:h-[33px] min-[400px]:h-[37px] sm:h-[41px] lg:h-[60px] w-auto max-w-[140px] sm:max-w-[190px] lg:max-w-[240px] object-contain" />
           </Link>
 
@@ -277,12 +285,14 @@ export default function PublicHeader() {
             <>
             <Link
               to="/login"
+              onClick={(e) => reloadIfCurrent('/login', e)}
               className="nav-bounce inline-flex items-center justify-center h-11 lg:h-9 px-2 sm:px-3.5 rounded-lg text-[13px] sm:text-[14px] font-semibold text-slate-900 whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-[0_6px_16px_-8px_rgba(107,71,230,0.35)] active:translate-y-0 active:scale-[0.98]"
             >
               Sign In
             </Link>
             <Link
               to="/register"
+              onClick={(e) => reloadIfCurrent('/register', e)}
               className="btn-3d btn-dark-3d inline-flex items-center gap-1.5 h-11 lg:h-9 px-2.5 min-[340px]:px-3 sm:px-4 rounded-lg bg-[#12121C] text-white text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap"
             >
               Get Started <ArrowRight className="hidden min-[400px]:inline w-3.5 h-3.5" />

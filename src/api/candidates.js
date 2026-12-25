@@ -37,7 +37,7 @@ export async function getDashboardTotals() {
 // JS reports UTC minus local time in minutes; the backend uses it to bucket by the viewer's day.
 const tzOffset = () => new Date().getTimezoneOffset();
 
-export async function getScreeningOverview({ period = 'week' } = {}) {
+export async function getScreeningOverview({ period = 'all' } = {}) {
   const data = await apiGet(`/api/dashboard/screening-overview?period=${period}&tz_offset=${tzOffset()}`);
   return data?.points || [];
 }
@@ -69,6 +69,9 @@ export async function getHiringActivity(opts = {}) {
   return (await getHiringActivityData(opts)).activities;
 }
 
+// The screening engine grades its top matches "Highly Recommended"; the app shows them as "Recommended".
+const shownStatus = (status) => (status === 'Highly Recommended' ? 'Recommended' : status || 'Pending');
+
 function mapCandidate(c) {
   const breakdown = c.breakdown || {};
   return {
@@ -81,7 +84,7 @@ function mapCandidate(c) {
     jobCode: c.job_code,
     location: c.location || '',
     score: c.score ?? 0,
-    status: c.status || 'Pending',
+    status: shownStatus(c.status),
     screeningStatus: c.screening_status,
     screenedOn: c.screened_on || c.created_at,
     resumeFilename: c.resume_filename,

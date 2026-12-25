@@ -1,7 +1,7 @@
-import { apiGet } from './client';
+import { apiGet, apiPostJson } from './client';
 
 /*
- * Admin Panel API (Super Admin only; the server answers 403 to anyone else, whatever this UI shows). Read-only.
+ * Admin Panel API (Super Admin only; the server answers 403 to anyone else, whatever this UI shows). Read-only, apart from recording an Enterprise invoice.
  */
 
 export const fetchAdminOverview = () => apiGet('/api/admin/overview');
@@ -24,3 +24,6 @@ export function fetchAdminSessions({ q = '', userId = '', status = 'all', dateFr
 }
 
 export const fetchAdminUser = (id) => apiGet(`/api/admin/users/${encodeURIComponent(id)}`);
+
+/** Records a paid Enterprise invoice for a workspace owner and activates the plan. start_date is YYYY-MM-DD. */
+export const createEnterpriseInvoice = (id, body) => apiPostJson(`/api/admin/users/${encodeURIComponent(id)}/enterprise-invoice`, body);

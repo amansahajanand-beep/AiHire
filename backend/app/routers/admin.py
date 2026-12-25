@@ -1,4 +1,7 @@
-"""Admin Panel API. Super Admin only, read-only.
+"""Admin Panel API. Super Admin only. Read-only, except for one action: recording an Enterprise invoice.
+
+Enterprise has no online checkout (it is quoted by sales), so after the customer has paid, a Super Admin records the agreed amount and
+period here. That creates the invoice the customer sees and activates the Enterprise plan, as a successful checkout does.
 
 Everything here is read from the real tables (users, invoices, jobs, candidates); nothing is invented or stored separately.
 Every route sits behind `require_super_admin`, which is attached to the router, so no endpoint here can be reached without it.
@@ -18,10 +21,13 @@ How subscriptions are read (the app has no separate subscriptions table):
 """
 
 import hashlib
+import logging
+import threading
 from datetime import date, datetime, time, timedelta
 from math import ceil
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, case, func, literal, or_, select
 from sqlalchemy.orm import Session, aliased
 
@@ -29,7 +35,7 @@ from app import plans
 from app.database import get_db
 from app.deps import require_super_admin
 from app.models import Candidate, Invoice, User, UserSession
-from app.routers.billing import ADDON_DAYS, _active_addon_invoice
+from app.routers.billing import ADDON_DAYS, DAYS_PER_MONTH, _active_addon_invoice, _next_number
 from app.screening_usage import usage_snapshot
 
 
@@ -218,6 +224,7 @@ def _row(user: User, owner: User | None, period: Invoice | None, now: datetime) 
         "client_id": user.client_id,
         "name": user.name,
         "email": user.email,
+        "phone": user.phone,
         "company": user.company,
         "created_at": user.created_at,
         "account_type": "Member" if owner else "Owner",
@@ -526,3 +533,74 @@ def user_detail(user_id: str, db: Session = Depends(get_db)):
             ],
         },
     }
+
+
+_invoice_lock = threading.Lock()  # a double click must not record the same payment twice
+
+
+class EnterpriseInvoiceRequest(BaseModel):
+    amount: int = Field(ge=1, le=100_000_000, strict=True)  # whole rupees, the total the customer paid
+    months: int = Field(ge=1, le=36, strict=True)
+    start_date: date
+
+
+@router.post("/users/{user_id}/enterprise-invoice", status_code=201)
+def create_enterprise_invoice(
+    user_id: str,
+    payload: EnterpriseInvoiceRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_super_admin),
+):
+    now = datetime.utcnow()
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if user.owner_id:
+        raise HTTPException(status_code=400, detail="This is a team member. Create the invoice on the workspace owner's account.")
+    if abs((payload.start_date - now.date()).days) > 1100:
+        raise HTTPException(status_code=400, detail="Check the start date.")
+    start = datetime.combine(payload.start_date, time.min)
+    end = start + timedelta(days=DAYS_PER_MONTH * payload.months)
+    if end <= now:
+        raise HTTPException(status_code=400, detail="This period has already ended. Check the start date and months.")
+
+    with _invoice_lock:
+        overlapping = (
+            db.query(Invoice)
+            .filter(
+                Invoice.user_id == user.id, Invoice.plan_id == "enterprise", Invoice.months > 0, func.lower(Invoice.status) == "paid",
+                Invoice.period_start < end, Invoice.period_end > start,
+            )
+            .first()
+        )
+        if overlapping is not None:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Invoice {overlapping.number} already covers this period (until {overlapping.period_end:%d %b %Y}).",
+            )
+        invoice = Invoice(
+            user_id=user.id,
+            number=_next_number(db, now),
+            plan_id="enterprise",
+            plan_name="Enterprise",
+            months=payload.months,
+            advanced=False,
+            subtotal=payload.amount,
+            discount=0,
+            add_on=0,
+            total=payload.amount,
+            period_start=start,
+            period_end=end,
+            bill_to={
+                "name": user.name, "email": user.email, "company": user.company,
+                "city": user.city, "country": user.country, "client_id": user.client_id,
+            },
+        )
+        user.plan = "Enterprise"
+        user.plan_status = "Active"
+        db.add(invoice)
+        db.commit()
+        db.refresh(invoice)
+
+    logging.getLogger(__name__).info("Enterprise invoice %s recorded for user %s by admin %s", invoice.number, user.id, admin.id)
+    return {"number": invoice.number, "total": invoice.total, "months": invoice.months, "period_start": start, "period_end": end}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { CalendarDays, CircleUser, Building2, Users, Bell, Plug, CreditCard, Camera, Mail, Hash, Briefcase, LayoutGrid, Plus, Check, Trash2 } from 'lucide-react';
 import { getStoredUser, setAuthSession } from '../api/config';
 import { INTEGRATIONS_ENABLED } from '../config/site';
@@ -16,7 +16,10 @@ import { planLabel } from '../utils/planLimits';
 import { getPlanInfo } from '../utils/planInfo';
 import { formatPlanDate, planEndDate } from '../utils/planDuration';
 import PlanUsageTiles from '../components/billing/PlanUsage';
-import PurchasedAddons, { addonsFromInvoices } from '../components/billing/PurchasedAddons';
+import PurchasedAddons from '../components/billing/PurchasedAddons';
+import PhoneNumberInput from '../components/ui/PhoneNumberInput';
+import { addonsFromInvoices } from '../utils/advancedIntelligenceAddon.js';
+import { DEFAULT_PHONE_COUNTRY_CODE, normalizeStoredPhone, parsePhoneForForm, phoneNumberError, phoneToE164 } from '../utils/phoneNumber';
 import usePlanUsage from '../hooks/usePlanUsage';
 
 const allSettingsNav = [
@@ -79,6 +82,8 @@ export default function Settings() {
   const storedUser = getStoredUser();
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('section');
+  const { key: locationKey } = useLocation();
+  const highlightAdvancedIntelligence = searchParams.get('highlight') === 'advanced-intelligence';
   // A saved link to the switched-off Integrations tab lands on Profile, with a notice.
   const integrationsOff = !INTEGRATIONS_ENABLED && requested === 'integrations';
   const [activeSection, setActiveSection] = useState(settingsNav.some((n) => n.id === requested) ? requested : 'profile');
@@ -94,11 +99,13 @@ export default function Settings() {
   useEffect(() => {
     if (requested && settingsNav.some((n) => n.id === requested)) setActiveSection(requested);
   }, [requested]);
+  const initialPhone = parsePhoneForForm(storedUser?.phone);
   const [profile, setProfile] = useState({
     name: storedUser?.name || '',
     email: storedUser?.email || '',
-    phone: storedUser?.phone || '',
+    phone: initialPhone.nationalNumber,
   });
+  const [phoneCountryCode, setPhoneCountryCode] = useState(initialPhone.countryCode || DEFAULT_PHONE_COUNTRY_CODE);
   const [editingName, setEditingName] = useState(false);
   const [editingPhone, setEditingPhone] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -120,6 +127,8 @@ export default function Settings() {
   const planInfo = getPlanInfo(account?.plan);
   const dispatch = useAppDispatch();
   const planUsage = usePlanUsage({ withInvoices: true });
+  const [renewSlot, setRenewSlot] = useState(null); // where the add-on's renew button is drawn
+  const paidAddons = addonsFromInvoices(planUsage.paidInvoices);
   const invoice = planUsage.latestInvoice;
   // Subscription period from the paid invoice: start = its period_start; end = start + months x 28 days (HireScop's
   // month rule, never setMonth), so the end date always agrees with the billing cycle shown next to it.
@@ -138,19 +147,49 @@ export default function Settings() {
     fetchMe()
       .then((u) => {
         setAccount(u);
-        setProfile((p) => ({ ...p, name: u.name || p.name, phone: u.phone || '' }));
+        const savedProfilePhone = parsePhoneForForm(u.phone);
+        setProfile((p) => ({ ...p, name: u.name || p.name, phone: savedProfilePhone.nationalNumber }));
+        setPhoneCountryCode(savedProfilePhone.countryCode);
         setCompanyName(u.company || '');
         setAuthSession({ user: u });
       })
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!highlightAdvancedIntelligence || activeSection !== 'billing' || !planUsage.invoicesLoaded) return undefined;
+    let timeout;
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById('advanced-intelligence-section');
+      if (!target) return;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      const classes = [
+        'ring-4',
+        'ring-indigo-500',
+        'ring-offset-4',
+        'ring-offset-white',
+        'shadow-xl',
+        'dark:ring-indigo-300',
+        'dark:ring-offset-slate-950',
+      ];
+      target.classList.add(...classes);
+      timeout = window.setTimeout(() => target.classList.remove(...classes), 3000);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (timeout) window.clearTimeout(timeout);
+    };
+  }, [activeSection, highlightAdvancedIntelligence, planUsage.invoicesLoaded, locationKey]); // locationKey: clicking the same link again highlights again
+
   const savedName = account?.name || '';
   const savedPhone = account?.phone || '';
   // No phone on file: the field is open for entry. With one on file it's locked until "Edit".
   const phoneEditable = !savedPhone || editingPhone;
   const nameChanged = editingName && profile.name.trim() !== savedName;
-  const phoneChanged = phoneEditable && profile.phone.trim() !== savedPhone;
+  const phoneValue = phoneToE164(phoneCountryCode, profile.phone);
+  const phoneError = phoneNumberError(phoneCountryCode, profile.phone);
+  const phoneChanged = phoneEditable && phoneValue !== normalizeStoredPhone(savedPhone);
   const savedCompany = account?.company || '';
   const companyChanged = companyName.trim() !== savedCompany;
   const dirty = nameChanged || phoneChanged || companyChanged;
@@ -168,7 +207,9 @@ export default function Settings() {
   };
 
   const handleCancel = () => {
-    setProfile((p) => ({ ...p, name: savedName, phone: savedPhone }));
+    const savedProfilePhone = parsePhoneForForm(savedPhone);
+    setProfile((p) => ({ ...p, name: savedName, phone: savedProfilePhone.nationalNumber }));
+    setPhoneCountryCode(savedProfilePhone.countryCode);
     setCompanyName(savedCompany);
     setEditingName(false);
     setEditingPhone(false);
@@ -181,20 +222,22 @@ export default function Settings() {
       setSaveError('Name must be at least 2 characters');
       return;
     }
-    if (phoneChanged && profile.phone.trim() !== '' && !/^\d{10}$/.test(profile.phone.trim())) {
-      setSaveError('Phone number must be exactly 10 digits');
+    if (phoneChanged && profile.phone.trim() !== '' && phoneError) {
+      setSaveError(phoneError);
       return;
     }
     setSaving(true);
     try {
       const payload = {};
       if (nameChanged) payload.name = profile.name.trim();
-      if (phoneChanged) payload.phone = profile.phone.trim();
+      if (phoneChanged) payload.phone = phoneValue;
       if (companyChanged) payload.company = companyName.trim();
       const user = await updateProfile(payload);
       setAccount(user);
       setCompanyName(user.company || '');
-      setProfile((p) => ({ ...p, name: user.name, phone: user.phone || '' }));
+      const savedProfilePhone = parsePhoneForForm(user.phone);
+      setProfile((p) => ({ ...p, name: user.name, phone: savedProfilePhone.nationalNumber }));
+      setPhoneCountryCode(savedProfilePhone.countryCode);
       setEditingName(false);
       setEditingPhone(false);
       setSaved(true);
@@ -258,35 +301,38 @@ export default function Settings() {
 
   return (
     <div className="space-y-6">
-      <div>
+      {/* Desktop: the title and the menu below it stay in place together while the panel scrolls. */}
+      <div data-settings-head className="lg:sticky lg:top-[60px] lg:z-20 lg:-mt-3 lg:mb-2 lg:bg-[#FBFBFC] lg:py-3">
         <h1 className="font-bold text-slate-900 tracking-tight">Settings</h1>
         <p className="page-subtitle">Manage your account and preferences.</p>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        <nav data-tour="settings-menu" className="w-full lg:w-[188px] lg:sticky lg:top-4 shrink-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
-          {settingsNav.map(({ id, label, hint, icon: Icon, group }, i) => (
-            <div key={id} className="contents lg:block">
-              {(i === 0 || settingsNav[i - 1].group !== group) && (
-                <p className={`hidden lg:block eyebrow px-2.5 mb-1.5 ${i === 0 ? '' : 'mt-5'}`}>{group}</p>
-              )}
-              <button
-                onClick={() => { setActiveSection(id); setSearchParams({ section: id }, { replace: true }); }} // keep the tab in the URL so a refresh or a shared link lands on it
-                className={`w-full min-w-max lg:min-w-0 flex items-start gap-2.5 text-left px-2.5 py-2 rounded-xl border transition-colors ${
-                  activeSection === id
-                    ? 'bg-white border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.06)]'
-                    : 'border-transparent hover:bg-white/60'
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${activeSection === id ? 'text-indigo-600' : 'text-slate-400'}`} strokeWidth={1.8} />
-                <span className="leading-tight">
-                  <span className="block text-ui font-semibold text-slate-900">{label}</span>
-                  <span className="hidden lg:block text-meta text-slate-500 mt-0.5">{hint}</span>
-                </span>
-              </button>
-            </div>
-          ))}
-        </nav>
+        <div className="sticky top-[68px] z-20 w-full shrink-0 self-start bg-[#FBFBFC] pb-1 lg:top-[152px] lg:w-[188px] lg:bg-transparent lg:pb-0">
+          <nav data-tour="settings-menu" className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+            {settingsNav.map(({ id, label, hint, icon: Icon, group }, i) => (
+              <div key={id} className="contents lg:block">
+                {(i === 0 || settingsNav[i - 1].group !== group) && (
+                  <p className={`hidden lg:block eyebrow px-2.5 mb-1.5 ${i === 0 ? '' : 'mt-5'}`}>{group}</p>
+                )}
+                <button
+                  onClick={() => { setActiveSection(id); setSearchParams({ section: id }, { replace: true }); }} // keep the tab in the URL so a refresh or a shared link lands on it
+                  className={`w-full min-w-max lg:min-w-0 flex items-start gap-2.5 text-left px-2.5 py-2 rounded-xl border transition-colors ${
+                    activeSection === id
+                      ? 'bg-white border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.06)]'
+                      : 'border-transparent hover:bg-white/60'
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${activeSection === id ? 'text-indigo-600' : 'text-slate-400'}`} strokeWidth={1.8} />
+                  <span className="leading-tight">
+                    <span className={`block text-ui text-slate-900 ${activeSection === id ? 'font-bold' : 'font-normal'}`}>{label}</span>
+                    <span className="hidden lg:block text-meta text-slate-500 mt-0.5">{hint}</span>
+                  </span>
+                </button>
+              </div>
+            ))}
+          </nav>
+        </div>
 
         <div className="flex-1 min-w-0 w-full space-y-5">
           {integrationsOff && (
@@ -384,27 +430,19 @@ export default function Settings() {
                 </Row>
                 <Row label="Phone Number" hint="Optional">
                   <div className="flex items-center gap-3 max-w-sm">
-                    <div className="flex min-w-0 flex-1 items-stretch">
-                    <span aria-hidden="true" className="inline-flex shrink-0 items-center rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-3 text-ui font-medium text-slate-600">+91</span>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      autoComplete="tel-national"
-                      maxLength={10}
-                      aria-label="Mobile number, 10 digits, country code +91"
-                      value={profile.phone}
+                    <PhoneNumberInput
+                      countryCode={phoneCountryCode}
+                      number={profile.phone}
                       disabled={!phoneEditable}
-                      placeholder="e.g. 9876543210"
-                      onChange={(e) => setProfile({ ...profile, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                      className={`${inputClass} ${lockedClass} !rounded-l-none`}
+                      onCountryCodeChange={setPhoneCountryCode}
+                      onNumberChange={(phone) => setProfile((p) => ({ ...p, phone }))}
                     />
-                    </div>
                     {savedPhone && !editingPhone && (
                       <button type="button" onClick={() => setEditingPhone(true)} className={editLink}>Edit</button>
                     )}
                   </div>
-                  {phoneEditable && profile.phone.length > 0 && profile.phone.length < 10 ? (
-                    <p className="text-meta text-amber-600 mt-1.5">Enter all 10 digits ({profile.phone.length}/10).</p>
+                  {phoneEditable && profile.phone.length > 0 && phoneError ? (
+                    <p className="text-meta text-amber-600 mt-1.5">{phoneError}</p>
                   ) : (
                     !savedPhone && profile.phone.length === 0 && <p className="text-meta text-amber-600 mt-1.5">Please add your phone number.</p>
                   )}
@@ -528,8 +566,16 @@ export default function Settings() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => document.getElementById('invoices')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn-3d h-9 px-3.5 rounded-xl bg-white/10 border border-white/15 text-ui font-medium hover:bg-white/15">Manage payment</button>
-                  <Link to="/pricing" className="btn-3d btn-light-3d inline-flex items-center h-9 px-3.5 rounded-xl bg-white text-slate-900 text-ui font-semibold hover:bg-slate-100">Upgrade Plan</Link>
+                  {/* Enterprise without the add-on: there is no higher plan, so the only action is to talk to sales. */}
+                  {planInfo.id === 'enterprise' && !paidAddons.some((addon) => addon.active) ? (
+                    planUsage.invoicesLoaded && (
+                      <Link to="/contact-us" data-plan-contact className="btn-3d btn-light-3d inline-flex items-center h-9 px-3.5 rounded-xl bg-white text-slate-900 text-ui font-semibold hover:bg-slate-100">Contact Us</Link>
+                    )
+                  ) : (
+                    <>
+                        <Link to="/pricing" className="btn-3d btn-light-3d inline-flex items-center h-9 px-3.5 rounded-xl bg-white text-slate-900 text-ui font-semibold hover:bg-slate-100">Upgrade Plan</Link>
+                    </>
+                  )}
                 </div>
               </section>
 
@@ -537,8 +583,21 @@ export default function Settings() {
                 <h2 className="card-title">Plan limits &amp; usage</h2>
                 <p className="text-meta text-slate-500 mt-1">What the {planInfo.name} plan includes, and how much you have used.</p>
                 <PlanUsageTiles plan={account?.plan} usage={planUsage.usage} className="mt-4" />
-                {!planInfo.isFree && <PurchasedAddons addons={addonsFromInvoices(planUsage.paidInvoices)} planId={planInfo.id} ready={planUsage.invoicesLoaded} onPurchased={planUsage.reload} className="mt-5" />}
-                <dl className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5 border-t border-slate-100 pt-4 text-meta">
+                {!planInfo.isFree && (
+                  <PurchasedAddons
+                    addons={paidAddons}
+                    planId={planInfo.id}
+                    ready={planUsage.invoicesLoaded}
+                    onPurchased={planUsage.reload}
+                    renewSlot={renewSlot}
+                    className="mt-5"
+                  />
+                )}
+                <div
+                  aria-hidden="true"
+                  className="mt-5 mb-4 h-[2px] w-full rounded-full bg-gradient-to-r from-transparent via-indigo-300/70 to-transparent shadow-[0_0_6px_rgba(99,102,241,0.18)] dark:via-indigo-400/60 dark:shadow-[0_0_6px_rgba(129,140,248,0.22)]"
+                />
+                <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-meta">
                   <div>
                     <dt className="text-slate-500">Subscription status</dt>
                     <dd className="mt-1 font-semibold text-slate-900">{account?.plan_status || '—'}</dd>
@@ -546,7 +605,7 @@ export default function Settings() {
                   <div>
                     <dt className="text-slate-500">Billing cycle</dt>
                     <dd className="mt-1 font-semibold text-slate-900">
-                      {planInfo.isFree ? 'No billing, free plan' : invoice ? `${invoice.months} months` : 'Not available'}
+                      {planInfo.isFree ? 'No billing, free plan' : invoice ? `${invoice.months} ${Number(invoice.months) === 1 ? 'month' : 'months'}` : 'Not available'}
                     </dd>
                   </div>
                   <div>
@@ -574,6 +633,7 @@ export default function Settings() {
                     );
                   })}
                 </div>
+                <div ref={setRenewSlot} />
               </section>
 
               <Invoices panelClass={panelClass} reloadKey={planUsage.reloadKey} />

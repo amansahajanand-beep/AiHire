@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -52,31 +53,108 @@ settings = get_settings()
 _READ_CHUNK = 64 * 1024  # upload reads are done in pieces this big so an oversized file is dropped early
 
 
+def _resume_sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def _existing_resume_hashes(db: Session, client_id: str, job_id: str) -> set[str]:
+    """Return exact resume hashes already stored for this job, without relying on candidate name."""
+    hashes: set[str] = set()
+    candidates = db.query(Candidate).filter(
+        Candidate.client_id == client_id,
+        Candidate.job_id == job_id,
+    )
+    for candidate in candidates.all():
+        raw = candidate.raw_result if isinstance(candidate.raw_result, dict) else {}
+        stored_hash = raw.get("resume_hash") if isinstance(raw, dict) else None
+        if isinstance(stored_hash, str) and stored_hash:
+            hashes.add(stored_hash)
+            continue
+        if candidate.file_path:
+            try:
+                data = storage.download_resume_bytes(candidate.file_path)
+                hashes.add(_resume_sha256(data))
+            except StorageError:
+                # A missing or unavailable old file must not block a legitimate new upload.
+                continue
+    return hashes
+
+
+def _find_incoming_duplicate(contents: list[bytes]) -> tuple[int, int, str] | None:
+    """Return (first index, duplicate index, hash) for exact duplicate bytes in one batch."""
+    seen: dict[str, int] = {}
+    for index, content in enumerate(contents):
+        resume_hash = _resume_sha256(content)
+        if resume_hash in seen:
+            return seen[resume_hash], index, resume_hash
+        seen[resume_hash] = index
+    return None
+
+
 def _candidate_out_from_dict(data: dict) -> CandidateOut:
     return CandidateOut(**data)
 
 
-# What a Free account sees in place of the findings its plan does not include (the page blurs these placeholders).
+# What a user sees in place of findings not included in their active plan or add-on.
 _LOCKED_TEXT = "Locked. Upgrade your plan to see this."
 
 
-def _hide_locked_for_free(result, user: User):
-    """Free has no 100-Point Evaluation, Risk / Gap Flags or Interview Questions and cannot buy Advanced Intelligence, so those
-    details are removed here, on the server, and not only blurred on screen. Other plans get the result unchanged.
-    Takes one CandidateOut or a list of them and returns copies; the cached list is never modified."""
-    if plans.get_plan(user).key != "free":
-        return result
+def _scrambled(text) -> str:
+    """Same length, spacing and punctuation as `text`, with every letter and digit replaced: blurred on screen it
+    looks like the real finding, but none of it can be read from the response."""
+    if not isinstance(text, str):
+        return _LOCKED_TEXT
+    filler = "aonesriuctmldhp"
+    out = []
+    for i, ch in enumerate(text):
+        if ch.isdigit():
+            out.append("0")
+        elif ch.isalpha():
+            new = filler[i % len(filler)]
+            out.append(new.upper() if ch.isupper() else new)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _apply_advanced_intelligence_locks(result, user: User, advanced_active: bool):
+    """Redact locked candidate details before returning them; never rely only on the frontend blur."""
+    plan = plans.get_plan(user)
+    has_advanced = plan.key != "free" and advanced_active
+    evaluation_locked = not plan.hundred_point_evaluation and not has_advanced
+    findings_locked = not has_advanced
+
+    def locked(items):
+        # The shape of the real findings shows under the blur; none of their letters leave the server.
+        return [_scrambled(x) for x in items] if items else items
 
     def hide(c: CandidateOut) -> CandidateOut:
-        return c.model_copy(update={
-            "breakdown": {k: 0 for k in ("skills", "experience", "education", "stability")} if c.breakdown else None,
-            "score_details": None,
-            "weaknesses": [_LOCKED_TEXT] * 3 if c.weaknesses else c.weaknesses,
-            "risk": None,
-            "interview_questions": [_LOCKED_TEXT] * 3 if c.interview_questions else c.interview_questions,
-        })
+        updates = {}
+        if evaluation_locked:
+            updates.update({
+                "breakdown": {k: 0 for k in ("skills", "experience", "education", "stability")} if c.breakdown else None,
+                "score_details": None,
+            })
+        if findings_locked:
+            updates.update({
+                "weaknesses": locked(c.weaknesses),
+                "risk": None,
+                "interview_questions": locked(c.interview_questions),
+            })
+        # The pricing sheet: only Growth includes Candidate Strengths, and no plan includes Career Progression.
+        # The add-on unlocks both.
+        if plan.key != "growth" and not has_advanced:
+            updates["strengths"] = locked(c.strengths)
+        if not has_advanced and c.growth_pattern:
+            updates["growth_pattern"] = _scrambled(c.growth_pattern)
+        return c.model_copy(update=updates) if updates else c
 
     return [hide(c) for c in result] if isinstance(result, list) else hide(result)
+
+
+def _apply_user_entitlements(result, user: User, db: Session):
+    advanced_active = plans.active_advanced_intelligence_invoice(db, user) is not None
+    return _apply_advanced_intelligence_locks(result, user, advanced_active)
 
 
 def _profile_details_from_candidate(c: Candidate) -> dict:
@@ -143,19 +221,24 @@ def _merge_stored_profile_details(
     if data.get("skills") and data.get("education") and data.get("experience_history"):
         return data
     email = (data.get("email") or "").strip().lower()
-    name = (data.get("name") or "").strip().lower()
+    file_path = (data.get("file_path") or "").strip()
+    resume_url = (data.get("resume_url") or "").strip()
 
     if uploads is not None:
-        matched = next((c for c in uploads if email and (c.email or "").strip().lower() == email), None)
-        if matched is None and name:
-            matched = next((c for c in uploads if (c.name or "").strip().lower() == name), None)
+        matched = next((c for c in uploads if file_path and c.file_path and c.file_path == file_path), None)
+        if matched is None:
+            matched = next((c for c in uploads if resume_url and c.resume_url and c.resume_url == resume_url), None)
+        if matched is None:
+            matched = next((c for c in uploads if email and (c.email or "").strip().lower() == email), None)
     else:
         q = db.query(Candidate).filter(Candidate.client_id == client_id)
         matched = None
-        if email:
+        if file_path:
+            matched = q.filter(Candidate.file_path == file_path).order_by(Candidate.updated_at.desc()).first()
+        if matched is None and resume_url:
+            matched = q.filter(Candidate.resume_url == resume_url).order_by(Candidate.updated_at.desc()).first()
+        if matched is None and email:
             matched = q.filter(Candidate.email.ilike(email)).order_by(Candidate.updated_at.desc()).first()
-        if matched is None and name:
-            matched = q.filter(Candidate.name.ilike(name)).order_by(Candidate.updated_at.desc()).first()
 
     if matched is None:
         return data
@@ -462,7 +545,7 @@ def screening_overview(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    period = period if period in _PERIODS else "week"
+    period = period if period in _PERIODS or period == "all" else "week"
     return cached_model(
         "overview",
         current_user.workspace_client_id,
@@ -475,22 +558,26 @@ def screening_overview(
 def _screening_overview_uncached(
     db: Session, current_user: User, period: str, tz_offset: int
 ) -> ScreeningOverviewResponse:
-    """Screened / shortlisted / review / rejected counts per day, week, month or year.
+    """Screened / shortlisted / review / rejected counts per day, week, month or year; "all" is every year since the first screening.
 
     Each candidate is counted in the bucket of their screening date; the decision columns show what the
     recruiter later did with the candidates screened in that bucket.
     """
     now = _local_now(tz_offset)
-    count = _BUCKET_COUNT[period]
-    first = _shift_period(_period_start(now, period), period, -(count - 1))
-    starts = [_shift_period(first, period, i) for i in range(count)]
-    buckets = {st: {"screened": 0, "shortlisted": 0, "review": 0, "rejected": 0} for st in starts}
-
     rows = (
         db.query(ScreenedProfile)
         .filter(ScreenedProfile.client_id == current_user.workspace_client_id)
         .all()
     )
+    if period == "all":
+        stamps = [(parse_timestamp(r.timestamp) or datetime.utcnow()) - timedelta(minutes=tz_offset) for r in rows]
+        period = "year"
+        count = max(1, now.year - min(stamps, default=now).year + 1)
+    else:
+        count = _BUCKET_COUNT[period]
+    first = _shift_period(_period_start(now, period), period, -(count - 1))
+    starts = [_shift_period(first, period, i) for i in range(count)]
+    buckets = {st: {"screened": 0, "shortlisted": 0, "review": 0, "rejected": 0} for st in starts}
     for row in rows:
         dt = (parse_timestamp(row.timestamp) or datetime.utcnow()) - timedelta(minutes=tz_offset)
         if dt < first:
@@ -588,7 +675,7 @@ def _utc_iso_from_text(text: str | None) -> str:
 @router.get("/hiring-activity", response_model=HiringActivityResponse)
 def hiring_activity(
     type_filter: str | None = Query(default=None, alias="type"),
-    limit: int = Query(default=50, ge=1, le=1000),  # the page asks for 200, and up to 1000 when older days are loaded
+    limit: int = Query(default=50, ge=1, le=1000),  # the page requests up to 1000 events per selected category
     # Optional date range (ISO-8601, UTC or with an offset). Only events inside it are listed AND counted, so the totals
     # on the page describe the chosen period. Either end may be left out.
     date_from: str | None = Query(default=None, max_length=40),
@@ -806,7 +893,7 @@ def list_candidates(
         lambda: _CandidateList(_list_candidates_uncached(db, current_user, job_id, status_filter)),
         extra=f"{current_user.id}:{job_id or ''}:{(status_filter or '').lower()}",
     )
-    return _hide_locked_for_free(cached.root, current_user)
+    return _apply_user_entitlements(cached.root, current_user, db)
 
 
 class _CandidateList(RootModel[list[CandidateOut]]):
@@ -894,7 +981,7 @@ def get_candidate(
             data["job_id"] = job.id
             data["job"] = job.title
         data = _merge_stored_profile_details(db, data, current_user.workspace_client_id)
-        return _hide_locked_for_free(_candidate_out_from_dict(data), current_user)
+        return _apply_user_entitlements(_candidate_out_from_dict(data), current_user, db)
 
     c = (
         db.query(Candidate)
@@ -904,7 +991,7 @@ def get_candidate(
     if not c:
         raise HTTPException(status_code=404, detail="Candidate not found")
     job = db.get(Job, c.job_id)
-    return _hide_locked_for_free(_candidate_out_legacy(c, job.title if job else None), current_user)
+    return _apply_user_entitlements(_candidate_out_legacy(c, job.title if job else None), current_user, db)
 
 
 @router.get("/candidates/{candidate_id}/resume")
@@ -992,7 +1079,8 @@ def update_candidate_workflow(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    eval_value = payload.humanEvaluation or payload.human_evaluation
+    # None = leave the decision as it is; "" = take it back (the candidate is undecided again).
+    eval_value = payload.humanEvaluation if payload.humanEvaluation is not None else payload.human_evaluation
     note_value = payload.humanNote if payload.humanNote is not None else payload.human_note
     # Rejecting a candidate needs a written reason (checked here as well as in the dialog, so a direct API call cannot skip it).
     if (eval_value or "").strip().lower() == "rejected" and not (note_value or "").strip():
@@ -1008,7 +1096,7 @@ def update_candidate_workflow(
     )
     if row:
         if eval_value is not None:
-            row.human_evaluation = eval_value
+            row.human_evaluation = eval_value or None
         # Live Screened profile table has no note / availability column, so both ride along in the summary.
         if note_value is not None or payload.availability is not None:
             base, cur_note, cur_avail = split_summary_markers(row.summary)
@@ -1033,7 +1121,7 @@ def update_candidate_workflow(
         if job:
             data["job_id"] = job.id
             data["job"] = job.title
-        return _hide_locked_for_free(_candidate_out_from_dict(data), current_user)
+        return _apply_user_entitlements(_candidate_out_from_dict(data), current_user, db)
 
     c = (
         db.query(Candidate)
@@ -1044,8 +1132,8 @@ def update_candidate_workflow(
         raise HTTPException(status_code=404, detail="Candidate not found")
 
     if eval_value is not None:
-        c.human_evaluation = eval_value
-        c.status = eval_value
+        c.human_evaluation = eval_value or None
+        c.status = eval_value or "Pending"
     if note_value is not None:
         c.human_note = _merge_note(c.human_note, eval_value, note_value)
     if payload.availability is not None:
@@ -1055,7 +1143,7 @@ def update_candidate_workflow(
     invalidate_client(current_user.workspace_client_id)
     db.refresh(c)
     job = db.get(Job, c.job_id)
-    return _hide_locked_for_free(_candidate_out_legacy(c, job.title if job else None), current_user)
+    return _apply_user_entitlements(_candidate_out_legacy(c, job.title if job else None), current_user, db)
 
 
 def _queue_screening(
@@ -1193,6 +1281,21 @@ async def upload_resumes_for_screening(
             raise HTTPException(status_code=400, detail=f"Empty file: {filename}")
         contents.append(b"".join(chunks))
 
+    incoming_duplicate = _find_incoming_duplicate(contents)
+    if incoming_duplicate:
+        first_index, duplicate_index, _ = incoming_duplicate
+        first_name = files[first_index].filename or "resume.pdf"
+        duplicate_name = files[duplicate_index].filename or "resume.pdf"
+        raise HTTPException(
+            status_code=409,
+            detail=f'Duplicate resume: "{duplicate_name}" contains the exact same file as "{first_name}".',
+        )
+
+    incoming_hashes = {
+        _resume_sha256(content): (f.filename or "resume.pdf")
+        for f, content in zip(files, contents)
+    }
+
     uploaded_meta: list[dict] = []
     multipart_files = []
 
@@ -1200,6 +1303,14 @@ async def upload_resumes_for_screening(
     # under a per-user lock and a row lock on the user (Postgres), so concurrent uploads cannot exceed the allowance.
     async with _usage_lock(current_user.workspace_owner_id):
         db.query(User).filter(User.id == current_user.workspace_owner_id).with_for_update().first()
+        existing_hashes = _existing_resume_hashes(db, current_user.workspace_client_id, job.id)
+        for resume_hash, filename in incoming_hashes.items():
+            if resume_hash in existing_hashes:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f'Duplicate resume: "{filename}" has already been uploaded to this job.',
+                )
+
         usage = usage_snapshot(db, current_user)
         if usage["limit"] is not None and len(files) > usage["remaining"]:
             plan_name = usage["plan"]

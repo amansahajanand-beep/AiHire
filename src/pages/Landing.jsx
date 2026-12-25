@@ -10,6 +10,7 @@ import { REVIEWS_ENABLED, HERO_VIDEO_SRC, HERO_VIDEO_POSTER, HERO_ALT, HERO_IMAG
 import {
   HERO, STRUGGLING, MEET, STEPS, ACCOUNTABLE, AUDIENCES, FEATURES, WHY, COMPARE, REVIEWS, FAQS, FINAL_CTA,
 } from './landing/content';
+import HeadJsonLd from '../components/seo/HeadJsonLd';
 
 const WRAP = 'w-[92%] xl:w-[72%] max-w-[1120px] mx-auto';
 const H2 = 'text-[28px] sm:text-[34px] font-bold tracking-[-0.03em] leading-[1.1] text-slate-900';
@@ -807,10 +808,12 @@ export function Reviews({ items = REVIEWS.items, h2 = REVIEWS.h2, body = REVIEWS
   // drag / swipe (mouse and touch); vertical page scrolling stays native through touch-action: pan-y
   const onPointerDown = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (busy.current) return;
+    window.getSelection?.()?.removeAllRanges();
     press.current = { x: e.clientX, id: e.pointerId };
     moved.current = false;
   };
+  // Dragging anywhere slides the cards. A double click selects those words for copying (touch screens: long press).
+  const selectWords = (e) => window.getSelection?.()?.selectAllChildren(e.currentTarget);
   const onPointerMove = (e) => {
     const st = press.current;
     if (!st) return;
@@ -818,7 +821,6 @@ export function Reviews({ items = REVIEWS.items, h2 = REVIEWS.h2, body = REVIEWS
     if (!moved.current && Math.abs(dx) > 6) {
       moved.current = true;
       setDragging(true);
-      window.getSelection?.()?.removeAllRanges(); // sliding must not highlight text (the text itself stays selectable and copyable)
       try { view.current?.setPointerCapture(st.id); } catch { /* not capturable: keep dragging without capture */ }
     }
     if (moved.current) setDrag(Math.max(-slot, Math.min(slot, dx)));
@@ -830,10 +832,9 @@ export function Reviews({ items = REVIEWS.items, h2 = REVIEWS.h2, body = REVIEWS
     const dx = (e.clientX - st.x) / pageZoom();
     setDragging(false);
     setDrag(0);
-    if (Math.abs(dx) > slot * 0.18) {
-      setNudge((n) => n + 1);
-      move(-Math.sign(dx) * Math.min(2, Math.max(1, Math.round(Math.abs(dx) / slot))));
-    }
+    // a short pull is enough, and it works even while the last slide is still moving. One card per drag: the card
+    // never follows further than one place, so a second step would jump.
+    if (Math.abs(dx) > Math.min(40, slot * 0.12)) manual(-Math.sign(dx));
   };
 
   const arrow =
@@ -860,8 +861,10 @@ export function Reviews({ items = REVIEWS.items, h2 = REVIEWS.h2, body = REVIEWS
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
+        onDragStart={(e) => e.preventDefault()}
+        onMouseDown={(e) => e.preventDefault()}
         onClickCapture={(e) => { if (moved.current) { e.preventDefault(); e.stopPropagation(); moved.current = false; } }}
-        className={`relative mt-8 overflow-hidden py-8 touch-pan-y ${dragging ? 'cursor-grabbing select-none' : 'cursor-grab'} ${reveal}`}
+        className={`relative mt-8 overflow-hidden py-8 touch-pan-y select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'} ${reveal}`}
         style={{ visibility: width ? 'visible' : 'hidden' }}
       >
         <div
@@ -887,6 +890,7 @@ export function Reviews({ items = REVIEWS.items, h2 = REVIEWS.h2, body = REVIEWS
                   zIndex: on ? 10 : undefined,
                   transform: `translate3d(${(d - i) * slot}px,0,0)`,
                   transition: wrapped ? 'none' : `transform ${slideMs}ms cubic-bezier(0.22, 0.8, 0.28, 1)`,
+                  animation: wrapped ? `hs-wrap-in ${slideMs}ms ease-in both` : undefined,
                 }}
               >
                 <figure
@@ -908,7 +912,9 @@ export function Reviews({ items = REVIEWS.items, h2 = REVIEWS.h2, body = REVIEWS
                       </span>
                     ))}
                   </div>
-                  <blockquote className="relative mt-5 flex-1 text-[14px] leading-[1.75] text-slate-800">{r.quote}</blockquote>
+                  <blockquote className="relative mt-5 flex-1 text-[14px] leading-[1.75] text-slate-800 select-text" onDoubleClick={selectWords}>
+                    {r.quote}
+                  </blockquote>
                   <figcaption className="mt-7 pt-5 border-t border-indigo-100 flex items-center gap-3.5">
                     {r.image ? (
                       <img src={r.image} alt={r.name} draggable={false} className="w-12 h-12 rounded-full object-cover shrink-0 ring-2 ring-white shadow-md" />
@@ -917,7 +923,7 @@ export function Reviews({ items = REVIEWS.items, h2 = REVIEWS.h2, body = REVIEWS
                         {r.name.split(' ').map((w) => w[0]).join('')}
                       </span>
                     )}
-                    <span className="leading-tight">
+                    <span className="leading-tight select-text" onDoubleClick={selectWords}>
                       <span className="block text-[14px] font-bold text-slate-900">{r.name}</span>
                       <span className="block text-[12px] text-slate-500 mt-1">{r.role},<br />{r.company}</span>
                     </span>
@@ -1092,7 +1098,7 @@ export default function Landing() {
 
   return (
     <div className="home-zoom min-w-0 max-w-full pb-4 overflow-x-clip">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <HeadJsonLd schema={faqJsonLd} />
       <div className="bg-gradient-to-b from-indigo-100/70 via-indigo-50/60 to-white pb-4 sm:pb-8"><Hero /></div>
       <Band tone="struggling"><StrugglingSection /></Band>
       <Band tone="meet" blob="left"><MeetSection /></Band>

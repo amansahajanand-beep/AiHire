@@ -25,6 +25,7 @@ export function setAuthSession({ access_token, user }) {
 export function clearAuthSession() {
   localStorage.removeItem('hireai_token');
   localStorage.removeItem('hireai_user');
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('hireai:user-updated'));
   // Saved list filters belong to the signed-in person; never carry them over to the next one.
   try {
     Object.keys(sessionStorage).filter((k) => k.startsWith('hireai_candidate_filters')).forEach((k) => sessionStorage.removeItem(k));

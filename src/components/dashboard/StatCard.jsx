@@ -95,7 +95,8 @@ export default function StatCard({
           <p className="text-meta text-white/65 mt-2">{hero.label}</p>
         </div>
 
-        <div className="relative mt-auto pt-4 border-t border-white/15 grid grid-cols-2 gap-4">
+        <div className="relative mt-auto pt-4 border-t border-white/15 grid grid-cols-2 gap-x-4">
+          <p className="col-span-2 mb-2.5 text-meta font-semibold text-white/85">AI Engine Screening Speed</p>
           {rest.map((m) => {
             const parts = splitValue(m.value);
             return (

@@ -2,12 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import Card, { CardHeader } from '../ui/Card';
 import { PipelineSkeleton } from './DashboardSkeletons';
 import { CARD_PAD, periodTabId } from './dashStyles';
-import PeriodTabs, { PERIODS } from './PeriodTabs';
+import PeriodTabs, { PERIODS_WITH_ALL } from './PeriodTabs';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchHiringPipeline, fetchScreeningOverview } from '../../store/slices/dashboardSlice';
 
 const PIPELINE_PANEL_ID = 'pipeline-period-panel';
-const PIPELINE_PERIODS = [{ id: 'all', label: 'All' }, ...PERIODS];
 
 // The same colours the screening chart uses for the same outcomes (violet screened, amber review, green shortlisted,
 // red rejected), so a colour means one thing on the whole Dashboard. A stage name that is not listed keeps the
@@ -44,8 +43,7 @@ export default function HiringPipeline() {
   const changePeriod = (next) => {
     if (next === period) return;
     dispatch(fetchHiringPipeline({ period: next }));
-    // The screening chart follows the same range. It has no "All" view, so choosing All leaves it as it is.
-    if (next !== 'all') dispatch(fetchScreeningOverview({ period: next }));
+    dispatch(fetchScreeningOverview({ period: next })); // the screening chart follows the same range
   };
 
   const maxCount = useMemo(
@@ -64,7 +62,7 @@ export default function HiringPipeline() {
         panelId={PIPELINE_PANEL_ID}
         value={period}
         onChange={changePeriod}
-        options={PIPELINE_PERIODS}
+        options={PERIODS_WITH_ALL}
         stretch
       />
       {/* The tab panel: the total and the stage bars change with the selected period. */}
@@ -81,9 +79,9 @@ export default function HiringPipeline() {
           )}
         </span>
         <span className="text-meta text-slate-500">profiles in pipeline</span>
-        {period === 'day' && (
+        {(period === 'day' || period === 'all') && (
           <span className="ml-auto inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-meta font-semibold text-indigo-700">
-            Today · {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {period === 'day' ? 'Today · ' : 'All time · up to '}{new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
           </span>
         )}
       </p>

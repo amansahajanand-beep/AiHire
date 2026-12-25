@@ -215,6 +215,18 @@ export default defineConfig(({ mode, command }) => {
       servePrerenderedPages(),
     ],
 
+    build: {
+      rolldownOptions: {
+        // The "b2" gives every built file a new address once, so browsers that stored a broken copy under an old name
+        // (see scripts/serve-dist.mjs) fetch it again instead of showing a blank page.
+        output: {
+          entryFileNames: 'assets/[name]-b2-[hash].js',
+          chunkFileNames: 'assets/[name]-b2-[hash].js',
+          assetFileNames: 'assets/[name]-b2-[hash][extname]',
+        },
+      },
+    },
+
     preview: {
       allowedHosts: [
         // Any Cloudflare Quick Tunnel (same rule as the dev server below), so the production build can be tried through a tunnel.

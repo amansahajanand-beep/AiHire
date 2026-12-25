@@ -12,7 +12,6 @@ import {
   PauseCircle,
   Trash2,
   Download,
-  Code2,
   Briefcase,
   Building2,
   Clock3,
@@ -418,8 +417,6 @@ export default function Jobs() {
 
           {displayJobs.map((job, index) => {
             const canScreen = job.status === 'Published' || job.status === 'Draft';
-            const Icon = index % 2 === 0 ? Code2 : Briefcase;
-            const tint = index % 2 === 0 ? 'bg-indigo-50 text-indigo-600' : 'bg-blue-50 text-blue-600';
             return (
               <div
                 key={job.id}
@@ -431,8 +428,8 @@ export default function Jobs() {
                 className={`card-interactive cursor-pointer rounded-2xl border ${STATUS_CARD[job.status] || CARD_DEFAULT} bg-white p-4 grid grid-cols-1 gap-4 @5xl:grid-cols-[minmax(0,1fr)_auto] @5xl:items-center @5xl:gap-8 @5xl:min-h-[82px]`}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${tint}`}>
-                    <Icon className="w-[18px] h-[18px]" strokeWidth={1.8} />
+                  <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-indigo-50 text-indigo-600`}>
+                    <Briefcase className="w-[18px] h-[18px]" strokeWidth={1.8} />
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">

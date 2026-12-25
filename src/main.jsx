@@ -3,9 +3,19 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import './index.css';
 import App from './App.jsx';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 import { store } from './store';
 import { syncTitleWithUrl } from './config/routeTitles';
 import { preloadFor, preloadOnLinkIntent } from './lazyPages';
+
+// A tab left open across a new build still asks for the old page files, which no longer exist, so moving to another page
+// failed until the user refreshed. Do that refresh for them: once (never in a loop), and not while offline.
+window.addEventListener('vite:preloadError', () => {
+  const key = 'hirescop.stale-reload';
+  if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem(key) || 0) < 10000) return;
+  sessionStorage.setItem(key, String(Date.now()));
+  window.location.reload();
+});
 
 syncTitleWithUrl();
 preloadOnLinkIntent();
@@ -13,9 +23,11 @@ preloadOnLinkIntent();
 const start = () =>
   createRoot(document.getElementById('root')).render(
     <StrictMode>
-      <Provider store={store}>
-        <App />
-      </Provider>
+      <ErrorBoundary>
+        <Provider store={store}>
+          <App />
+        </Provider>
+      </ErrorBoundary>
     </StrictMode>
   );
 
@@ -37,4 +49,5 @@ const afterFirstLcp = () => {
   });
 };
 
-preloadFor(window.location.pathname).then(afterFirstLcp).then(start);
+// A page file that fails to download must not stop the app from starting.
+preloadFor(window.location.pathname).catch(() => {}).then(afterFirstLcp).then(start);

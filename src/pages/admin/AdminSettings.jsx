@@ -4,6 +4,8 @@ import { CircleUser, ShieldCheck, Mail, Check, Copy, Settings } from 'lucide-rea
 import { getStoredUser } from '../../api/config';
 import { fetchMe, updateProfile } from '../../api/auth';
 import { getInitials } from '../../utils/helpers';
+import PhoneNumberInput from '../../components/ui/PhoneNumberInput';
+import { DEFAULT_PHONE_COUNTRY_CODE, normalizeStoredPhone, parsePhoneForForm, phoneNumberError, phoneToE164 } from '../../utils/phoneNumber';
 import { PageHeader } from '../../components/admin/adminUi';
 
 // Same structure as the app's Settings page (src/pages/Settings.jsx): a section menu on the left, panels with label/value rows on the right.
@@ -54,9 +56,11 @@ const RULES = [
 
 function ProfileSection() {
   const stored = getStoredUser();
+  const initialPhone = parsePhoneForForm(stored?.phone);
   const [account, setAccount] = useState(stored);
   const [name, setName] = useState(stored?.name || '');
-  const [phone, setPhone] = useState(stored?.phone || '');
+  const [phone, setPhone] = useState(initialPhone.nationalNumber);
+  const [phoneCountryCode, setPhoneCountryCode] = useState(initialPhone.countryCode || DEFAULT_PHONE_COUNTRY_CODE);
   const [company, setCompany] = useState(stored?.company || '');
   const [editingName, setEditingName] = useState(false);
   const [editingPhone, setEditingPhone] = useState(false);
@@ -66,7 +70,8 @@ function ProfileSection() {
 
   useEffect(() => {
     fetchMe().then((u) => {
-      setAccount(u); setName(u.name || ''); setPhone(u.phone || ''); setCompany(u.company || '');
+      const savedProfilePhone = parsePhoneForForm(u.phone);
+      setAccount(u); setName(u.name || ''); setPhone(savedProfilePhone.nationalNumber); setPhoneCountryCode(savedProfilePhone.countryCode); setCompany(u.company || '');
     }).catch(() => {});
   }, []);
 
@@ -75,24 +80,30 @@ function ProfileSection() {
   const savedCompany = account?.company || '';
   const phoneEditable = !savedPhone || editingPhone;
   const nameChanged = editingName && name.trim() !== savedName;
-  const phoneChanged = phoneEditable && phone.trim() !== savedPhone;
+  const phoneValue = phoneToE164(phoneCountryCode, phone);
+  const phoneError = phoneNumberError(phoneCountryCode, phone);
+  const phoneChanged = phoneEditable && phoneValue !== normalizeStoredPhone(savedPhone);
   const companyChanged = company.trim() !== savedCompany;
   const dirty = nameChanged || phoneChanged || companyChanged;
 
-  const cancel = () => { setName(savedName); setPhone(savedPhone); setCompany(savedCompany); setEditingName(false); setEditingPhone(false); setError(''); };
+  const cancel = () => {
+    const savedProfilePhone = parsePhoneForForm(savedPhone);
+    setName(savedName); setPhone(savedProfilePhone.nationalNumber); setPhoneCountryCode(savedProfilePhone.countryCode); setCompany(savedCompany); setEditingName(false); setEditingPhone(false); setError('');
+  };
 
   const save = async () => {
     setError('');
     if (nameChanged && name.trim().length < 2) { setError('Name must be at least 2 characters'); return; }
-    if (phoneChanged && phone.trim() !== '' && !/^\d{10}$/.test(phone.trim())) { setError('Phone number must be exactly 10 digits'); return; }
+    if (phoneChanged && phone.trim() !== '' && phoneError) { setError(phoneError); return; }
     setSaving(true);
     try {
       const payload = {};
       if (nameChanged) payload.name = name.trim();
-      if (phoneChanged) payload.phone = phone.trim();
+      if (phoneChanged) payload.phone = phoneValue;
       if (companyChanged) payload.company = company.trim();
       const user = await updateProfile(payload); // PATCH /api/auth/me: only ever the signed-in account's own profile
-      setAccount(user); setName(user.name); setPhone(user.phone || ''); setCompany(user.company || '');
+      const savedProfilePhone = parsePhoneForForm(user.phone);
+      setAccount(user); setName(user.name); setPhone(savedProfilePhone.nationalNumber); setPhoneCountryCode(savedProfilePhone.countryCode); setCompany(user.company || '');
       setEditingName(false); setEditingPhone(false);
       setSaved(true); setTimeout(() => setSaved(false), 2000);
     } catch (err) {
@@ -149,11 +160,16 @@ function ProfileSection() {
         </Row>
         <Row label="Phone Number" hint="Optional">
           <div className="flex max-w-sm items-center gap-3">
-            <input type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} aria-label="Phone number (10 digits)" value={phone} disabled={!phoneEditable} placeholder="e.g. 9876543210"
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} className={`${inputClass} ${lockedClass}`} />
+            <PhoneNumberInput
+              countryCode={phoneCountryCode}
+              number={phone}
+              disabled={!phoneEditable}
+              onCountryCodeChange={setPhoneCountryCode}
+              onNumberChange={setPhone}
+            />
             {savedPhone && !editingPhone && <button type="button" onClick={() => setEditingPhone(true)} className={editLink}>Edit</button>}
           </div>
-          {phoneEditable && phone.length > 0 && phone.length < 10 && <p className="mt-1.5 text-meta text-amber-600">Enter all 10 digits ({phone.length}/10).</p>}
+          {phoneEditable && phone.length > 0 && phoneError && <p className="mt-1.5 text-meta text-amber-600">{phoneError}</p>}
         </Row>
         <Row label="Company Name" hint="Optional">
           <input aria-label="Company name" value={company} maxLength={255} placeholder="Your company name" onChange={(e) => setCompany(e.target.value)} className={`${inputClass} max-w-sm`} />

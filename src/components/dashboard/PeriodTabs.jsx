@@ -7,6 +7,8 @@ export const PERIODS = [
   { id: 'year', label: 'Year' },
 ];
 
+export const PERIODS_WITH_ALL = [{ id: 'all', label: 'All' }, ...PERIODS];
+
 /**
  * Period selector with the WAI-ARIA tabs pattern: a named tablist, one tab per option (id + aria-controls), roving
  * tabindex (only the selected tab is in the Tab order), and Left / Right / Home / End to move between tabs.

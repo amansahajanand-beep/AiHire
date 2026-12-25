@@ -40,7 +40,7 @@ const QTY_MAX = MAX_EXTRA_PROFILES;
  */
 export default function ExtraProfiles({ planId, low = null, usedUp = true, className = '' }) {
   const price = extraProfilePrice(planId);
-  const [raw, setRaw] = useState('1');
+  const [raw, setRaw] = useState('25');
   const [note, setNote] = useState(false);
   if (price == null) return null;
   const qty = parseQuantity(raw);

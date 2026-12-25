@@ -11,7 +11,7 @@ const GAP = 14; // space between the spotlight and the panel
 const EDGE = 12; // minimum distance from the screen edge
 const PANEL_W = 340;
 const FIND_TIMEOUT_MS = 4000; // lazy route chunks can take a moment to load
-const PRIMARY_WAIT_MS = 1800; // how long a step with a fallback waits for its real element (e.g. a table row)
+const PRIMARY_WAIT_MS = 900; // how long a step with a fallback waits for its real element (e.g. a table row)
 
 const isMobile = () => window.innerWidth < 640;
 
@@ -72,11 +72,9 @@ function placePanel(rect, w, h) {
   return { ...corners.reduce((best, c) => (overlap(c) < overlap(best) ? c : best)), clear: false };
 }
 
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 const total = TOUR_STEPS.length;
 const MOBILE_TOP = 72; // the docked panel's top offset on phones (below the top bar)
-const START_DELAY_MS = 600; // lets the dashboard paint before the overlay appears
+const START_DELAY_MS = 100; // lets the dashboard paint before the overlay appears
 
 const readSavedStep = () => {
   const n = Number(sessionStorage.getItem(TOUR_STEP_KEY));
@@ -172,6 +170,20 @@ export default function PlatformTour() {
     };
   }, []);
 
+  // Fetch the tour's pages as soon as it opens, so moving to the next one does not wait for a download.
+  useEffect(() => {
+    if (!open) return;
+    [
+      () => import('../../pages/Candidates'),
+      () => import('../../pages/Jobs'),
+      () => import('../../pages/CreateJob'),
+      () => import('../../pages/ResumeScreening'),
+      () => import('../../pages/AutomationSolutions'),
+      () => import('../../pages/HiringActivity'),
+      () => import('../../pages/Settings'),
+    ].forEach((load) => load().catch(() => {}));
+  }, [open]);
+
   // Remember the step so a refresh resumes where the user was instead of restarting or breaking the overlay.
   useEffect(() => {
     if (index !== null && index < total) sessionStorage.setItem(TOUR_STEP_KEY, String(index));
@@ -216,12 +228,12 @@ export default function PlatformTour() {
           if (er.right > pr.right || er.left < pr.left) p.scrollLeft += er.left - pr.left - (pr.width - er.width) / 2;
         }
       }
-      el.scrollIntoView({ block: phone || tall ? 'start' : 'center', inline: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      el.scrollIntoView({ block: phone || tall ? 'start' : 'center', inline: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       el.style.scrollMarginTop = prevMargin;
       setRect(measure(el, currentLimits()));
       setShown(true);
-      // Scrolling is smooth, so measure again as it settles (timers keep running even when animation frames are paused).
-      [120, 350, 700, 1300].forEach((ms) => {
+      // The page can still shift while data arrives, so measure again (timers keep running when animation frames are paused).
+      [60, 200, 600, 1300].forEach((ms) => {
         const t = window.setTimeout(() => {
           if (!cancelled && targetRef.current === el) setRect(measure(el, currentLimits()));
         }, ms);
@@ -238,7 +250,7 @@ export default function PlatformTour() {
         if (fb) return reveal(fb, true);
       }
       if (elapsed < FIND_TIMEOUT_MS) {
-        timer = window.setTimeout(look, 120);
+        timer = window.setTimeout(look, 40);
       } else {
         targetRef.current = null;
         setRect(null);
@@ -358,7 +370,7 @@ export default function PlatformTour() {
 
   const btn =
     'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-ui font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:opacity-40 disabled:pointer-events-none';
-  const motion = 'transition-all duration-300 ease-out motion-reduce:transition-none';
+  const motion = 'transition-all duration-150 ease-out motion-reduce:transition-none';
 
   return createPortal(
     <div className="fixed inset-0 z-[100]">
@@ -380,7 +392,7 @@ export default function PlatformTour() {
         aria-modal="true"
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
-        className={`absolute rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_18px_50px_-12px_rgba(23,15,58,0.45)] transition-[top,left,opacity] duration-300 ease-out motion-reduce:transition-none ${shown && panelPos ? 'opacity-100' : 'opacity-0'} ${
+        className={`absolute rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_18px_50px_-12px_rgba(23,15,58,0.45)] transition-[top,left,opacity] duration-150 ease-out motion-reduce:transition-none ${shown && panelPos ? 'opacity-100' : 'opacity-0'} ${
           panelPos?.mobile ? `left-3 right-3 ${panelPos.dock === 'top' ? 'top-[72px]' : 'bottom-3'}` : ''
         }`}
         style={panelPos && !panelPos.mobile ? { top: panelPos.top, left: panelPos.left, width: panelPos.width } : undefined}

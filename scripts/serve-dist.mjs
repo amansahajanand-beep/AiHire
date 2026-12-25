@@ -50,7 +50,12 @@ http
     let file = path.join(ROOT, urlPath);
     if (!file.startsWith(ROOT)) return res.writeHead(403).end();
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-    if (!fs.existsSync(file)) file = path.join(ROOT, 'app-shell.html'); // unknown address: let the app's router handle it
+    if (!fs.existsSync(file)) {
+      // A missing file (a script or style, e.g. asked for while dist/ is being rebuilt) must be a real 404 that is never stored.
+      // Answering it with the app page made the browser keep HTML as that script for a year: the page stayed blank.
+      if (urlPath.startsWith('/assets/') || path.extname(urlPath)) return res.writeHead(404, { 'Cache-Control': 'no-store' }).end();
+      file = path.join(ROOT, 'app-shell.html'); // unknown address: let the app's router handle it
+    }
     if (!fs.existsSync(file)) return res.writeHead(404).end();
 
     const ext = path.extname(file);

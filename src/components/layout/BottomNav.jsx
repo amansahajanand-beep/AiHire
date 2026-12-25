@@ -3,8 +3,8 @@ import { LayoutDashboard, Users, Briefcase, FileSearch, MoreHorizontal } from 'l
 
 const items = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/candidates', label: 'Candidates', icon: Users },
   { to: '/jobs', label: 'Jobs', icon: Briefcase },
+  { to: '/candidates', label: 'Candidates', icon: Users },
   { to: '/resume-screening', label: 'Screening', icon: FileSearch },
 ];
 

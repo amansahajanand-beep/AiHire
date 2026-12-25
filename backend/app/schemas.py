@@ -18,6 +18,7 @@ class RegisterRequest(BaseModel):
     company: str | None = Field(default=None, max_length=255)
     city: str | None = Field(default=None, max_length=120)
     country: str | None = Field(default=None, max_length=120)
+    phone: str | None = Field(default=None, max_length=30)
 
     model_config = {"populate_by_name": True}
 

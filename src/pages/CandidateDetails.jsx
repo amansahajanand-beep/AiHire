@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import {
-  ChevronLeft, ChevronDown, Download, CheckCircle2, Diamond,
-  FileText, GraduationCap, Target, BarChart3, ThumbsUp, AlertTriangle, StickyNote, MessageSquareText, Crown,
-} from 'lucide-react';
+import { useParams, useNavigate, Navigate } from 'react-router-dom';
+import { ChevronLeft, ChevronDown, Download, CheckCircle2, Diamond, FileText, GraduationCap, Target, BarChart3, ThumbsUp, AlertTriangle, StickyNote, MessageSquareText, Crown, X, TrendingUp } from 'lucide-react';
 import Card from '../components/ui/Card';
 import MatchScoreRing from '../components/candidates/MatchScoreRing';
 import MatchBreakdown from '../components/candidates/MatchBreakdown';
@@ -52,7 +49,7 @@ function formatScreenedTime(dateStr) {
 function LockedBlur({ locked, onUnlock, label, name, unlockText = 'Unlock with Advanced Intelligence', children }) {
   return (
     // The content always sits in the same light inner panel as the AI Match Breakdown card; locked, it is also blurred.
-    <div className="relative rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
+    <div className={`relative rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5 ${locked ? 'flex-1' : ''}`}>
       <div className={locked ? 'pointer-events-none select-none blur-[6px]' : ''} aria-hidden={locked || undefined}>{children}</div>
       {locked && (
         <button
@@ -76,10 +73,9 @@ export default function CandidateDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const { showPremiumBadge, evaluationLocked, weakAreasLocked, planId: gatePlanId } = useAdvancedIntelligenceGate(); // Advanced Intelligence prompt on the actions: Free, Starter, Growth or Enterprise without the add-on
+  const { showPremiumBadge, evaluationLocked, weakAreasLocked, strengthsLocked, careerLocked, planId: gatePlanId } = useAdvancedIntelligenceGate(); // Advanced Intelligence prompt on the actions: Free, Starter, Growth or Enterprise without the add-on
   const [activeTab, setActiveTab] = useState('overview');
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [upgradeOnlyOpen, setUpgradeOnlyOpen] = useState(false); // "Upgrade Plan" popup opened from Download PDF (Starter without the add-on)
   const [premiumOpen, setPremiumOpen] = useState(false); // Advanced Intelligence popup opened from the PREMIUM icon
   // Free has no Advanced Intelligence add-on to buy, so Free never sees its name: its prompts say "upgrade" instead.
   const isFreePlan = gatePlanId === 'free';
@@ -145,29 +141,57 @@ export default function CandidateDetails() {
     }
   };
 
+  // The cross beside the chosen action takes the decision back. Notes already written are kept.
+  const clearDecision = async () => {
+    if (saving) return;
+    setActionsOpen(false);
+    setDownloadError('');
+    setSaving(true);
+    try {
+      await dispatch(patchCandidateWorkflow({ id, payload: { humanEvaluation: '' } })).unwrap();
+      dispatch(invalidateDashboard());
+      dispatch(invalidateActivity());
+    } catch (err) {
+      setDownloadError(err?.message || 'Could not remove the decision. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // The action that was taken stays highlighted; the cross on it takes the decision back.
+  const clearButton = (evaluation, label) => candidate?.humanEvaluation === evaluation && !showPremiumBadge && (
+    <button
+      type="button"
+      data-clear-decision
+      aria-label={`Remove ${label}`}
+      title={`Remove ${label}`}
+      onClick={clearDecision}
+      className="absolute right-4 top-1/2 -translate-y-1/2 inline-flex w-7 h-7 items-center justify-center rounded-md text-red-600 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
+    >
+      <X className="w-4 h-4" strokeWidth={2.4} />
+    </button>
+  );
+
   const handleDownloadPdf = async () => {
-    // The Free plan has no PDF report: the Advanced Intelligence popup opens instead of a download.
-    if (gatePlanId === 'free') {
-      openPremium();
-      return;
-    }
-    // Starter without Advanced Intelligence would get a report with the locked parts left out: it is pointed to Upgrade Plan
-    // instead, the same as Free.
-    if (gatePlanId === 'starter' && (evaluationLocked || weakAreasLocked)) {
-      setActionsOpen(false);
-      setUpgradeOnlyOpen(true);
-      return;
-    }
     setDownloadError('');
     setDownloading(true);
     try {
-      await downloadCandidateReportPdf(candidate, { evaluationLocked, weakAreasLocked });
+      await downloadCandidateReportPdf(candidate, {
+        evaluationLocked,
+        weakAreasLocked,
+        strengthsLocked,
+        careerLocked,
+        unlockLabel: isFreePlan ? 'Upgrade to unlock' : 'Unlock with Advanced Intelligence',
+      });
     } catch (err) {
       setDownloadError(err?.message || 'Could not generate the PDF');
     } finally {
       setDownloading(false);
     }
   };
+
+  // Not in this account (another account's link, or a deleted candidate): go to the list instead of an empty page.
+  if (entry?.notFound) return <Navigate to="/candidates" replace />;
 
   if (loading) return <DetailSkeleton label="Loading candidate" />;
 
@@ -289,11 +313,20 @@ export default function CandidateDetails() {
                     <div className="my-1 mx-3 border-t border-slate-200" />
                   </>
                 )}
-                <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Shortlisted'))} className="flex items-center justify-between gap-3 w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-[0_3px_8px_-2px_rgba(90,56,204,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 text-slate-700"><span>Shortlist</span></button>
+                <div className="relative">
+                  <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Shortlisted'))} data-selected={candidate.humanEvaluation === 'Shortlisted'} aria-current={candidate.humanEvaluation === 'Shortlisted' || undefined} className="data-[selected=true]:border-indigo-300 data-[selected=true]:bg-indigo-50 data-[selected=true]:font-semibold flex items-center justify-between gap-3 w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-[0_3px_8px_-2px_rgba(90,56,204,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 text-slate-700"><span>Shortlist</span></button>
+                  {clearButton('Shortlisted', 'Shortlist')}
+                </div>
                 <div className="my-1 mx-3 border-t border-slate-200" />
-                <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Human Review'))} className="flex items-center justify-between gap-3 w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-[0_3px_8px_-2px_rgba(90,56,204,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 text-slate-700"><span>Move to Review</span></button>
+                <div className="relative">
+                  <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Human Review'))} data-selected={candidate.humanEvaluation === 'Human Review'} aria-current={candidate.humanEvaluation === 'Human Review' || undefined} className="data-[selected=true]:border-indigo-300 data-[selected=true]:bg-indigo-50 data-[selected=true]:font-semibold flex items-center justify-between gap-3 w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-[0_3px_8px_-2px_rgba(90,56,204,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 text-slate-700"><span>Move to Review</span></button>
+                  {clearButton('Human Review', 'Move to Review')}
+                </div>
                 <div className="my-1 mx-3 border-t border-slate-200" />
-                <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Rejected'))} className="block w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-red-200 hover:bg-red-50 hover:text-red-700 hover:shadow-[0_3px_8px_-2px_rgba(220,38,38,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 text-red-600">Reject</button>
+                <div className="relative">
+                  <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog('Rejected'))} data-selected={candidate.humanEvaluation === 'Rejected'} aria-current={candidate.humanEvaluation === 'Rejected' || undefined} className="data-[selected=true]:border-red-300 data-[selected=true]:bg-red-50 data-[selected=true]:font-semibold block w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-red-200 hover:bg-red-50 hover:text-red-700 hover:shadow-[0_3px_8px_-2px_rgba(220,38,38,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 text-red-600">Reject</button>
+                  {clearButton('Rejected', 'Reject')}
+                </div>
                 <div className="my-1 mx-3 border-t border-slate-200" />
                 <button onClick={() => (showPremiumBadge ? openPremium() : openNoteDialog(null))} className="flex items-center justify-between gap-3 w-[calc(100%-1rem)] mx-2 text-left px-3 py-2 rounded-lg border border-transparent text-ui font-medium transition-all duration-150 hover:-translate-y-px hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-[0_3px_8px_-2px_rgba(90,56,204,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 text-slate-700">
                   <span>{candidate.humanNote ? 'Edit Note' : 'Add Note'}</span>
@@ -307,7 +340,6 @@ export default function CandidateDetails() {
       </div>
 
       {premiumOpen && <AdvancedIntelligenceDialog planId={gatePlanId} onClose={() => setPremiumOpen(false)} />}
-      {upgradeOnlyOpen && <AdvancedIntelligenceDialog planId="free" message="Upgrade your plan to download the full candidate report." onClose={() => setUpgradeOnlyOpen(false)} />}
 
       {pendingAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
@@ -424,21 +456,22 @@ export default function CandidateDetails() {
             </div>
           </Card>
 
-          <Card className="!p-6">
+          {/* Locked: the panel fills the card, so the unlock label is centred in the whole box even beside a taller one. */}
+          <Card className="!p-6 flex flex-col">
             <h3 className="flex items-center gap-2 card-title mb-4"><ThumbsUp className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Strengths</h3>
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
+            <LockedBlur locked={strengthsLocked} onUnlock={openPremium} name="Strengths" unlockText={unlockText} label={isFreePlan ? 'Upgrade your plan to unlock the Candidate Strengths' : 'Unlock the Candidate Strengths with Advanced Intelligence'}>
               <ul className="space-y-3.5">
-                {strengths.map((s) => (
-                  <li key={s} className="flex items-start gap-3">
+                {strengths.map((s, i) => (
+                  <li key={`${i}-${s}`} className="flex items-start gap-3">
                     <CheckCircle2 className="w-[18px] h-[18px] text-emerald-500 mt-0.5 shrink-0" />
                     <span className="text-read text-slate-600">{s}</span>
                   </li>
                 ))}
               </ul>
-            </div>
+            </LockedBlur>
           </Card>
 
-          <Card className="!p-6">
+          <Card className="!p-6 flex flex-col">
             <h3 className="flex items-center gap-2 card-title mb-4"><AlertTriangle className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Missing / Weak Areas</h3>
             {/* Free: the findings stay blurred until the Advanced Intelligence add-on is bought. */}
             <LockedBlur locked={weakAreasLocked} onUnlock={openPremium} name="Missing / Weak Areas" unlockText={unlockText} label={isFreePlan ? 'Upgrade your plan to unlock the Missing / Weak Areas findings' : 'Unlock the Missing / Weak Areas findings with Advanced Intelligence'}>
@@ -470,11 +503,11 @@ export default function CandidateDetails() {
             )}
           </Card>
 
-          {(candidate.summary || candidate.growthPattern) && (
+          {(candidate.summary || (candidate.growthPattern && !careerLocked)) && (
             <Card className="!p-6 lg:col-span-2">
               <h3 className="flex items-center gap-2 card-title mb-3"><FileText className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Executive Summary</h3>
               <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 sm:p-5">
-                {candidate.growthPattern && (
+                {candidate.growthPattern && !careerLocked && (
                   <p className="text-ui text-indigo-700 bg-indigo-50 rounded-lg px-3 py-2 mb-3">
                     Growth Pattern: {candidate.growthPattern}
                   </p>
@@ -483,6 +516,16 @@ export default function CandidateDetails() {
                   {candidate.summary || candidate.remarks}
                 </p>
               </div>
+            </Card>
+          )}
+
+          {/* Without the add-on (Free, Starter, Growth): Career Progression is locked in its own card, so the Executive Summary reads as fully open. */}
+          {careerLocked && candidate.growthPattern && (
+            <Card className="!p-6 lg:col-span-2">
+              <h3 className="flex items-center gap-2 card-title mb-3"><TrendingUp className="w-[18px] h-[18px] shrink-0 text-indigo-600" strokeWidth={2} />Career Progression</h3>
+              <LockedBlur locked onUnlock={openPremium} name="Career Progression" unlockText={unlockText} label={isFreePlan ? 'Upgrade your plan to unlock the Career Progression' : 'Unlock the Career Progression with Advanced Intelligence'}>
+                <p className="text-read text-slate-600">{candidate.growthPattern}</p>
+              </LockedBlur>
             </Card>
           )}
 

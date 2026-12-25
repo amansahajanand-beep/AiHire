@@ -389,3 +389,63 @@ def test_detail_unknown_user_is_404(env):
 def test_admin_responses_are_not_cached(env):
     client, _, ids = env
     assert client.get("/api/admin/overview", headers=H(ids, "admin")).headers["cache-control"] == "no-store"
+
+
+# ── Enterprise invoice (the panel's only write action) ──────────────────────────────────────────
+
+def _invoice_body(**over):
+    return {"amount": 25000, "months": 12, "start_date": NOW.date().isoformat(), **over}
+
+
+def test_enterprise_invoice_is_admin_only(env):
+    client, Session, ids = env
+    url = f"/api/admin/users/{ids['free']}/enterprise-invoice"
+    assert client.post(url, json=_invoice_body()).status_code == 401
+    for who in ("plain", "free", "unverified_admin"):
+        assert client.post(url, json=_invoice_body(), headers=H(ids, who)).status_code == 403
+    db = Session()
+    assert db.query(Invoice).filter(Invoice.user_id == ids["free"]).count() == 0
+    assert db.get(User, ids["free"]).plan == "Free"
+    db.close()
+
+
+def test_enterprise_invoice_is_recorded_shown_to_the_customer_and_activates_the_plan(env):
+    client, _, ids = env
+    r = client.post(f"/api/admin/users/{ids['free']}/enterprise-invoice", json=_invoice_body(), headers=H(ids, "admin"))
+    assert r.status_code == 201, r.text
+    mine = client.get("/api/billing/invoices", headers=H(ids, "free")).json()
+    assert len(mine) == 1
+    inv = mine[0]
+    assert (inv["number"], inv["plan_name"], inv["months"], inv["subtotal"], inv["total"]) == (r.json()["number"], "Enterprise", 12, 25000, 25000)
+    assert inv["advanced"] is False and inv["status"] == "Paid"
+    start, end = datetime.fromisoformat(inv["period_start"]), datetime.fromisoformat(inv["period_end"])
+    assert (end - start).days == 28 * 12
+    assert client.get("/api/auth/me", headers=H(ids, "free")).json()["plan"] == "Enterprise"
+
+
+def test_the_same_period_cannot_be_invoiced_twice(env):
+    client, _, ids = env
+    url = f"/api/admin/users/{ids['enterprise']}/enterprise-invoice"
+    assert client.post(url, json=_invoice_body(), headers=H(ids, "admin")).status_code == 201
+    again = client.post(url, json=_invoice_body(), headers=H(ids, "admin"))
+    assert again.status_code == 409
+    later = (NOW + timedelta(days=28 * 12 + 1)).date().isoformat()
+    assert client.post(url, json=_invoice_body(start_date=later), headers=H(ids, "admin")).status_code == 201
+
+
+@pytest.mark.parametrize("who, body, code", [
+    ("member", {}, 400),
+    ("free", {"amount": 0}, 422),
+    ("free", {"amount": -5}, 422),
+    ("free", {"amount": 10.5}, 422),
+    ("free", {"months": 0}, 422),
+    ("free", {"start_date": "2001-01-01"}, 400),
+    ("free", {"start_date": (NOW - timedelta(days=90)).date().isoformat(), "months": 1}, 400),
+])
+def test_bad_enterprise_invoices_are_refused(env, who, body, code):
+    client, Session, ids = env
+    r = client.post(f"/api/admin/users/{ids[who]}/enterprise-invoice", json=_invoice_body(**body), headers=H(ids, "admin"))
+    assert r.status_code == code, r.text
+    db = Session()
+    assert db.query(Invoice).filter(Invoice.user_id == ids[who]).count() == 0
+    db.close()

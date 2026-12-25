@@ -33,7 +33,14 @@ export const fetchCandidates = createAsyncThunk(
 
 export const fetchCandidateById = createAsyncThunk(
   'candidates/fetchById',
-  async ({ id }) => getCandidate(id),
+  async ({ id }) => {
+    try {
+      return await getCandidate(id);
+    } catch (err) {
+      if (err?.status === 404) err.code = 'NOT_FOUND'; // the only error detail besides the message that reaches the reducer
+      throw err;
+    }
+  },
   {
     condition: ({ id, force } = {}, { getState }) => {
       const entry = getState().candidates.byId[id];
@@ -115,6 +122,7 @@ const candidatesSlice = createSlice({
           ...(state.byId[id] || { data: null }),
           status: 'loading',
           error: null,
+          notFound: false,
         };
       })
       .addCase(fetchCandidateById.fulfilled, (state, action) => {
@@ -132,6 +140,7 @@ const candidatesSlice = createSlice({
           ...(state.byId[id] || { data: null }),
           status: 'failed',
           error: action.error.message,
+          notFound: action.error.code === 'NOT_FOUND',
         };
       })
       .addCase(patchCandidateWorkflow.fulfilled, (state, action) => {

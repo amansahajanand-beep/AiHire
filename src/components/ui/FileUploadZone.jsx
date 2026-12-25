@@ -8,6 +8,12 @@ const MAX_TOTAL_SIZE = 20 * 1024 * 1024;
 const DEFAULT_EXTENSIONS = ['.pdf'];
 const isPdf = (f) => f.name.toLowerCase().endsWith('.pdf') && (!f.type || f.type === 'application/pdf');
 const isDoc = (f) => /\.(doc|docx)$/i.test(f.name);
+const hashFile = async (file) => {
+  if (!globalThis.crypto?.subtle) return null;
+  const bytes = await file.arrayBuffer();
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+};
 
 /**
  * Keeps real File objects so they can be uploaded to the FastAPI backend.
@@ -23,6 +29,7 @@ export default function FileUploadZone({
   maxTotalSize = MAX_TOTAL_SIZE,
   allowDocs = false, // plans with "PDF + Docs" resume format
   onLimitReached, // called when the user tries to add more files than the plan allows
+  notice = '', // a message from the page (e.g. a duplicate resume), shown above the uploaded list so it is seen without scrolling
   blocked = false, // true when nothing may be added at all (e.g. the monthly allowance is used up): every attempt calls onLimitReached
 }) {
   const [errors, setErrors] = useState([]);
@@ -39,7 +46,7 @@ export default function FileUploadZone({
     e.target.value = '';
   };
 
-  const addFiles = (newFiles) => {
+  const addFiles = async (newFiles) => {
     if (blocked) {
       onLimitReached?.();
       return;
@@ -50,11 +57,19 @@ export default function FileUploadZone({
     const limitMb = Number((maxFileSize / (1024 * 1024)).toFixed(1)); // 2 -> "2", so the message states the limit, not a rounded file size
     let totalSize = files.reduce((sum, f) => sum + f.size, 0);
 
-    newFiles.forEach((f) => {
+    const hashedFiles = await Promise.all(newFiles.map(async (f) => ({
+      file: f,
+      hash: await hashFile(f),
+    })));
+    const selectedHashes = new Set(files.map((f) => f.hash).filter(Boolean));
+
+    for (const { file: f, hash } of hashedFiles) {
       if (!isPdf(f) && !(docsOk && isDoc(f))) {
         problems.push(docsOk ? `"${f.name}" is not a PDF or Word file.` : `"${f.name}" is not a PDF. Only PDF files are allowed.`);
       } else if (f.size > maxFileSize) {
         problems.push(`"${f.name}" exceeds the ${limitMb} MB limit. Each resume must be ${limitMb} MB or smaller.`);
+      } else if (hash && selectedHashes.has(hash)) {
+        problems.push(`"${f.name}" was not added. This exact resume has already been selected.`);
       } else if (files.length + accepted.length >= maxFiles) {
         overCount = true;
         problems.push(`"${f.name}" was not added. You can upload a maximum of ${maxFiles} files.`);
@@ -67,10 +82,12 @@ export default function FileUploadZone({
           name: f.name,
           size: f.size,
           file: f,
+          hash,
           status: 'ready',
         });
       }
-    });
+      if (hash) selectedHashes.add(hash);
+    }
 
     setErrors(problems);
     if (overCount) onLimitReached?.();
@@ -126,6 +143,10 @@ export default function FileUploadZone({
             <p key={msg}>{msg}</p>
           ))}
         </div>
+      )}
+
+      {notice && (
+        <div role="alert" data-upload-notice className="mt-3 text-ui text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{notice}</div>
       )}
 
       {files.length > 0 && (

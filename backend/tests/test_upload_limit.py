@@ -12,7 +12,7 @@ from app.database import Base, get_db
 from app.models import Job, User
 from app.plan_limits import MAX_RESUME_BYTES, max_resumes_per_upload, max_upload_total_bytes
 from app.routers import screening
-from app.schemas import UploadResponse
+from app.schemas import CandidateOut, UploadResponse
 from app.server import app
 
 
@@ -36,19 +36,29 @@ def env(monkeypatch):
     app.dependency_overrides[get_db] = _db
 
     stored = []
+    stored_files = {}
 
-    def fake_upload(*, content, filename, **kwargs):  # mocked file storage: nothing is uploaded anywhere
+    def fake_upload(*, content, filename, candidate_id, **kwargs):  # mocked file storage: nothing is uploaded anywhere
         stored.append(len(content))
-        return {"file_path": f"mock/{filename}", "resume_url": "mock://x", "bucket": "mock"}
+        file_path = f"mock/{candidate_id}/{filename}"
+        stored_files[file_path] = content
+        return {"file_path": file_path, "resume_url": "mock://x", "bucket": "mock"}
+
+    def fake_download(file_path):
+        if file_path not in stored_files:
+            raise screening.StorageError(f"Missing test resume: {file_path}")
+        return stored_files[file_path]
 
     def fake_queue(db, background_tasks, user, job, uploaded_meta):  # mocked AI: nothing is screened
         return UploadResponse(message="queued (mock)", client_id=user.client_id, job_id=job.id, job_code=job.job_code,
                               uploaded=uploaded_meta, status="queued")
 
     monkeypatch.setattr(screening, "upload_resume_bytes", fake_upload)
+    monkeypatch.setattr(screening.storage, "download_resume_bytes", fake_download)
     monkeypatch.setattr(screening, "_queue_screening", fake_queue)
     monkeypatch.setattr(screening, "invalidate_client", lambda *_: None)
     app.state.stored = stored
+    app.state.stored_files = stored_files
     yield TestClient(app), Session
     app.dependency_overrides.clear()
 
@@ -68,6 +78,32 @@ def _post(client, headers, job_id, count, size=None):
     body = b"%PDF-1.4 x" if size is None else b"%" * size
     files = [("files", (f"cv{i}.pdf", body, "application/pdf")) for i in range(count)]
     return client.post("/api/screening/upload", data={"job_id": job_id}, files=files, headers=headers)
+
+
+def _post_file(client, headers, job_id, filename, content):
+    return client.post(
+        "/api/screening/upload",
+        data={"job_id": job_id},
+        files=[("files", (filename, content, "application/pdf"))],
+        headers=headers,
+    )
+
+
+def _another_job(Session, job_id):
+    db = Session()
+    first = db.get(Job, job_id)
+    job = Job(
+        user_id=first.user_id,
+        client_id=first.client_id,
+        job_code=f"{first.job_code}-2",
+        title="Second role",
+        status="Published",
+    )
+    db.add(job)
+    db.commit()
+    second_job_id = job.id
+    db.close()
+    return second_job_id
 
 
 @pytest.mark.parametrize("plan,limit", [("Free", 5), ("Starter", 10), ("Growth", 50), ("Enterprise", 100)])
@@ -214,6 +250,60 @@ from datetime import datetime, timedelta  # noqa: E402
 
 from app.models import Candidate, Invoice  # noqa: E402
 from app.screening_usage import monthly_screening_limit, usage_snapshot  # noqa: E402
+
+
+def test_same_resume_same_job_is_rejected_by_content_hash(env):
+    client, Session = env
+    headers, job_id = _user_and_job(Session, "Growth", "dup-same-job")
+    content = b"%PDF-1.4 exact resume"
+
+    first = _post_file(client, headers, job_id, "Olivia_Brooks.pdf", content)
+    duplicate = _post_file(client, headers, job_id, "Olivia_Brooks_copy.pdf", content)
+
+    assert first.status_code == 200
+    assert duplicate.status_code == 409
+    assert "already been uploaded to this job" in duplicate.json()["detail"]
+    assert len(app.state.stored) == 1
+    db = Session()
+    assert db.query(Candidate).filter(Candidate.job_id == job_id).count() == 1
+    db.close()
+
+
+def test_growth_without_advanced_allows_same_resume_for_different_jobs(env):
+    client, Session = env
+    headers, first_job_id = _user_and_job(Session, "Growth", "dup-growth-jobs")
+    second_job_id = _another_job(Session, first_job_id)
+    content = b"%PDF-1.4 same resume for two roles"
+
+    first = _post_file(client, headers, first_job_id, "04_Olivia_Brooks.pdf", content)
+    second = _post_file(client, headers, second_job_id, "04_Olivia_Brooks.pdf", content)
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json()["job_id"] == first_job_id
+    assert second.json()["job_id"] == second_job_id
+    db = Session()
+    user = db.query(User).filter(User.email == "dup-growth-jobs@x.com").one()
+    assert user.plan == "Growth"
+    assert db.query(Invoice).filter(Invoice.user_id == user.id, Invoice.advanced.is_(True)).count() == 0
+    assert db.query(Candidate).filter(Candidate.job_id.in_([first_job_id, second_job_id])).count() == 2
+    db.close()
+
+
+def test_different_resume_same_candidate_name_same_job_is_allowed(env):
+    client, Session = env
+    headers, job_id = _user_and_job(Session, "Growth", "dup-name-different-bytes")
+
+    first = _post_file(client, headers, job_id, "Olivia_Brooks.pdf", b"%PDF-1.4 resume version one")
+    second = _post_file(client, headers, job_id, "Olivia_Brooks.pdf", b"%PDF-1.4 resume version two")
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    db = Session()
+    candidates = db.query(Candidate).filter(Candidate.job_id == job_id).all()
+    assert len(candidates) == 2
+    assert candidates[0].name == candidates[1].name == "Olivia Brooks"
+    db.close()
 
 
 def _seed(Session, email_tag, n, status="completed", screened_on=None):
@@ -518,6 +608,8 @@ def test_addon_price_is_the_plans_own_and_comes_from_the_server(billing_env, pla
     assert r.status_code == 201, r.text
     inv = r.json()
     assert inv["add_on"] == add_on and inv["advanced"] is True
+    assert inv["advanced_active"] is True
+    assert datetime.fromisoformat(inv["advanced_expires_at"]) == datetime.fromisoformat(inv["period_start"]) + timedelta(days=30)
     assert inv["total"] == monthly * 3 - inv["discount"] + add_on
     # without the add-on nothing is added
     _, token2 = _fresh_user(Session, f"ad-no-{plan_id}")
@@ -538,8 +630,13 @@ def test_addon_cannot_be_bought_again_while_active_but_can_after_expiry(billing_
     for inv in db.query(Invoice).filter(Invoice.user_id == uid).all():
         inv.period_start = inv.period_start - timedelta(days=30)
     db.commit(); db.close()
+    expired_invoices = client.get("/api/billing/invoices", headers=_auth(token)).json()
+    expired_plan_addon = next(i for i in expired_invoices if i["advanced"])
+    assert expired_plan_addon["advanced_active"] is False
+    assert datetime.fromisoformat(expired_plan_addon["advanced_expires_at"]) == datetime.fromisoformat(expired_plan_addon["period_start"]) + timedelta(days=30)
     again = _buy(client, token, plan_id, True)
     assert again.status_code == 201 and again.json()["add_on"] == {"starter": 299, "growth": 199}[plan_id]
+    assert again.json()["advanced_active"] is True
 
 
 @pytest.mark.parametrize("plan_id", ["starter", "growth"])
@@ -555,12 +652,60 @@ def test_addon_still_active_on_day_29_and_free_again_on_day_30(billing_env, plan
     db.close()
 
 
+def test_expired_starter_addon_falls_back_to_starter_entitlements(billing_env):
+    client, Session = billing_env
+    uid, token = _with_plan_invoice(client, Session, "starter-addon-expired", "starter")
+    assert _addon_only(client, token).status_code == 201
+
+    db = Session()
+    user = db.get(User, uid)
+    addon = db.query(Invoice).filter(Invoice.user_id == uid, Invoice.advanced.is_(True)).one()
+    addon.period_start = datetime.utcnow() - timedelta(days=30)
+    db.commit()
+
+    candidate = CandidateOut(
+        id="candidate-expired-addon",
+        status="Recommended",
+        screening_status="completed",
+        created_at=datetime.utcnow(),
+        score=72,
+        breakdown={"skills": 85, "experience": 30, "education": 73, "stability": 100},
+        score_details={"skills": {"score": 85}},
+        weaknesses=["No AWS experience"],
+        risk="High",
+        interview_questions=["Explain closures?"],
+    )
+    out = screening._apply_user_entitlements(candidate, user, db)
+    assert out.breakdown["skills"] == 85  # the 100-Point Evaluation is open on every plan
+    assert out.risk is None
+    # Locked text is same-shaped filler: none of the real wording may come back.
+    assert "AWS" not in " ".join(out.weaknesses) and "closures" not in " ".join(out.interview_questions)
+    assert user.plan == "Starter" and user.plan_status == "Active"
+    db.close()
+
+
 # ---- Advanced Intelligence bought on its own (Starter): add-on-only invoice, no plan renewal ----
 def _addon_only(client, token):
     return client.post("/api/billing/test-purchase-addon", headers={"Authorization": f"Bearer {token}"})
 
 
 _AO = [("starter", 299), ("growth", 199)]
+
+
+def test_enterprise_can_buy_the_addon_on_its_own_at_499_and_free_cannot(billing_env):
+    client, Session = billing_env
+    uid, token = _fresh_user(Session, "entaddon")
+    assert _addon_only(client, token).status_code == 400  # Free
+    with Session() as db:
+        user = db.get(User, uid)
+        user.plan = "Enterprise"
+        db.commit()
+    r = _addon_only(client, token)
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert (body["plan_name"], body["months"], body["add_on"], body["total"]) == ("Enterprise", 0, 499, 499)
+    assert body["advanced_active"] is True
+    assert _addon_only(client, token).status_code == 400  # already active
 
 
 def _with_plan_invoice(client, Session, tag, plan_id):
@@ -584,6 +729,8 @@ def test_addon_only_purchase_is_the_plans_price_for_30_days_and_leaves_the_plan_
     assert r.status_code == 201, r.text
     inv = r.json()
     assert inv["months"] == 0 and inv["advanced"] is True and inv["add_on"] == price and inv["total"] == price and inv["subtotal"] == 0
+    assert inv["advanced_active"] is True
+    assert inv["advanced_expires_at"] == inv["period_end"]
     assert inv["plan_id"] == plan_id
     assert datetime.fromisoformat(inv["period_end"]) - datetime.fromisoformat(inv["period_start"]) == timedelta(days=30)
     db = Session()

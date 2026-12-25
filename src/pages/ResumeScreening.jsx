@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronsUpDown, Megaphone, Sparkles, Info, Layers } from 'lucide-react';
+import { Check, ChevronsUpDown, FileSearch, Megaphone, Sparkles, Info, Layers } from 'lucide-react';
 import useClickOutside from '../hooks/useClickOutside';
 import FileUploadZone from '../components/ui/FileUploadZone';
 import UploadLimitModal from '../components/ui/UploadLimitModal';
@@ -227,7 +227,7 @@ export default function ResumeScreening() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg bg-indigo-50 text-meta font-medium text-indigo-700">
-            <Sparkles className="w-3 h-3" /> AI Screening
+            <FileSearch className="w-3 h-3" /> AI Screening
           </span>
           <h1 className="mt-3 font-bold text-slate-900 tracking-tight">AI Resume Screening</h1>
           <p className="page-subtitle">Select a job, upload resumes, and send them for AI screening.</p>
@@ -266,12 +266,8 @@ export default function ResumeScreening() {
               <span className="font-mono text-meta font-semibold text-indigo-600 bg-indigo-50 rounded-md px-1.5 py-1">02</span>
               <span>Upload Resumes <span className="font-normal text-slate-500">(Max {uploadCap})</span></span>
             </h2>
-            <FileUploadZone files={files} onFilesChange={setFiles} maxFiles={uploadCap} maxTotalSize={MAX_TOTAL_MB * 1024 * 1024} allowDocs={allowDocs} blocked={allowanceUsedUp} onLimitReached={() => (allowanceUsedUp ? setMonthlyModal(true) : setLimitModal(true))} />
+            <FileUploadZone notice={error} files={files} onFilesChange={setFiles} maxFiles={uploadCap} maxTotalSize={MAX_TOTAL_MB * 1024 * 1024} allowDocs={allowDocs} blocked={allowanceUsedUp} onLimitReached={() => (allowanceUsedUp ? setMonthlyModal(true) : setLimitModal(true))} />
           </section>
-
-          {error && (
-            <div className="text-ui text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</div>
-          )}
 
           {result && (
             <div className="text-ui text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
@@ -370,7 +366,7 @@ export default function ResumeScreening() {
         limit={monthlyIsTheCap ? usage.limit : MAX_FILES}
         planName={planLabel(plan)}
         title={monthlyIsTheCap ? 'Screenings Left This Month' : undefined}
-        message={monthlyIsTheCap ? `Your ${monthlyLeft} resume ${monthlyLeft === 1 ? 'screening is' : 'screenings are'} remaining out of ${usage.limit} for this month.` : undefined}
+        message={monthlyIsTheCap ? `Your ${monthlyLeft} resume ${monthlyLeft === 1 ? 'screening is' : 'screenings are'} remaining out of ${usage.limit} for this month.` : planLabel(plan) === 'Free' && monthlyLeft !== null ? `You have only ${monthlyLeft} resume screenings left out of ${usage.limit} this month. The Free Plan allows ${MAX_FILES} resumes per batch.` : undefined}
         detail={monthlyIsTheCap ? (planLabel(plan) === 'Growth' ? 'Purchase extra profiles to screen more resumes.' : canBuyExtra ? 'Upgrade your plan or purchase extra profiles to screen more resumes.' : 'Upgrade your plan to screen more resumes.') : planLabel(plan) === 'Enterprise' ? undefined : 'Upgrade your plan to upload more resumes.'}
         upgrade={planLabel(plan) !== 'Enterprise' && !(monthlyIsTheCap && planLabel(plan) === 'Growth')}
         extra={monthlyIsTheCap && canBuyExtra ? EXTRA_PROFILES_LINK : null}

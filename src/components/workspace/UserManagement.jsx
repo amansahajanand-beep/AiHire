@@ -194,7 +194,8 @@ export default function UserManagement() {
         planName={plan}
         title="User Limit Reached"
         message={`You've reached your ${plan} Plan limit of ${data?.seats_max} ${data?.seats_max === 1 ? 'user' : 'users'}.`}
-        detail="Upgrade your plan to invite more people."
+        detail={plan === 'Enterprise' ? 'Contact Us to invite more people.' : 'Upgrade your plan to invite more people.'}
+        contact={plan === 'Enterprise'}
         upgrade={plan !== 'Enterprise'}
         onClose={() => setLimitOpen(false)}
       />

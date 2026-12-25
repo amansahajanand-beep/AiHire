@@ -22,14 +22,14 @@ export const PRICING_HERO = {
 export const PRICE_NOTE_PLACEHOLDER = 'GST included / extra, confirm';
 
 // Core features: true = included, false = not included.
-export const CORE_FEATURES = ['Candidate Report', 'Executive Summary', 'Candidate Strengths', '100-Point Evaluation'];
+export const CORE_FEATURES = ['Eligibility Score', 'Executive Summary', '100-Point Evaluation', 'Candidate Strengths'];
 
 // What each core feature covers (shown when a feature row is opened). Taken from the pricing design.
 export const CORE_FEATURE_DETAILS = [
   ['Recommendation from Job Description', 'AI based Candidates Scoring'],
   ['Growth Patterns', 'Track From Last Job Continuity', 'All Over Experience in Field', 'Responsibilities'],
-  ['Capability', 'Specialization', 'Skills'],
   ['Technical Skills', 'Experience', 'Education', 'Stability'],
+  ['Capability', 'Specialization', 'Skills'],
 ];
 
 // The PLAN DETAILS rows, in the order of the pricing design. A value is text, `true` (tick) or `null` (dash).
@@ -57,7 +57,7 @@ export const PLANS = [
       ['Customer support', null],
       ['Integrations', null],
     ],
-    advanced: { price: null, items: [false, false, false] },
+    advanced: { price: null, items: [false, false, false, false] },
   },
   {
     id: 'starter',
@@ -83,7 +83,7 @@ export const PLANS = [
       ['Integrations', null],
     ],
     comingSoon: 'AI Hiring Insights',
-    advanced: { price: 'Add for ₹299 / month', items: [true, true, true] },
+    advanced: { price: 'Add for ₹299 / month', items: [true, true, true, true] },
   },
   {
     id: 'growth',
@@ -120,7 +120,7 @@ export const PLANS = [
     per: 'Resumes Screening / month',
     tagline: 'For Volume Hiring Teams',
     cta: { label: 'Talk to Us', to: '/contact-us' },
-    core: [true, true, true, true],
+    core: [true, true, true, false],
     details: [
       ['Profile screenings per month', '1,000+'],
       ['Extra profiles', null],
@@ -137,7 +137,7 @@ export const PLANS = [
       ['Integrations', 'Gmail, Outlook, LinkedIn'],
     ],
     comingSoon: 'AI Hiring Insights',
-    advanced: { price: 'Add for ₹499 / month, by volume', items: [true, true, true] },
+    advanced: { price: 'Add for ₹499 / month, by volume', items: [true, true, true, true] },
   },
 ];
 
@@ -156,6 +156,13 @@ export const ADVANCED = {
     [],
   ],
 };
+
+/** The add-on rows the Pricing page lists for a plan. Candidate Strengths is one of them unless the plan already includes it. */
+export function advancedFeaturesFor(plan) {
+  const rows = ADVANCED.items.slice(1).map((label, i) => ({ label, details: ADVANCED.details[i + 1] }));
+  const strengths = CORE_FEATURES.indexOf('Candidate Strengths');
+  return plan.core[strengths] ? rows : [{ label: CORE_FEATURES[strengths], details: CORE_FEATURE_DETAILS[strengths] }, ...rows];
+}
 
 export const DURATION = {
   h2: 'Pay for Longer, Save More',
@@ -187,7 +194,7 @@ export const PRICING_FAQS = {
   items: [
     {
       q: '1. Is HireScop free to use?',
-      a: 'Yes. The Free plan gives 10 profile screenings a month. It includes Candidate Report, Executive Summary and Candidate Strengths. No card needed. When you need more profiles or deeper insights, upgrade to Starter or Growth.',
+      a: 'Yes. The Free plan gives 10 profile screenings a month. It includes Eligibility Score, Executive Summary and 100-Point Evaluation. No card needed. When you need more profiles or deeper insights, upgrade to Starter or Growth.',
     },
     {
       q: '2. How does HireScop pricing work?',
@@ -207,11 +214,11 @@ export const PRICING_FAQS = {
     },
     {
       q: '6. What is Advanced Intelligence?',
-      a: 'It is an optional add-on for deeper reports. It adds Risk / Gap Flags, Career Progression and Role-specific Interview Questions. The Free plan does not include it.',
+      a: 'It is an optional add-on for deeper reports. It adds Candidate Strengths, Risk / Gap Flags, Career Progression and Role-specific Interview Questions. Growth already includes Candidate Strengths. The Free plan does not include the add-on.',
     },
     {
       q: '7. Can I buy Advanced Intelligence for one month only?',
-      a: 'Yes. Add it for one month. After that, renew it or continue on your base plan. Growth and Enterprise already include 100-Point Evaluation.',
+      a: 'Yes. Add it for one month. After that, renew it or continue on your base plan. Every plan already includes 100-Point Evaluation.',
     },
     {
       q: '8. Do longer plans cost less?',
