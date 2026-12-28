@@ -180,6 +180,17 @@ class JobGenerateRequest(BaseModel):
     prompt: str | None = Field(default=None, max_length=2000)
 
 
+class SkillSuggestRequest(BaseModel):
+    title: str = Field(default="", max_length=255)
+    experience: str = Field(default="", max_length=255)
+    # What is already in Required Skills (comma-separated), so it is not suggested again.
+    skills: str = Field(default="", max_length=4000)
+
+
+class SkillSuggestOut(BaseModel):
+    skills: list[str] = []
+
+
 class JobGenerateOut(BaseModel):
     title: str = ""
     department: str = ""

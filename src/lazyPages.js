@@ -32,7 +32,9 @@ export const Register = lazyRoute(() => import('./pages/Register'));
 export const ThankYou = lazyRoute(() => import('./pages/ThankYou'));
 export const NotFound = lazyRoute(() => import('./pages/NotFound'));
 export const Pricing = lazyRoute(() => import('./pages/Pricing'));
+export const AiResumeScreeningSoftware = lazyRoute(() => import('./pages/features/AiResumeScreeningSoftware'));
 export const StarterPlan = lazyRoute(() => import('./pages/StarterPlan'));
+export const AiHighVolumeHiringSoftware = lazyRoute(() => import('./pages/solutions/AiHighVolumeHiringSoftware'));
 export const AboutUs = lazyRoute(() => import('./pages/company/AboutUs'));
 export const ContactUs = lazyRoute(() => import('./pages/company/ContactUs'));
 export const PrivacyPage = lazyRoute(() => import('./pages/legal/PrivacyPage'));
@@ -47,7 +49,9 @@ const BY_PATH = {
   '/register': Register,
   '/thank-you': ThankYou,
   '/pricing': Pricing,
+  '/features/ai-resume-screening-software': AiResumeScreeningSoftware,
   '/pricing/starter': StarterPlan,
+  '/solutions/ai-high-volume-hiring-software': AiHighVolumeHiringSoftware,
   '/about-us': AboutUs,
   '/contact-us': ContactUs,
   [PRIVACY_PATH]: PrivacyPage,

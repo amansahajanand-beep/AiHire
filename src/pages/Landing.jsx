@@ -4,9 +4,9 @@ import {
   Sparkles, ArrowRight, Timer, LayoutDashboard, Users, Briefcase, FileSearch, Bot, Activity,
   BarChart3, MessageSquare, FileEdit, TrendingUp, UserCheck, Plus, Minus, History, Lock, ClipboardCheck,
   Files, Target, ChevronLeft, ChevronRight, Star, Building2, User, Rocket, Code2, Network,
-  Check, ScanSearch, Scale, Zap, Hand, MessagesSquare, Layers,
+  Check, ScanSearch, Scale, Zap, Hand, MessagesSquare, Layers, Pause, Play,
 } from 'lucide-react';
-import { REVIEWS_ENABLED, HERO_VIDEO_SRC, HERO_VIDEO_POSTER, HERO_ALT, HERO_IMAGE_ALT } from '../config/site';
+import { REVIEWS_ENABLED, HERO_VIDEO_SRC, HERO_VIDEO_POSTER, HERO_VIDEO_ALT, HERO_ALT, HERO_IMAGE_ALT } from '../config/site';
 import {
   HERO, STRUGGLING, MEET, STEPS, ACCOUNTABLE, AUDIENCES, FEATURES, WHY, COMPARE, REVIEWS, FAQS, FINAL_CTA,
 } from './landing/content';
@@ -28,6 +28,8 @@ const HIGHLIGHTS = {
   [COMPARE.h2]: 'Traditional Recruitment vs AI Recruitment',
   [REVIEWS.h2]: 'Satisfied Recruiters',
   [FINAL_CTA.h2]: 'Smart Hiring',
+  // The reviews heading of /solutions/ai-high-volume-hiring-software, which shows this page's Reviews carousel.
+  'What Hiring Teams Say About HireScop': 'Hiring Teams',
 };
 
 function Colored({ text, dark = false }) {
@@ -294,6 +296,13 @@ function useHeroVideoReady() {
 function Hero() {
   const [playing, setPlaying] = useState(false);
   const videoReady = useHeroVideoReady();
+  const videoRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const toggleVideo = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) { v.play().catch(() => {}); } else { v.pause(); }
+  };
   return (
     <section id="top" className="relative">
       <div
@@ -328,9 +337,9 @@ function Hero() {
               {/* LCP element: in the HTML from the start, high fetch priority, never lazy. Smaller WebP sizes for small screens. */}
               <img
                 src={HERO_VIDEO_POSTER}
-                srcSet="/hero-poster-640.webp 640w, /hero-poster-960.webp 960w, /hero-poster-1280.webp 1280w, /hero-poster-1920.webp 1920w"
+                srcSet="/hero-dashboard-poster-640.webp 640w, /hero-dashboard-poster-960.webp 960w, /hero-dashboard-poster-1280.webp 1280w"
                 sizes="(min-width: 1024px) 1100px, 94vw"
-                alt={HERO_IMAGE_ALT}
+                alt={HERO_VIDEO_ALT}
                 width="1280"
                 height="720"
                 fetchPriority="high"
@@ -339,8 +348,10 @@ function Hero() {
               />
               {videoReady && (
                 <video
+                  ref={videoRef}
                   className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${playing ? 'opacity-100' : 'opacity-0'}`}
-                  onPlaying={() => setPlaying(true)}
+                  onPlaying={() => { setPlaying(true); setPaused(false); }}
+                  onPause={() => setPaused(true)}
                   src={HERO_VIDEO_SRC}
                   autoPlay
                   muted
@@ -350,6 +361,16 @@ function Hero() {
                   aria-hidden="true"
                   tabIndex={-1}
                 />
+              )}
+              {playing && (
+                <button
+                  type="button"
+                  onClick={toggleVideo}
+                  aria-label={paused ? 'Play video' : 'Pause video'}
+                  className="absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-[#12121C]/70 text-white backdrop-blur transition hover:bg-[#12121C]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+                >
+                  {paused ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
+                </button>
               )}
             </div>
           </div>

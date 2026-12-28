@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 
 import { FOOTER_COLUMNS } from '../../config/site';
+import { preloadFor } from '../../lazyPages';
 
 const linkClass = 'bounce-link inline-flex items-center text-[13px] leading-snug font-medium text-slate-900 hover:text-indigo-700';
 
@@ -175,6 +176,22 @@ export default function PublicFooter() {
       return next;
     });
 
+  // Phones have no hover, so a tapped page would only start downloading at the tap. Fetch the footer's pages as soon as
+  // the footer comes near the screen (not when the visitor asked the browser to save data).
+  const footer = useRef(null);
+  useEffect(() => {
+    const el = footer.current;
+    if (!el || typeof IntersectionObserver === 'undefined' || navigator.connection?.saveData) return undefined;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      [...FOOTER_COLUMNS.flatMap((col) => col.items.map((item) => item.to)), '/privacy-policy', '/terms-and-conditions']
+        .forEach((to) => to && preloadFor(to));
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const handleHashClick = (to) => {
     if (!to?.startsWith('/#')) return;
     const targetHash = to.slice(1);
@@ -198,7 +215,7 @@ export default function PublicFooter() {
     );
 
   return (
-    <footer className="mt-10 overflow-x-clip border-t border-slate-200 bg-[#F8F7FE]">
+    <footer ref={footer} className="mt-10 overflow-x-clip border-t border-slate-200 bg-[#F8F7FE]">
       <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-10 pb-6">
         <BrandBlock className="text-left" />
 

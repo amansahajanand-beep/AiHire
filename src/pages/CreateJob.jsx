@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, MapPin, Plus, Save, Send, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, MapPin, Plus, Save, Send, Sparkles } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { useAppDispatch } from '../store/hooks';
 import useJobs from '../hooks/useJobs';
 import usePlanUsage from '../hooks/usePlanUsage';
+import useSkillSuggestions, { skillKey } from '../hooks/useSkillSuggestions';
 import { getPlanInfo } from '../utils/planInfo';
 import { DetailSkeleton } from '../components/ui/Skeleton';
 import { generateJobDescription, getJob } from '../api/jobs';
@@ -40,7 +41,6 @@ const snapshotOf = (f) =>
     responsibilities: f.responsibilities.trim(),
     qualifications: f.qualifications.trim(),
   });
-const SUGGESTED_SKILLS = ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'AWS'];
 
 const inputClass =
   'w-full h-10 px-3 text-ui text-slate-900 placeholder:text-slate-500 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.03)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400';
@@ -87,6 +87,7 @@ export default function CreateJob() {
     title: '', department: '', location: '', types: ['Full-time'],
     experience: '', description: '', skills: '', responsibilities: '', qualifications: '',
   });
+  const suggested = useSkillSuggestions({ title: form.title, experience: form.experience, skills: form.skills });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [titleError, setTitleError] = useState('');
@@ -263,7 +264,7 @@ export default function CreateJob() {
 
   const addSuggestedSkill = (skill) => {
     const list = form.skills.split(',').map((x) => x.trim()).filter(Boolean);
-    if (list.some((x) => x.toLowerCase() === skill.toLowerCase())) return;
+    if (list.some((x) => skillKey(x) === skillKey(skill))) return;
     setForm({ ...form, skills: [...list, skill].join(', ') });
   };
 
@@ -481,7 +482,26 @@ export default function CreateJob() {
                   <span className="inline-flex items-center gap-1 text-meta text-slate-500 mr-1">
                     <Sparkles className="w-3 h-3 text-indigo-500" /> Suggested
                   </span>
-                  {SUGGESTED_SKILLS.map((skill) => (
+                  {suggested.status === 'idle' && form.title.trim().length < 2 && (
+                    <span className="text-meta text-slate-500">Enter a job title to get AI suggestions.</span>
+                  )}
+                  {suggested.status === 'loading' && (
+                    <span role="status" className="inline-flex items-center gap-1.5 h-8 text-meta text-slate-500">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" aria-hidden="true" /> Generating skills...
+                    </span>
+                  )}
+                  {suggested.status === 'error' && (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <span role="alert" className="text-meta text-red-600">{suggested.error}</span>
+                      <button type="button" onClick={suggested.retry} className="text-meta font-semibold text-indigo-600 hover:text-indigo-700">Retry</button>
+                    </span>
+                  )}
+                  {suggested.status === 'done' && suggested.suggestions.length === 0 && (
+                    <span className="text-meta text-slate-500">
+                      No more suggestions for this job title.
+                    </span>
+                  )}
+                  {suggested.suggestions.map((skill) => (
                     <button
                       key={skill}
                       type="button"

@@ -9,7 +9,8 @@ import AdminRoute from './components/admin/AdminRoute';
 import { PRICING_ENABLED } from './config/site';
 import {
   Login, Register, ThankYou, NotFound, Pricing, StarterPlan, AboutUs, ContactUs, PrivacyPage, TermsPage,
-  ForgotPassword, ResetPassword, VerifyEmail, AcceptInvite,
+  ForgotPassword, ResetPassword, VerifyEmail, AcceptInvite, AiResumeScreeningSoftware,
+  AiHighVolumeHiringSoftware,
 } from './lazyPages';
 
 // Signed-in app pages and rarely-visited pages load on demand.
@@ -27,7 +28,6 @@ const HiringActivity = lazy(() => import('./pages/HiringActivity'));
 const Settings = lazy(() => import('./pages/Settings'));
 const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
-const AiResumeScreeningSoftware = lazy(() => import('./pages/features/AiResumeScreeningSoftware'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
 const AdminUserDetail = lazy(() => import('./pages/admin/AdminUserDetail'));
 const AdminSubscriptions = lazy(() => import('./pages/admin/AdminSubscriptions'));
@@ -73,6 +73,7 @@ export default function App() {
             )}
 
             <Route path="/features/ai-resume-screening-software" element={<AiResumeScreeningSoftware />} />
+            <Route path="/solutions/ai-high-volume-hiring-software" element={<AiHighVolumeHiringSoftware />} />
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="/contact-us" element={<ContactUs />} />
 
