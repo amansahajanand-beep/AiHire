@@ -1,7 +1,8 @@
 import { jsPDF } from 'jspdf';
+import { SITE_URL } from '../config/site';
 import logoUrl from '../assets/logo-tagline.png'; // the same HireScop logo (with the tagline) as the site header
 import { weightedEntries, weightage, labels } from '../components/candidates/MatchBreakdown';
-import { formatDate, parseServerDate, humanReviewLabel, decisionNote } from './helpers';
+import { formatDate, parseServerDate, reviewLabel, decisionNote } from './helpers';
 
 // Premium "AI recruitment report" layout, drawn with vector primitives so it stays crisp at any zoom.
 // Card-based, blue palette, outline icons, progress bars and a ring. Content flows onto extra pages if a
@@ -110,12 +111,20 @@ async function loadLogo() {
 
 /**
  * Builds and downloads the candidate screening report PDF from the candidate data loaded on the page.
- * `locks` mirrors what the page itself hides behind Advanced Intelligence: a section that is locked on screen is never written into
- * the PDF (its content is left out, not just covered), so the download cannot be used to read what the page keeps locked.
+ * `locks` mirrors what the page itself hides behind Advanced Intelligence: locked sections are drawn as blurred images of
+ * what the server sent (already scrambled), so downloading cannot reveal what the page keeps locked.
  *   evaluationLocked: the 100-Point Evaluation scores in AI Match Breakdown
  *   weakAreasLocked:  Missing / Weak Areas and Interview Questions
+ *   strengthsLocked:  Key Strengths (Free, and Starter without the add-on)
+ *   careerLocked:     Career Progression (Free, and Starter or Growth without the add-on)
  */
-export async function downloadCandidateReportPdf(candidate, { evaluationLocked = false, weakAreasLocked = false } = {}) {
+export async function downloadCandidateReportPdf(candidate, {
+  evaluationLocked = false,
+  weakAreasLocked = false,
+  strengthsLocked = false,
+  careerLocked = false,
+  unlockLabel = 'Unlock with Advanced Intelligence',
+} = {}) {
   const logo = await loadLogo();
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   let y = TOP;
@@ -159,7 +168,7 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     rr(x, yy, w, h, h / 2, { fill: color });
     let tx = x + 9;
     if (icon) {
-      drawIcon('check', x + 14, yy + h / 2, { color: C.white, size: 8, lw: 1 });
+      drawIcon('status', x + 14, yy + h / 2, { color: C.white, size: 8, lw: 1 });
       tx = x + 23;
     }
     txt(label, tx, yy + h / 2 + size * 0.34, { size, bold: true, color: C.white });
@@ -208,6 +217,7 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
       case 'trend': poly([[-5.5, 4], [-1.5, 0], [1, 2.4], [5.5, -3]]); poly([[2, -3.4], [5.8, -3.4], [5.8, 0.4]]); break;
       case 'note': box(-4.5, -5.5, 9, 11, 1.4); line(-2.2, -2, 2.2, -2); line(-2.2, 0.6, 2.2, 0.6); line(-2.2, 3.2, 0.6, 3.2); break;
       case 'lock': box(-4, -0.5, 8, 6, 1.2); poly([[-2.4, -0.5], [-2.4, -3], [-1.2, -4.6], [1.2, -4.6], [2.4, -3], [2.4, -0.5]]); break;
+      case 'crown': poly([[-5.5, -3], [-3.2, 0], [0, -4], [3.2, 0], [5.5, -3], [4.5, 4], [-4.5, 4]], true); line(-4, 5.5, 4, 5.5); break;
       case 'chat': box(-6, -4.8, 12, 8.4, 2); poly([[-2.4, 3.6], [-3.4, 6], [0.4, 3.6]]); break;
       case 'grid': box(-5.5, -5.5, 4.4, 4.4, 1); box(1.1, -5.5, 4.4, 4.4, 1); box(-5.5, 1.1, 4.4, 4.4, 1); box(1.1, 1.1, 4.4, 4.4, 1); break;
       default: circ(0, 0, 4);
@@ -220,6 +230,48 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     drawIcon(name, cx, cy, { color, size: size * 0.55, lw: 1 });
   };
 
+  const addBlurredText = (x, yy, w, h, text, color = C.slate) => {
+    const scale = 3;
+    const padding = 4;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil((w + padding * 2) * scale);
+    canvas.height = Math.ceil((h + padding * 2) * scale);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not render locked report sections.');
+    context.filter = `blur(${4.5 * scale}px)`;
+    context.fillStyle = color;
+    context.font = `${9 * scale}px Arial`;
+    context.textBaseline = 'middle';
+    context.fillText(text, padding * scale, (h / 2 + padding) * scale, w * scale);
+    doc.addImage(canvas.toDataURL('image/png'), 'PNG', x - padding, yy - padding, w + padding * 2, h + padding * 2, undefined, 'FAST');
+  };
+
+  const addBlurredBreakdownRow = (x, yy, w, h, barWidth, index) => {
+    const scale = 3;
+    const padding = 4;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil((w + padding * 2) * scale);
+    canvas.height = Math.ceil((h + padding * 2) * scale);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not render locked report sections.');
+
+    const rowY = (h / 2 + padding) * scale;
+    const barX = (70 + padding) * scale;
+    const placeholderRatio = [0.68, 0.47, 0.82, 0.57, 0.73][index % 5];
+    context.filter = `blur(${4.5 * scale}px)`;
+    context.fillStyle = C.slate;
+    context.font = `${9 * scale}px Arial`;
+    context.textBaseline = 'middle';
+    context.fillText('88 / 100', padding * scale, rowY);
+    context.fillStyle = C.track;
+    context.fillRect(barX, rowY - 4 * scale, barWidth * scale, 8 * scale);
+    context.fillStyle = '#94A3B8';
+    context.fillRect(barX, rowY - 4 * scale, barWidth * placeholderRatio * scale, 8 * scale);
+    context.fillStyle = C.slate;
+    context.fillText('88%', (w - 25 + padding) * scale, rowY);
+    doc.addImage(canvas.toDataURL('image/png'), 'PNG', x - padding, yy - padding, w + padding * 2, h + padding * 2, undefined, 'FAST');
+  };
+
   // ---------- page chrome ----------
   const drawHeader = () => {
     fillC(C.bg);
@@ -227,8 +279,12 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     if (logo) {
       const h = 40;
       doc.addImage(logo.dataUrl, 'PNG', M, 11, (h * logo.w) / logo.h, h, 'logo', 'FAST');
+      doc.link(M, 11, (h * logo.w) / logo.h, h, { url: SITE_URL }); // clicking the logo opens the home page
     }
-    txt('CANDIDATE INTELLIGENCE REPORT', PW / 2 + 14, 37, { size: 8.5, bold: true, color: C.navy, align: 'center', charSpace: 0.6 });
+    // Centred on the page. Measured by hand because the built-in centre alignment ignores the letter spacing.
+    const title = 'CANDIDATE INTELLIGENCE REPORT';
+    const titleW = widthOf(title, 11.5, true) + 0.6 * (title.length - 1);
+    txt(title, (PW - titleW) / 2, 37, { size: 11.5, bold: true, color: C.navy, charSpace: 0.6 });
     const date = candidate.screenedOn ? formatDate(candidate.screenedOn) : '-';
     const time = (candidate.screenedOn && timeOf(candidate.screenedOn)) || '';
     const right = PW - M;
@@ -268,7 +324,7 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     txt(title, x + PAD + 26, yy + 26, { size: 11, bold: true, color: accent === C.blue ? C.navy : accent });
     let iy = yy + HEAD;
     items.forEach((it) => {
-      it.draw(x + PAD, iy, w - PAD * 2);
+      it.draw(x + PAD, iy, w - PAD * 2, yy + h / 2); // last argument: the middle of the whole box
       iy += it.h;
     });
     return h;
@@ -317,7 +373,7 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
   // ---------- data ----------
   const name = candidate.name || 'Candidate';
   const score = Math.round(Number(candidate.score) || 0);
-  const human = humanReviewLabel(candidate.humanEvaluation);
+  const human = reviewLabel(candidate.humanEvaluation, decisionNote(candidate));
   // The AI's own recommendation (the "Recommendation" column in the candidates table), not the human review.
   const failedScreening = String(candidate.screeningStatus || '').toLowerCase() === 'failed';
   const aiRecommendation = failedScreening ? 'Screening failed' : candidate.status || candidate.screeningStatus || 'Pending';
@@ -346,9 +402,9 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
 
   // Candidate information + Match score
   const infoRows = [
-    ['person', 'Applied for', candidate.job || '-', null],
-    ['person', 'Recommendation', aiRecommendation, aiColor],
-    ['person', 'Human review', human, human === 'N/A' ? null : tone(human)],
+    ['briefcase', 'Applied for', candidate.job || '-', null],
+    ['status', 'Recommendation', aiRecommendation, aiColor],
+    ['person', 'Human review', human, human === 'N/A' || human === 'Note Added' ? null : tone(human)],
     ...(humanNote ? [['note', 'Note', humanNote, null]] : []),
     ['calendar', 'Screened on', candidate.screenedOn ? formatDate(candidate.screenedOn) : '-', null],
     ['clock', 'Time', (candidate.screenedOn && timeOf(candidate.screenedOn)) || '-', null],
@@ -452,7 +508,10 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     if (isOverall) rr(M + 8, rowY, CW - 16, bdRowH - 2, 7, { fill: C.blueTint });
     badge(catIcon[key] || 'target', M + PAD + 9, rowY + bdRowH / 2 - 1, C.blue, 18);
     txt(labels[key] || key, colCat, rowY + bdRowH / 2 + 2, { size: isOverall ? 10 : 9.5, bold: isOverall, color: C.navy });
-    if (evaluationLocked) return; // category names stay, like on the page; the scores, bars and percentages are not written at all
+    if (evaluationLocked) {
+      addBlurredBreakdownRow(colScore, rowY, colPct - colScore, bdRowH, barW, i);
+      return;
+    }
     txt(`${value} / ${max}`, colScore, rowY + bdRowH / 2 + 2, { size: isOverall ? 10 : 9.5, bold: isOverall, color: C.navy });
     const ratio = Math.max(0, Math.min(1, value / max));
     rr(colBar, rowY + bdRowH / 2 - 5, barW, isOverall ? 10 : 8, 4, { fill: C.track });
@@ -460,12 +519,12 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     txt(`${Math.round(ratio * 100)}%`, colPct, rowY + bdRowH / 2 + 2, { size: isOverall ? 10 : 9.5, bold: true, color: C.navy, align: 'right' });
   });
   if (evaluationLocked && breakdown.length > 0) {
-    const msg = 'Unlock with Advanced Intelligence';
+    const msg = unlockLabel;
     const pw = widthOf(msg, 9, true) + 42;
     const px = colScore + (colPct - colScore - pw) / 2;
     const py = y + HEAD + 20 + (breakdown.length * bdRowH) / 2 - 12;
     rr(px, py, pw, 24, 12, { fill: C.white, stroke: C.blueLine });
-    drawIcon('lock', px + 15, py + 12, { color: C.blue, size: 10, lw: 1.1 });
+    drawIcon('crown', px + 15, py + 12, { color: C.blue, size: 10, lw: 1.1 });
     txt(msg, px + 26, py + 15, { size: 9, bold: true, color: C.blue });
   }
   y += bdH + GAP;
@@ -495,21 +554,47 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
       },
     }];
   });
-  // A locked section is replaced by this one line; the findings themselves are not used at all.
-  const lockedItems = (message, w) => {
-    const lines = wrap(message, 9, false, w - PAD * 2 - 10);
+  // A locked section looks like it does on the page: one blurred line for each line of the finding, with its bullet.
+  // The server has already scrambled the letters of anything this plan may not read, so the image holds no real text.
+  const lockedItems = (w, kind = 'weak', values = []) => {
+    const marker = { strength: ['\u2714', C.green], weak: ['\u25C6', C.red] }[kind];
+    const texts = (values?.length ? values : [
+      'Relevant experience and candidate qualifications',
+      'Technical skills and professional background',
+      'Role-specific profile insights and experience',
+    ]).map(asText).filter(Boolean);
+    const indent = marker || kind === 'question' ? 16 : 0;
+    // pairCards gives half-width cards their own padding, so both card widths wrap inside their real space.
+    const inner = (kind === 'strength' || kind === 'weak' ? colW : w) - PAD * 2 - indent - 4;
+    const blocks = texts.map((text) => wrap(text, 9, false, inner));
+    const height = blocks.reduce((sum, lines) => sum + lines.length * 13 + 7, 0);
     return [{
-      h: 24 + lines.length * 12 + 18,
-      draw: (x, iy, cw) => {
-        drawIcon('lock', x + cw / 2, iy + 18, { color: C.blue, size: 20, lw: 1.3 });
-        lines.forEach((line, li) => txt(line, x + cw / 2, iy + 46 + li * 12, { size: 9, color: C.slate, align: 'center' }));
+      h: Math.max(height, 40),
+      draw: (x, iy, cw, boxMiddle) => {
+        let cy = iy + 2;
+        blocks.forEach((lines, n) => {
+          if (marker) addBlurredText(x, cy, 10, 10, marker[0], marker[1]);
+          if (kind === 'question') addBlurredText(x, cy, 12, 10, `${n + 1}.`);
+          lines.forEach((line) => {
+            addBlurredText(x + indent, cy, Math.min(widthOf(line, 9, false), cw - indent), 10, line);
+            cy += 13;
+          });
+          cy += 7;
+        });
+
+        const pw = widthOf(unlockLabel, 8, true) + 32;
+        const px = x + (cw - pw) / 2;
+        const py = boxMiddle - 11.5; // the unlock label sits in the centre of its box, however tall its neighbour made it
+        rr(px, py, pw, 23, 11.5, { fill: C.white, stroke: C.blueLine });
+        drawIcon('crown', px + 12, py + 11.5, { color: C.blue, size: 9, lw: 1 });
+        txt(unlockLabel, px + 22, py + 14.5, { size: 8, bold: true, color: C.blue });
       },
     }];
   };
   const strengthItems = listItems(strengths, C.green, 'check');
   const weakIsEmptyState = !hasWeak && done && !candidate.risk;
   const weakItems = weakAreasLocked
-    ? lockedItems('Locked. Unlock the Missing / Weak Areas findings with Advanced Intelligence.', colW)
+    ? lockedItems(colW, 'weak', candidate.weaknesses)
     : weakIsEmptyState
     ? (() => {
       const lines = wrap(weaknesses[0], 9, false, colW - PAD * 2 - 10);
@@ -523,7 +608,7 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     })()
     : listItems(weaknesses, C.amber, 'alert');
   pairCards(
-    { title: 'Key Strengths', icon: 'checkCircle', items: strengthItems, opts: { fill: C.greenTint, stroke: C.greenLine, accent: C.green } },
+    { title: 'Key Strengths', icon: strengthsLocked ? 'lock' : 'checkCircle', items: strengthsLocked ? lockedItems(colW, 'strength', candidate.strengths) : strengthItems, opts: { fill: C.greenTint, stroke: C.greenLine, accent: C.green } },
     { title: 'Missing / Weak Areas', icon: weakAreasLocked ? 'lock' : 'alert', items: weakItems, opts: { fill: C.amberTint, stroke: C.amberLine, accent: C.amber } },
     colW,
     colW,
@@ -539,11 +624,14 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     h: size * 1.45,
     draw: (x, iy) => txt(line, x, iy + size, { size, color: C.slate }),
   }));
-  if (summary || growth) {
-    const summaryW = growth ? CW * 0.62 : CW;
+  // Like the page: when Career Progression is locked, the Executive Summary stands alone (fully open) and the
+  // locked Career Progression gets its own card under it.
+  const lockedGrowth = careerLocked && growth;
+  if (summary || (growth && !lockedGrowth)) {
+    const summaryW = growth && !lockedGrowth ? CW * 0.62 : CW;
     const growthW = CW - summaryW - GAP;
     const summaryItems = summary ? textItems(summary, summaryW - PAD * 2) : textItems('No summary returned yet.', summaryW - PAD * 2);
-    if (growth) {
+    if (growth && !lockedGrowth) {
       const growthItems = textItems(growth, growthW - PAD * 2);
       pairCards(
         { title: 'Executive Summary', icon: 'sparkle', items: summaryItems, opts: { fill: C.blueTint, stroke: C.blueLine } },
@@ -556,10 +644,12 @@ export async function downloadCandidateReportPdf(candidate, { evaluationLocked =
     }
   }
 
+  if (lockedGrowth) flowCard('Career Progression', 'lock', lockedItems(CW, 'growth', [growth]), { fill: C.greenTint, stroke: C.greenLine, accent: C.green });
+
   // Interview questions
   const questions = weakAreasLocked ? [] : (candidate.interviewQuestions || []).map(asText).filter(Boolean);
   if (weakAreasLocked) {
-    flowCard('Interview Questions', 'lock', lockedItems('Locked. Unlock the Interview Questions with Advanced Intelligence.', CW));
+    flowCard('Interview Questions', 'lock', lockedItems(CW, 'question', candidate.interviewQuestions));
   } else if (questions.length > 0) {
     const qItems = questions.map((q, i) => {
       const lines = wrap(q, 9, false, CW - PAD * 2 - 52);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useMatch, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Briefcase, FileSearch, Bot, Activity,
   Settings, HelpCircle, LogOut, X, Sparkles,
@@ -16,8 +16,8 @@ const sections = [
     label: 'Hiring',
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { to: '/candidates', label: 'Candidates', icon: Users, count: 'candidates' },
       { to: '/jobs', label: 'Jobs', icon: Briefcase, count: 'jobs' },
+      { to: '/candidates', label: 'Candidates', icon: Users, count: 'candidates' },
     ],
   },
   {
@@ -31,8 +31,8 @@ const sections = [
 ];
 
 const bottomItems = [
-  { to: '/settings', label: 'Settings', icon: Settings },
-  { to: '#', label: 'Help & Support', icon: HelpCircle },
+  { to: '/settings', label: 'Settings', icon: Settings, activeLink: true },
+  { to: '/contact-us', label: 'Help & Support', icon: HelpCircle, activeLink: false },
 ];
 
 // The badge counts come from the full jobs and candidates lists, and the candidates request is the slowest call on a
@@ -50,14 +50,34 @@ function readCachedCounts() {
   }
 }
 
+// Menu entries are buttons that navigate, not links, so the browser never shows a page address on hover.
+function NavButton({ to, onClick, className, children, activeLink = true, ...rest }) {
+  const navigate = useNavigate();
+  const match = useMatch({ path: to.split('?')[0], end: false });
+  const isActive = activeLink && Boolean(match);
+  return (
+    <button
+      type="button"
+      aria-current={isActive ? 'page' : undefined}
+      onClick={() => { onClick?.(); navigate(to); }}
+      className={`cursor-pointer text-left ${typeof className === 'function' ? className({ isActive }) : className}`}
+      {...rest}
+    >
+      {typeof children === 'function' ? children({ isActive }) : children}
+    </button>
+  );
+}
+
 export default function AppSidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const liveJobs = useAppSelector((s) => s.jobs.items.length);
-  const jobsLoaded = useAppSelector((s) => s.jobs.status === 'succeeded');
+  // "Loaded" stays true while a list is refreshing (it keeps its rows), so the badge never drops back to an old cached
+  // number during the repeated refreshes of a bulk screening.
+  const jobsLoaded = useAppSelector((s) => s.jobs.status === 'succeeded' || s.jobs.items.length > 0);
   const candidateList = useAppSelector((s) => s.candidates.lists['all::all']);
   const liveCandidates = candidateList?.items?.length ?? 0;
-  const candidatesLoaded = candidateList?.status === 'succeeded';
+  const candidatesLoaded = candidateList?.status === 'succeeded' || liveCandidates > 0;
   const [cached] = useState(readCachedCounts);
   const jobCount = jobsLoaded ? liveJobs : cached?.jobs ?? liveJobs;
   const candidateCount = candidatesLoaded ? liveCandidates : cached?.candidates ?? liveCandidates;
@@ -77,9 +97,11 @@ export default function AppSidebar({ isOpen, onClose }) {
     };
   }, []);
   const isFreePlan = getPlanInfo(account?.plan).isFree;
-  // Starter without the Advanced Intelligence add-on gets a "Buy Advanced Intelligence" shortcut to Subscription & Billing.
+  // Paid plans without the Advanced Intelligence add-on get a shortcut to Subscription & Billing.
   const gate = useAdvancedIntelligenceGate();
-  const showBuyAdvanced = gate.planId === 'starter' && gate.showPremiumBadge;
+  const showBuyAdvanced = ['starter', 'growth', 'enterprise'].includes(gate.planId) && gate.showPremiumBadge;
+  // Free, and Starter or Growth that already bought the add-on, get "Upgrade Plan" in the same place.
+  const showUpgradePlan = isFreePlan || (['starter', 'growth'].includes(gate.planId) && gate.advancedActive);
 
   useEffect(() => {
     const uid = countsUserId();
@@ -92,7 +114,7 @@ export default function AppSidebar({ isOpen, onClose }) {
   }, [jobsLoaded, candidatesLoaded, liveJobs, liveCandidates]);
 
   const linkClass = ({ isActive }) =>
-    `group flex items-center gap-2.5 pl-7 pr-2.5 py-2 rounded-xl text-ui font-medium transition-colors ${
+    `group flex items-center gap-2.5 pl-7 pr-2.5 py-2 rounded-xl text-ui transition-colors ${isActive ? 'font-bold' : 'font-medium'} ${
       isActive
         ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(18,18,28,0.08),0_0_0_1px_rgba(18,18,28,0.04)]'
         : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
@@ -108,13 +130,13 @@ export default function AppSidebar({ isOpen, onClose }) {
       >
         <div className="flex flex-col h-full px-3 pt-4 pb-3">
           <div className="flex items-center justify-between gap-2 px-1.5">
-            <NavLink to="/dashboard" aria-label="HireScop dashboard" className="inline-flex min-w-0">
+            <NavButton to="/dashboard" activeLink={false} aria-label="HireScop dashboard" className="inline-flex min-w-0">
               <img
                 src="/assets/logo.webp" width="400" height="122"
                 alt="HireScop"
                 className="h-10 w-auto max-w-[170px] object-contain object-left"
               />
-            </NavLink>
+            </NavButton>
             {onClose && (
               <button onClick={onClose} className="tap-target lg:hidden p-1 text-slate-400 hover:text-slate-700 shrink-0">
                 <X className="w-5 h-5" />
@@ -128,7 +150,7 @@ export default function AppSidebar({ isOpen, onClose }) {
                 <p className="eyebrow px-2.5 mb-1.5">{section.label}</p>
                 <div className="space-y-0.5">
                   {section.items.map(({ to, label, icon: Icon, count }) => (
-                    <NavLink key={to} to={to} className={linkClass} onClick={onClose}>
+                    <NavButton key={to} to={to} className={(state) => `${linkClass(state)} w-full`} onClick={onClose}>
                       {({ isActive }) => (
                         <>
                           <Icon className={`w-[17px] h-[17px] shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-500'}`} strokeWidth={1.8} />
@@ -140,7 +162,7 @@ export default function AppSidebar({ isOpen, onClose }) {
                           )}
                         </>
                       )}
-                    </NavLink>
+                    </NavButton>
                   ))}
                 </div>
               </div>
@@ -148,8 +170,9 @@ export default function AppSidebar({ isOpen, onClose }) {
           </nav>
 
           {showBuyAdvanced && (
-            <Link
-              to="/settings?section=billing"
+            <NavButton
+              activeLink={false}
+              to="/settings?section=billing&highlight=advanced-intelligence"
               onClick={onClose}
               data-buy-advanced
               style={{ '--btn-rim': '#4527b8', '--btn-glow': 'rgba(107, 71, 230, 0.7)', backgroundImage: 'linear-gradient(135deg, #6B47E6 0%, #8B5CF6 55%, #A78BFA 100%)' }}
@@ -157,11 +180,12 @@ export default function AppSidebar({ isOpen, onClose }) {
             >
               <Sparkles className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
               <span>Buy Advanced Intelligence</span>
-            </Link>
+            </NavButton>
           )}
 
-          {isFreePlan && (
-            <Link
+          {showUpgradePlan && (
+            <NavButton
+              activeLink={false}
               to="/pricing"
               onClick={onClose}
               data-upgrade-plan
@@ -170,7 +194,7 @@ export default function AppSidebar({ isOpen, onClose }) {
             >
               <Sparkles className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
               <span>Upgrade Plan</span>
-            </Link>
+            </NavButton>
           )}
 
           <button
@@ -192,19 +216,12 @@ export default function AppSidebar({ isOpen, onClose }) {
 
 
           <div className="border-t border-slate-200/80 pt-2 space-y-0.5">
-            {bottomItems.map(({ to, label, icon: Icon }) =>
-              to === '#' ? (
-                <a key={label} href="#" onClick={(e) => { e.preventDefault(); onClose?.(); }} className={linkClass({ isActive: false })}>
-                  <Icon className="w-[17px] h-[17px] shrink-0 text-slate-500" strokeWidth={1.8} />
-                  <span>{label}</span>
-                </a>
-              ) : (
-                <NavLink key={label} to={to} className={linkClass} onClick={onClose}>
-                  <Icon className="w-[17px] h-[17px] shrink-0 text-slate-500" strokeWidth={1.8} />
-                  <span>{label}</span>
-                </NavLink>
-              ),
-            )}
+            {bottomItems.map(({ to, label, icon: Icon, activeLink }) => (
+              <NavButton key={label} to={to} activeLink={activeLink} className={(state) => `${linkClass(state)} w-full`} onClick={onClose}>
+                <Icon className="w-[17px] h-[17px] shrink-0 text-slate-500" strokeWidth={1.8} />
+                <span>{label}</span>
+              </NavButton>
+            ))}
             <button
               onClick={() => {
                 logout();

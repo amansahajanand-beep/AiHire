@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { checkSession, hasValidSession, setPostAuthTarget } from '../api/postAuthTarget';
@@ -14,6 +14,7 @@ import { Faq, FinalCta, Reviews } from './Landing';
 import PlanSelect from './pricing/PlanSelect';
 import {
   ADVANCED,
+  advancedFeaturesFor,
   CORE_FEATURES,
   CORE_FEATURE_DETAILS,
   DURATION,
@@ -23,6 +24,7 @@ import {
   PRICING_SEO,
 } from './pricing/content';
 import { BREADCRUMB_JSON_LD, FAQ_JSON_LD, PRODUCT_JSON_LD } from './pricing/schema';
+import HeadJsonLd from '../components/seo/HeadJsonLd';
 
 /* The plan buttons (Get Started / Talk to Us) use the same violet as the home page's main "Start For Free" button
    (BTN_TONES.hero in Landing.jsx) and its shared `btn-grad-3d` style, so the CTA looks the same on every page. */
@@ -163,31 +165,34 @@ function PlanCta({ plan, onPick, className }) {
   );
 }
 
+// The most core rows any one card shows.
+const CORE_ROWS = Math.max(...PLANS.map((p) => p.core.filter(Boolean).length));
+
 function PlanCard({ plan, onPick }) {
   const PlanIcon = PLAN_ICONS[plan.id];
   const [coreOpen, setCoreOpen] = useState(null);
   const [advOpen, setAdvOpen] = useState(null);
-  // Every plan lists the last three add-on features; 100-Point Evaluation is shown under Core features.
-  const advancedItems = ADVANCED.items.slice(1);
-  const advancedDetails = ADVANCED.details.slice(1);
+  const advancedRows = advancedFeaturesFor(plan);
   return (
     <article
       id={`plan-${plan.id}`}
       className={`lp-card relative flex min-w-0 scroll-mt-40 flex-col rounded-2xl bg-white p-5 sm:p-6 ${
         plan.popular
-          ? 'border-2 border-indigo-600 shadow-[0_22px_48px_-16px_rgba(79,70,229,0.6),0_0_0_4px_rgba(99,102,241,0.10)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_28px_56px_-16px_rgba(79,70,229,0.7),0_0_0_5px_rgba(99,102,241,0.16)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
+          ? 'border-2 pt-[19px] sm:pt-[23px] border-indigo-600 shadow-[0_22px_48px_-16px_rgba(79,70,229,0.6),0_0_0_4px_rgba(99,102,241,0.10)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_28px_56px_-16px_rgba(79,70,229,0.7),0_0_0_5px_rgba(99,102,241,0.16)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
           : 'border border-slate-200/80 shadow-[0_1px_2px_rgba(18,18,28,0.04)]'
       }`}
     >
       {plan.popular && (
         <span
-          className="absolute -top-[18px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-5 py-1.5 text-[14px] font-extrabold tracking-wide text-white shadow-[0_8px_20px_-6px_rgba(107,71,230,0.7)] ring-2 ring-white"
+          className="absolute -top-[18px] left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full px-5 py-1.5 text-[14px] font-extrabold tracking-wide text-white shadow-[0_8px_20px_-6px_rgba(107,71,230,0.7)] ring-2 ring-white"
           style={PRIMARY_BG}
         >
           Most Popular
         </span>
       )}
 
+      {/* Laptop and larger: the name, price and button stay under the site header while the rest of the card scrolls. */}
+      <div data-plan-head className="lg:sticky lg:top-[65px] lg:z-20 lg:-mx-4 lg:-mt-4 lg:rounded-t-xl lg:border-b lg:border-slate-100 lg:bg-white lg:px-4 lg:pb-4 lg:pt-4">
       <div data-plan-name className="flex items-center gap-2.5">
         {PlanIcon && (
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100" aria-hidden>
@@ -204,16 +209,23 @@ function PlanCard({ plan, onPick }) {
       <p data-plan-tagline className="mt-2 sm:min-h-[2.5em] text-[12.5px] leading-snug text-slate-700">{plan.tagline}</p>
 
       <PlanCta plan={plan} onPick={onPick} className={`${PLAN_CTA_CLASS} mt-4 w-full`} />
+      </div>
 
       <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700">Core features</p>
       <ul className="mt-2 divide-y divide-slate-100">
-        {CORE_FEATURES.map((label, i) => (
+        {CORE_FEATURES.map((label, i) => plan.core[i] && (
           <CoreFeature
             key={label}
-            id={`core-${plan.id}-${i}`} label={label} included={plan.core[i]} items={CORE_FEATURE_DETAILS[i]}
+            id={`core-${plan.id}-${i}`} label={label} included items={CORE_FEATURE_DETAILS[i]}
             open={coreOpen === i}
             onToggle={() => setCoreOpen((cur) => (cur === i ? null : i))}
           />
+        ))}
+        {/* Empty rows up to the longest list, so "Plan details" starts on one line across the cards. */}
+        {Array.from({ length: CORE_ROWS - plan.core.filter(Boolean).length }, (_, i) => (
+          <li key={`spacer-${i}`} aria-hidden="true" data-core-spacer className="invisible flex min-h-11 items-center gap-2.5 py-2.5 text-[13px] font-semibold max-sm:hidden lg:min-h-0">
+            <Mark on /> <span>&nbsp;</span>
+          </li>
         ))}
       </ul>
 
@@ -236,24 +248,27 @@ function PlanCard({ plan, onPick }) {
       </dl>
 
       <div className="mt-auto pt-5">
-        <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4">
+        {/* One height for all four, so the boxes start and end on the same line. */}
+        <div data-advanced-box className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 sm:min-h-[18rem]">
           <div className="flex items-center gap-2.5">
             <PremiumMark />
             <p className="min-w-0 text-[14px] font-bold leading-tight text-indigo-700">{ADVANCED.title}</p>
           </div>
+          {/* Free has no price: an empty line keeps its feature rows level with the other cards. */}
+          {!plan.advanced.price && <p className="mt-1 hidden text-[12px] sm:block" aria-hidden="true">&nbsp;</p>}
           {plan.advanced.price && (
             <p className="mt-1 text-[12px] text-slate-700">
               {plan.advanced.price.split(/(₹[0-9,]+)/).map((part, i) => (/^₹/.test(part) ? <strong key={i} className="font-extrabold text-slate-900">{part}</strong> : part))}
             </p>
           )}
           <ul className="mt-2">
-            {advancedItems.map((label, i) => (
+            {advancedRows.map(({ label, details }, i) => (
               <CoreFeature
                 key={label}
                 id={`adv-${plan.id}-${i}`}
                 label={label}
                 included={plan.advanced.items[i]}
-                items={advancedDetails[i]}
+                items={details}
                 open={advOpen === i}
                 onToggle={() => setAdvOpen((cur) => (cur === i ? null : i))}
               />
@@ -265,104 +280,13 @@ function PlanCard({ plan, onPick }) {
   );
 }
 
-function PlanCards({ onPick, cardsRef }) {
+function PlanCards({ onPick }) {
   return (
-    <section ref={cardsRef} aria-label="HireScop plans" className="mx-auto mt-2 w-[92%] max-w-[1240px] sm:mt-4">
+    <section aria-label="HireScop plans" className="mx-auto mt-2 w-[92%] max-w-[1240px] sm:mt-4">
       <div className="grid items-stretch gap-x-5 gap-y-12 pt-6 sm:grid-cols-2 xl:grid-cols-4">
         {PLANS.map((plan) => <PlanCard key={plan.id} plan={plan} onPick={onPick} />)}
       </div>
     </section>
-  );
-}
-
-/*
- * Sticky plan bar. The four full cards are about 1,300px tall (taller than most screens), so pinning them whole would
- * cover the entire page. Instead, once the plan names, prices and taglines of the cards section scroll under the site header, this
- * compact bar pins under the header with the same four plans while the rest of the cards section scrolls beneath it.
- * It hides again when the bottom of the cards section reaches it, so it never overlaps the content that follows.
- * Laptop and larger only (lg, 1024px+): it is hidden on phones and tablets.
- * It adds no height to the page (a zero-height sticky wrapper), so nothing jumps.
- */
-const HEADER_H = 65; // the fixed site header
-
-function StickyPlanBar({ onPick, cardsRef }) {
-  const [show, setShow] = useState(false);
-  const barRef = useRef(null);
-  useEffect(() => {
-    let raf = 0;
-    // Pure geometry, no pixel constants, so it stays right when the page height changes (opened lists, resizing):
-    //   show  = the top edge of the first card has reached under the site header, and
-    //   hide  = the bottom of the cards section has reached the bar's area, so the bar never overlaps what follows.
-    const update = () => {
-      raf = 0;
-      const section = cardsRef.current;
-      if (!section) return;
-      const barH = barRef.current?.offsetHeight || 0;
-      // The bar replaces the card headers (icon, plan name, price and tagline), so it appears once the plan-name row (icon + name) has fully scrolled under the header.
-      const firstName = section.querySelector('[data-plan-name]');
-      const buttonGone = firstName ? firstName.getBoundingClientRect().bottom < HEADER_H : false;
-      const sectionEnded = section.getBoundingClientRect().bottom <= HEADER_H + barH;
-      setShow(buttonGone && !sectionEnded);
-    };
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
-    ro?.observe(cardsRef.current);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      ro?.disconnect();
-    };
-  }, [cardsRef]);
-
-  return (
-    <div className="sticky z-40 hidden h-0 lg:block" style={{ top: HEADER_H }} data-sticky-plans>
-      <div
-        ref={barRef}
-        aria-hidden={!show}
-        inert={!show}
-        className={`absolute inset-x-0 top-0 border-b border-slate-200 bg-white shadow-[0_8px_20px_-12px_rgba(18,18,28,0.25)] transition-[opacity,transform] duration-200 motion-reduce:transition-none ${
-          show ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'
-        }`}
-      >
-        <ul aria-label="Plans" className="mx-auto grid w-[96%] max-w-[1240px] grid-cols-4 gap-1.5 py-2 sm:gap-3">
-          {PLANS.map((plan) => (
-            <li
-              key={plan.id}
-              className={`flex min-w-0 flex-col items-center justify-between gap-1 rounded-xl border px-1.5 py-1.5 text-center sm:flex-row sm:px-3 sm:text-left ${
-                plan.popular ? 'border-indigo-600 bg-indigo-50/60' : 'border-slate-200/80 bg-white'
-              }`}
-            >
-              <a href={`#plan-${plan.id}`} className="-mx-2 flex min-h-10 min-w-0 flex-col justify-center px-2 leading-tight">
-                <span className="block truncate text-[11px] font-bold text-indigo-600 sm:text-[13px]">{plan.name}</span>
-                <span className="block truncate text-[11px] font-extrabold text-slate-900 sm:text-[14px]">
-                  {plan.priceLead ? `${plan.priceLead} ` : ''}{plan.price}
-                  {plan.per && plan.priceLead ? (
-                    <>
-                      {/* Long unit (Enterprise): the bar shows a short form on wide screens; the full text stays for screen readers. */}
-                      <span className="sr-only"> {plan.per}</span>
-                      <span aria-hidden="true" className="hidden text-[11px] font-medium text-slate-600 min-[1292px]:inline"> {plan.per.replace(/\s*Screening/i, '')}</span>
-                    </>
-                  ) : (
-                    plan.per && <span className="hidden text-[11px] font-medium text-slate-600 lg:inline"> {plan.per}</span>
-                  )}
-                </span>
-              </a>
-              <PlanCta
-                plan={plan}
-                onPick={onPick}
-                className="btn-3d btn-grad-3d hidden min-h-10 shrink-0 items-center justify-center rounded-lg px-4 py-2 text-[13px] font-semibold text-white lg:inline-flex"
-              />
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
   );
 }
 
@@ -520,7 +444,7 @@ export function DurationCard({ plan, action, initialDuration, onDurationChange }
   const endsOn = planEndDate(startsOn, option);
   const q = quote(plan, option, advanced);
   const advancedId = `${plan.id}-advanced`;
-  const advancedItems = ADVANCED.items.slice(1);
+  const advancedItems = advancedFeaturesFor(PLANS.find((x) => x.id === plan.id)).map((row) => row.label);
   const DurationIcon = DURATION_ICONS[plan.id];
 
   return (
@@ -656,8 +580,7 @@ function PlanCheckout({ plan, titleId, picker, initialDuration, onDurationChange
   const q = quote(plan, option, advanced);
   const info = PLANS.find((x) => x.id === plan.id);
   const advancedId = `${plan.id}-popup-advanced`;
-  // Popup only: on Starter, 100-Point Evaluation is part of the add-on and is listed last (Growth already includes it).
-  const advancedItems = [...ADVANCED.items.slice(1), ...(plan.id === 'starter' ? [ADVANCED.items[0]] : [])];
+  const advancedItems = advancedFeaturesFor(info).map((row) => row.label);
   const included = [
     ...CORE_FEATURES.filter((_, i) => info.core[i]),
     ...info.details
@@ -864,29 +787,6 @@ function PlanPickerModal({ initialPlan, onClose }) {
 
 /* ----------------------------------------------------------------- page */
 
-// One JSON-LD block, indented so it is easy to read in DevTools, with an HTML comment above it saying which schema it is
-// (React cannot render comments itself, so the ref callback inserts it next to the <script>).
-function JsonLd({ schema }) {
-  const label = schema['@type'];
-  const addLabel = useCallback(
-    (el) => {
-      if (!el || !el.parentNode) return;
-      const prev = el.previousSibling;
-      if (prev && prev.nodeType === 8) return;
-      el.parentNode.insertBefore(document.createComment(` Structured data (${label}) `), el);
-    },
-    [label],
-  );
-  return (
-    <script
-      ref={addLabel}
-      data-plans-ld={label.toLowerCase()}
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema, null, 2) }}
-    />
-  );
-}
-
 export default function Pricing() {
   useDocumentMeta(PRICING_SEO);
   useWithoutHeadTags('meta[name="keywords"]'); // the site-wide keywords from index.html do not belong on the pricing page
@@ -909,7 +809,6 @@ export default function Pricing() {
       window.clearTimeout(timer);
     };
   }, []);
-  const cardsRef = useRef(null);
   const [params, setParams] = useSearchParams();
   const wantedPlan = params.get('plan');
   useEffect(() => {
@@ -925,11 +824,10 @@ export default function Pricing() {
   return (
     <div className="min-w-0 max-w-full overflow-x-clip pb-4">
       {[PRODUCT_JSON_LD, BREADCRUMB_JSON_LD, FAQ_JSON_LD].map((schema) => (
-        <JsonLd key={schema['@type']} schema={schema} />
+        <HeadJsonLd key={schema['@type']} schema={schema} />
       ))}
       <PageHero tag={PRICING_HERO.tag} title={PRICING_HERO.h1} accent={PRICING_HERO.accent} body={PRICING_HERO.body} />
-      <StickyPlanBar onPick={setPickerPlan} cardsRef={cardsRef} />
-      <PlanCards onPick={setPickerPlan} cardsRef={cardsRef} />
+      <PlanCards onPick={setPickerPlan} />
       {pickerPlan && <PlanPickerModal initialPlan={pickerPlan} onClose={() => setPickerPlan(null)} />}
       {sessionNotice && (
         <div

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronRight, Sparkles } from 'lucide-react';
 import { testPurchaseAddon } from '../../api/billing';
 import { ADVANCED, DURATION } from '../../pages/pricing/content';
 import { PRIMARY_BG, PRIMARY_BTN } from '../../pages/company/ui';
-import { ADDON_DAYS, addDays, formatPlanDate } from '../../utils/planDuration';
+import { ADDON_DAYS, formatPlanDate } from '../../utils/planDuration';
 
 /*
  * "Your Purchased Add-ons". An add-on is listed only when a paid invoice says it was bought (invoice.advanced === true,
@@ -20,36 +21,13 @@ const ADDON_CATALOG = {
   },
 };
 
-// Starter does not include 100-Point Evaluation, so for Starter the add-on lists it too (last, as the buy popup does). Growth and
-// Enterprise already have it.
-const featuresFor = (meta, planId) => (planId === 'starter' ? [...meta.features, ADVANCED.items[0]] : meta.features);
+// Only Growth includes Candidate Strengths, so for the other plans the add-on lists it too (first, as the buy popup does).
+const featuresFor = (meta, planId) => (planId !== 'growth' ? ['Candidate Strengths', ...meta.features] : meta.features);
 
-// Plans that can buy Advanced Intelligence on its own (mirrors ADDON_ONLY_PLANS in backend/app/routers/billing.py).
-const STANDALONE_PLANS = ['starter', 'growth'];
-
-const day = (iso) => new Date(`${String(iso).slice(0, 10)}T00:00:00`);
-
-/** Purchased add-ons from the account's paid invoices, newest purchase first, one entry per add-on. */
-export function addonsFromInvoices(invoices = [], today = new Date()) {
-  const paid = invoices.filter((i) => String(i.status).toLowerCase() === 'paid' && i.advanced === true);
-  paid.sort((a, b) => String(b.period_start).localeCompare(String(a.period_start)));
-  const seen = new Set();
-  const list = [];
-  for (const inv of paid) {
-    const id = 'advanced-intelligence'; // the only add-on an invoice can carry today
-    if (seen.has(id)) continue;
-    seen.add(id);
-    // Price follows the plan bought (Starter and Growth differ), from the Pricing page's own data; the invoice amount is
-    // only a fallback for a plan the Pricing page does not list.
-    const planPrice = DURATION.plans.find((p) => p.id === inv.plan_id)?.addOn;
-    const price = planPrice ?? (Number(inv.add_on) > 0 ? Number(inv.add_on) : null);
-    const start = day(inv.period_start); // purchase date
-    const end = addDays(start, ADDON_DAYS); // expiry: purchase date + exactly 30 days. No auto-renewal.
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    list.push({ id, price, start, end, active: todayStart >= start && todayStart < end, invoice: inv.number });
-  }
-  return list;
-}
+// Plans that can buy Advanced Intelligence on its own (mirrors ADDON_ONLY_PRICES in backend/app/routers/billing.py).
+const STANDALONE_PLANS = ['starter', 'growth', 'enterprise'];
+// Enterprise has no duration plan to read the price from (mirrors ADDON_ONLY_PRICES on the server).
+const ENTERPRISE_ADDON_PRICE = 499;
 
 /**
  * Confirmation step for buying the add-on on its own. It never touches the plan: the server records an add-on-only invoice.
@@ -100,23 +78,33 @@ function BuyAddonDialog({ price, onClose, onDone }) {
 }
 
 /** Renders nothing when the account has no purchased add-on. */
-export default function PurchasedAddons({ addons, planId, ready = true, onPurchased, className = '' }) {
+export default function PurchasedAddons({ addons, planId, ready = true, onPurchased, renewSlot, className = '' }) {
   const [buying, setBuying] = useState(null); // the price being confirmed, or null
   const canBuy = STANDALONE_PLANS.includes(planId);
-  // A Starter or Growth account that never bought the add-on gets a "not purchased" card with a Buy Now button. Free and
-  // Enterprise accounts have no add-on price, so they see nothing until one is purchased.
-  const planPrice = DURATION.plans.find((p) => p.id === planId)?.addOn;
-  const list = addons?.length ? addons : ready && planPrice != null ? [{ id: 'advanced-intelligence', price: planPrice, none: true }] : [];
+  const renewalDelayMs = addons?.find((a) => a.id === 'advanced-intelligence' && a.active)?.renewalDelayMs;
+  useEffect(() => {
+    if (!canBuy || !Number.isFinite(renewalDelayMs) || !onPurchased) return undefined;
+    // The timer only refreshes invoice status; only the backend's advanced_active response enables renewal.
+    const delay = Math.min(Math.max(renewalDelayMs, 0) + 500, 2_147_000_000);
+    const timer = window.setTimeout(onPurchased, delay);
+    return () => window.clearTimeout(timer);
+  }, [canBuy, renewalDelayMs, onPurchased]);
+  const planPrice = planId === 'enterprise' ? ENTERPRISE_ADDON_PRICE : DURATION.plans.find((p) => p.id === planId)?.addOn;
+  const list = addons?.length
+    ? addons
+    : ready && planPrice != null
+      ? [{ id: 'advanced-intelligence', price: planPrice, none: true }]
+      : [];
   if (!list.length) return null;
   return (
     <div data-purchased-addons className={className}>
-      <h3 className="card-title">Your Purchased Add-ons</h3>
+      <h3 className="card-title">{list.every((a) => a.none) ? 'Purchase Advanced Intelligence' : 'Your Purchased Add-ons'}</h3>
       <div className="mt-3 grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {list.map((a) => {
           const meta = ADDON_CATALOG[a.id];
           if (!meta) return null;
           return (
-            <div key={a.id} data-addon={a.id} className="rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-white p-4">
+            <div key={a.id} id="advanced-intelligence-section" data-addon={a.id} className="rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-9 h-9 rounded-xl bg-white border border-indigo-100 flex items-center justify-center shrink-0">
@@ -126,7 +114,7 @@ export default function PurchasedAddons({ addons, planId, ready = true, onPurcha
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="text-heading font-semibold text-indigo-700">{meta.name}</span>
                     </p>
-                    {a.price != null && <p className="mt-0.5 text-meta text-slate-600">Add for <strong className="font-semibold text-slate-900">₹{a.price.toLocaleString('en-IN')}</strong> / month</p>}
+                    {a.price != null && <p className="mt-0.5 text-meta text-slate-600">{a.none ? 'Add for' : 'Renew for'} <strong className="font-semibold text-slate-900">₹{a.price.toLocaleString('en-IN')}</strong> / 30 days</p>}
                   </div>
                 </div>
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-meta font-semibold ${a.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
@@ -158,16 +146,33 @@ export default function PurchasedAddons({ addons, planId, ready = true, onPurcha
                 </p>
                 </>
               )}
-              {!a.active && (
+              {/* Renewal sits at the foot of the billing card (renewSlot). */}
+              {!a.none ? renewSlot && createPortal(
+                <div className="mx-auto mt-4 w-full sm:max-w-xs">
+                  <button
+                    type="button"
+                    data-addon-cta={a.active ? 'renew-disabled' : 'renew'}
+                    disabled={a.active || !canBuy || a.price == null}
+                    onClick={() => !a.active && canBuy && a.price != null && setBuying(a.price)}
+                    className={`${PRIMARY_BTN} group w-full !gap-1.5 !font-mono !text-ui !font-semibold antialiased !will-change-auto disabled:cursor-not-allowed disabled:opacity-50 hover:![transform:translateY(-2px)] active:![transform:translateY(2px)]`}
+                    style={PRIMARY_BG}
+                  >
+                    Renew Advanced Intel
+                    <ChevronRight className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" strokeWidth={3} aria-hidden="true" />
+                  </button>
+                  {a.active && <p className="mt-2 text-center text-meta text-slate-500">Renewal available on {formatPlanDate(a.end)}</p>}
+                </div>,
+                renewSlot,
+              ) : !a.active && canBuy && (
                 <button
                   type="button"
-                  data-addon-cta={a.none ? 'buy' : 'buy-again'}
-                  onClick={() => canBuy && a.price != null && setBuying(a.price)}
+                  data-addon-cta="buy"
+                  onClick={() => a.price != null && setBuying(a.price)}
                   // Same 3D button as "Proceed to Pay" on the Pricing page checkout.
                   className={`${PRIMARY_BTN} group mt-4 w-full !gap-1.5 !font-mono !text-ui !font-semibold antialiased !will-change-auto hover:![transform:translateY(-2px)] active:![transform:translateY(2px)]`}
                   style={PRIMARY_BG}
                 >
-                  {a.none ? 'Buy Now' : 'Buy Again'}{a.price != null && ` – ₹${a.price.toLocaleString('en-IN')}`}
+                  Buy Now{a.price != null && ` – ₹${a.price.toLocaleString('en-IN')}`}
                   <ChevronRight className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" strokeWidth={3} aria-hidden="true" />
                 </button>
               )}

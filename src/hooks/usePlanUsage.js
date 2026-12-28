@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getStoredUser, setAuthSession } from '../api/config';
 import { fetchMe } from '../api/auth';
 import { fetchInvoices } from '../api/billing';
@@ -19,6 +19,7 @@ export default function usePlanUsage({ withInvoices = false } = {}) {
   const [invoicesLoaded, setInvoicesLoaded] = useState(false);
   const [paidInvoices, setPaidInvoices] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
     dispatch(fetchJobs()); // the page itself loads the dashboard totals
@@ -73,6 +74,6 @@ export default function usePlanUsage({ withInvoices = false } = {}) {
     invoicesLoaded,
     paidInvoices,
     reloadKey,
-    reload: () => setReloadKey((k) => k + 1),
+    reload,
   };
 }

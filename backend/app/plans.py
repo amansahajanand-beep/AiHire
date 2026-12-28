@@ -3,12 +3,16 @@ Plan entitlements. Source of truth: the pricing page (src/pages/pricing/content.
 Keep the two in sync when prices or limits change.
 """
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models import Candidate, Job, User
+from app.models import Candidate, Invoice, Job, User
+
+
+ADDON_DAYS = 30
 
 
 @dataclass(frozen=True)
@@ -27,8 +31,8 @@ _PDF_DOCS = (".pdf", ".doc", ".docx")
 
 PLANS: dict[str, PlanLimits] = {
     # Free: 5 CVs per scan, 10 profiles a month, 1 job (the pricing page Free column).
-    "free": PlanLimits("free", "Free", 10, 5, 1, _PDF, False),
-    "starter": PlanLimits("starter", "Starter", 100, 10, 10, _PDF, False),
+    "free": PlanLimits("free", "Free", 10, 5, 1, _PDF, True),
+    "starter": PlanLimits("starter", "Starter", 100, 10, 10, _PDF, True),
     "growth": PlanLimits("growth", "Growth", 300, 50, 20, _PDF_DOCS, True),
     "enterprise": PlanLimits("enterprise", "Enterprise", 1000, 100, None, _PDF_DOCS, True),
 }
@@ -39,6 +43,31 @@ DEFAULT_PLAN = "free"
 def get_plan(user: User) -> PlanLimits:
     """Unknown or legacy plan names (e.g. the old 'Pro' default) fall back to Free."""
     return PLANS.get((user.workspace_plan_owner.plan or "").strip().lower(), PLANS[DEFAULT_PLAN])
+
+
+def active_advanced_intelligence_invoice(db: Session, user: User, now: datetime | None = None) -> Invoice | None:
+    """Return the workspace owner's paid Advanced Intelligence invoice while its 30-day access is active."""
+    today = (now or datetime.utcnow()).replace(hour=0, minute=0, second=0, microsecond=0)
+    owner_id = user.workspace_plan_owner.id
+    earliest_start = today - timedelta(days=ADDON_DAYS - 1)
+    tomorrow = today + timedelta(days=1)
+    invoices = (
+        db.query(Invoice)
+        .filter(
+            Invoice.user_id == owner_id,
+            Invoice.advanced.is_(True),
+            func.lower(Invoice.status) == "paid",
+            Invoice.period_start >= earliest_start,
+            Invoice.period_start < tomorrow,
+        )
+        .order_by(Invoice.period_start.desc())
+        .all()
+    )
+    for invoice in invoices:
+        start = invoice.period_start.replace(hour=0, minute=0, second=0, microsecond=0)
+        if start <= today < start + timedelta(days=ADDON_DAYS):
+            return invoice
+    return None
 
 
 def _month_start() -> datetime:

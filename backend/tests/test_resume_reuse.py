@@ -8,8 +8,9 @@ from sqlalchemy.orm import sessionmaker
 
 from app import models  # noqa: F401 - register tables
 from app.database import Base
-from app.models import Candidate, Job, User
+from app.models import Candidate, Job, ScreenedProfile, User
 from app.rag import pipeline
+from app.routers import screening
 
 PARSED = {
     "candidate_name": "Asha", "applied_role": "Dev", "email": "a@b.com", "phone": "1", "location": "Pune",
@@ -90,3 +91,57 @@ def test_long_risk_text_fits_the_short_candidate_columns(env):
     pipeline.screen_candidate(db, first.id)
     db.refresh(first)
     assert first.risk == "High" and len(first.risk) <= 50
+
+
+def test_same_name_different_resume_details_are_not_merged(env):
+    db, (first, _), _ = env
+    first.file_path = "CL1/JOB-1/one.pdf"
+    first.name = "Alex Smith"
+    first.email = None
+    first.skills = ["Python"]
+    db.commit()
+
+    row = ScreenedProfile(
+        row_id=str(uuid.uuid4()),
+        client_id="CL1",
+        candidate_name="Alex Smith",
+        file_path="CL1/JOB-2/two.pdf",
+        email=None,
+    )
+    data = {"name": "Alex Smith", "email": None, "file_path": "CL1/JOB-2/two.pdf", "skills": None, "education": None, "experience_history": None}
+
+    merged = screening._merge_stored_profile_details(db, data, "CL1", [first])
+    assert merged["skills"] is None
+    assert merged["education"] is None
+    assert merged["experience_history"] is None
+
+
+def test_exact_duplicate_resume_is_detected_by_content_hash(env):
+    _, _, _ = env
+    first = b"%PDF-1.4 first resume"
+    duplicate = b"%PDF-1.4 first resume"
+    different = b"%PDF-1.4 second resume"
+
+    assert screening._find_incoming_duplicate([first, duplicate]) == (0, 1, screening._resume_sha256(first))
+    assert screening._find_incoming_duplicate([first, different]) is None
+
+
+def test_exact_file_match_still_merges_existing_details(env):
+    db, (first, _), _ = env
+    first.file_path = "CL1/JOB-1/same.pdf"
+    first.skills = ["Python"]
+    first.education = ["B.Tech"]
+    first.experience_history = [{"designation": "Developer"}]
+    db.commit()
+
+    data = {
+        "name": "Alex Smith",
+        "email": None,
+        "file_path": "CL1/JOB-1/same.pdf",
+        "skills": None,
+        "education": None,
+        "experience_history": None,
+    }
+    merged = screening._merge_stored_profile_details(db, data, "CL1", [first])
+    assert merged["skills"] == ["Python"]
+    assert merged["education"][0]["degree"] == "B.Tech"

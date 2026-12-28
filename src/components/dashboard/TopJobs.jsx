@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Briefcase, Code2 } from 'lucide-react';
+import { ArrowUpRight, Briefcase } from 'lucide-react';
 import Card, { CardHeader } from '../ui/Card';
 import Badge from '../ui/Badge';
 import { getStatusColor } from '../../utils/helpers';
@@ -77,8 +77,8 @@ export default function TopJobs() {
                 className="w-full rounded-xl border border-slate-200/80 bg-white p-3 hover:border-indigo-200 hover:bg-indigo-50/30 transition-colors text-left"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
-                    <Code2 className="w-4 h-4 text-indigo-600" strokeWidth={1.8} />
+                  <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-indigo-50 text-indigo-600`}>
+                    <Briefcase className="w-4 h-4" strokeWidth={1.8} />
                   </span>
                   <div className="min-w-0">
                     <p className="text-ui font-semibold text-slate-900 truncate">{job.title}</p>

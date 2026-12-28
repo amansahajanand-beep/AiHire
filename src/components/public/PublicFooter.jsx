@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 
 import { FOOTER_COLUMNS } from '../../config/site';
+import { preloadFor } from '../../lazyPages';
 
 const linkClass = 'bounce-link inline-flex items-center text-[13px] leading-snug font-medium text-slate-900 hover:text-indigo-700';
 
@@ -27,7 +28,7 @@ const SOCIALS = [
   },
   {
     label: 'LinkedIn',
-    href: 'https://www.linkedin.com/',
+    href: 'https://www.linkedin.com/showcase/hirescop/',
     icon: (
       <svg {...fill}><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" /></svg>
     ),
@@ -175,6 +176,22 @@ export default function PublicFooter() {
       return next;
     });
 
+  // Phones have no hover, so a tapped page would only start downloading at the tap. Fetch the footer's pages as soon as
+  // the footer comes near the screen (not when the visitor asked the browser to save data).
+  const footer = useRef(null);
+  useEffect(() => {
+    const el = footer.current;
+    if (!el || typeof IntersectionObserver === 'undefined' || navigator.connection?.saveData) return undefined;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      [...FOOTER_COLUMNS.flatMap((col) => col.items.map((item) => item.to)), '/privacy-policy', '/terms-and-conditions']
+        .forEach((to) => to && preloadFor(to));
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const handleHashClick = (to) => {
     if (!to?.startsWith('/#')) return;
     const targetHash = to.slice(1);
@@ -198,7 +215,7 @@ export default function PublicFooter() {
     );
 
   return (
-    <footer className="mt-10 overflow-x-clip border-t border-slate-200 bg-[#F8F7FE]">
+    <footer ref={footer} className="mt-10 overflow-x-clip border-t border-slate-200 bg-[#F8F7FE]">
       <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-10 pb-6">
         <BrandBlock className="text-left" />
 

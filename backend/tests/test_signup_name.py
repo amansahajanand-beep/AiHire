@@ -154,3 +154,11 @@ def test_other_signup_checks_still_apply(env):
     assert client.post("/api/auth/register", json=bad).status_code == 422
     bad = body("John Smith", email="not-an-email")
     assert client.post("/api/auth/register", json=bad).status_code == 422
+
+
+def test_signup_stores_the_phone_number_and_refuses_a_bad_one(env):
+    client, db = env[0], env[1]
+    body = {"name": "Phone Tester", "email": "phone@example.com", "password": "secret123", "phone": "+91123"}
+    assert client.post("/api/auth/register", json=body).status_code == 400
+    assert client.post("/api/auth/register", json={**body, "phone": "+919876543210"}).status_code == 201
+    assert db().query(User).filter(User.email == "phone@example.com").one().phone == "+919876543210"

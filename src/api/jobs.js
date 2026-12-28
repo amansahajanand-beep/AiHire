@@ -30,6 +30,11 @@ export async function generateJobDescription(prompt) {
   return apiPostJson('/api/jobs/generate', { prompt });
 }
 
+/** AI skill suggestions for a job title; `skills` is what is already required, so it is left out. */
+export async function suggestSkills({ title, experience, skills }) {
+  return apiPostJson('/api/jobs/suggest-skills', { title, experience, skills });
+}
+
 export async function getJob(jobId) {
   const job = await apiGet(`/api/jobs/${jobId}`);
   return mapJob(job);

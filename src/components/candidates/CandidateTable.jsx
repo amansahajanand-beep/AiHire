@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Clock3, UserCheck, UserX } from 'lucide-react';
-import { getInitials, formatDate, parseServerDate, humanReviewLabel, decisionNote, isScreeningFailed, SCREENING_FAILED } from '../../utils/helpers';
+import { getInitials, formatDate, parseServerDate, humanReviewLabel, reviewLabel, decisionNote, isScreeningFailed, SCREENING_FAILED } from '../../utils/helpers';
 import { BUCKET_STYLE, recommendationBucket } from '../../utils/recommendation';
 import HumanReviewLabel from './HumanReviewLabel';
 
@@ -34,7 +34,7 @@ export function candidateCsvRow(candidate) {
     candidate.job,
     candidate.score,
     isScreeningFailed(candidate) ? SCREENING_FAILED : statusDisplay[candidate.status] || candidate.status,
-    humanReviewLabel(candidate.humanEvaluation),
+    reviewLabel(candidate.humanEvaluation, decisionNote(candidate)),
     formatDate(candidate.screenedOn),
     formatTime(candidate.screenedOn),
     candidate.isDuplicate ? 'Duplicate' : formatScreeningStatus(candidate.screeningStatus),
@@ -62,7 +62,7 @@ const REVIEW_STYLE = {
   'N/A': { icon: Clock3, color: 'text-slate-500' },
 };
 
-const TH = 'text-center py-2.5 px-4';
+const TH = 'text-center py-3.5 px-4';
 
 // Score colours on this page: green from 70%, amber 60-69%, red below 60%.
 function scoreTone(score) {
@@ -71,21 +71,24 @@ function scoreTone(score) {
   return { chip: 'bg-red-50 text-red-700' };
 }
 
-export default function CandidateTable({ candidates, showJob = true, showScreenedOn = false }) {
+export default function CandidateTable({ candidates, showJob = true, showScreenedOn = false, minRows = 0 }) {
   const navigate = useNavigate();
+  // Blank rows that keep the box the same height when a page holds fewer candidates than a full one.
+  const blankRows = candidates.length > 0 ? Math.max(0, minRows - candidates.length) : 0;
+  const columns = showScreenedOn ? 7 : 6;
 
   return (
     <div data-tour="candidates-table" className="overflow-x-auto rounded-xl border border-slate-300 bg-white">
       <table className="w-full min-w-[1000px] [&_th]:border-r [&_td]:border-r [&_th]:border-slate-200/80 [&_td]:border-slate-200/80 [&_th:last-child]:border-r-0 [&_td:last-child]:border-r-0">
         <thead>
-          <tr className="border-b border-slate-300 bg-slate-100 [&_th]:bg-slate-100 [&_th]:text-slate-900">
-            <th className={`${TH} px-5 !text-left`}>{showJob ? 'Candidate · Applied For' : 'Candidate'}</th>
+          <tr className="border-b-2 border-indigo-200 bg-indigo-50 [&_th]:!bg-indigo-50 [&_th]:!text-sm [&_th]:!font-bold [&_th]:!text-indigo-900 [&_th]:whitespace-nowrap [&_th]:!border-indigo-100">
+            <th className={`${TH} px-5`}>{showJob ? 'Candidate · Applied For' : 'Candidate'}</th>
             <th className={TH}>Match Score</th>
             <th className={TH}>Recommendation</th>
             <th className={TH}>Human Review</th>
             {showScreenedOn && <th className={TH}>Screened On</th>}
             <th className={TH}>Status</th>
-            <th className="text-center py-2.5 px-5">Action</th>
+            <th className="text-center py-3.5 px-5">Action</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200">
@@ -153,6 +156,20 @@ export default function CandidateTable({ candidates, showJob = true, showScreene
               </tr>
             );
           })}
+          {Array.from({ length: blankRows }, (_, i) => (
+            <tr key={`blank-${i}`} aria-hidden="true" data-blank-row>
+              {Array.from({ length: columns }, (_, col) => (
+                <td key={col} className="py-2 px-4">
+                  {col === 0 && (
+                    <div className="invisible">
+                      <p className="text-ui">&nbsp;</p>
+                      <p className="text-meta">&nbsp;</p>
+                    </div>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

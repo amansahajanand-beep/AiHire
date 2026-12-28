@@ -36,7 +36,7 @@ const typeMeta = {
 };
 const TYPE_ORDER = ['screened', 'shortlisted', 'rejected', 'upload', 'job', 'review'];
 const TAB_ORDER = ['screened', 'shortlisted', 'rejected', 'upload', 'job', 'review'];
-const VISIBLE_PER_DAY = 6;
+const VISIBLE_PER_DAY = 10;
 const FEED_LIMIT = 1000; // the most events the server returns per request
 const IST = 'Asia/Kolkata';
 

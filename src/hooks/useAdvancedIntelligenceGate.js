@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getStoredUser, setAuthSession } from '../api/config';
 import { fetchMe } from '../api/auth';
-import { fetchInvoices } from '../api/billing';
+import { fetchInvoices, BILLING_UPDATED } from '../api/billing';
 import { getPlanInfo } from '../utils/planInfo';
-import { addonsFromInvoices } from '../components/billing/PurchasedAddons';
+import { addonsFromInvoices } from '../utils/advancedIntelligenceAddon.js';
 
 // Plans whose candidate actions (Shortlist, Move to Review, Reject, Edit Note) need the Advanced Intelligence add-on.
 const GATED_PLANS = ['free', 'starter', 'growth', 'enterprise'];
@@ -18,6 +18,13 @@ const GATED_PLANS = ['free', 'starter', 'growth', 'enterprise'];
 export default function useAdvancedIntelligenceGate() {
   const [account, setAccount] = useState(getStoredUser());
   const [invoices, setInvoices] = useState(null);
+  const [purchases, setPurchases] = useState(0); // counts purchases made on this page, to read the invoices again
+
+  useEffect(() => {
+    const onPurchase = () => setPurchases((n) => n + 1);
+    window.addEventListener(BILLING_UPDATED, onPurchase);
+    return () => window.removeEventListener(BILLING_UPDATED, onPurchase);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -50,19 +57,20 @@ export default function useAdvancedIntelligenceGate() {
     return () => {
       alive = false;
     };
-  }, [isGated]);
+  }, [isGated, purchases]);
 
   // The Free plan has no Advanced Intelligence add-on at all (the Pricing page lists no add-on price for it and the server refuses
   // the purchase), so a Free account never counts as having it, even if an add-on invoice somehow exists on the account.
   const advancedActive = planId !== 'free' && addonsFromInvoices(invoices || []).some((a) => a.active);
-  // Free and Starter do not include 100-Point Evaluation (the Pricing page marks it with a cross); only the add-on unlocks it.
+  // Every plan includes the 100-Point Evaluation (the pricing sheet), so it is never locked.
   // Stays locked until the invoices have loaded, so the scores never flash up for an account that has not bought it.
-  const evaluationLocked = (planId === 'free' || planId === 'starter') && !advancedActive;
+  const evaluationLocked = false;
   // Free also keeps the Missing / Weak Areas findings and the Interview Questions behind the add-on (the Executive Summary
   // stays open: the Pricing page lists it as included in Free). Same wait-for-invoices rule as above.
-  const freeLocked = planId === 'free' && !advancedActive;
+  const strengthsLocked = ['free', 'starter', 'enterprise'].includes(planId) && !advancedActive; // Candidate Strengths
+  const careerLocked = GATED_PLANS.includes(planId) && !advancedActive; // Career Progression
   // Every plan keeps the Missing / Weak Areas findings (Risk / Gap Flags) and the Interview Questions behind the add-on: the
   // Pricing page sells them as part of Advanced Intelligence (Growth and Enterprise already have 100-Point Evaluation).
   const weakAreasLocked = GATED_PLANS.includes(planId) && !advancedActive;
-  return { showPremiumBadge: isGated && invoices !== null && !advancedActive, evaluationLocked, freeLocked, weakAreasLocked, planId };
+  return { showPremiumBadge: isGated && invoices !== null && !advancedActive, evaluationLocked, strengthsLocked, careerLocked, weakAreasLocked, planId, advancedActive };
 }

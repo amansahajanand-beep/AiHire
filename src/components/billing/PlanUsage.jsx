@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, FileText, Layers, Users, ArrowUpRight, Sparkles } from 'lucide-react';
+import { Briefcase, FileText, Layers, Users, ArrowUpRight, Sparkles, PlusCircle } from 'lucide-react';
 import { getPlanInfo } from '../../utils/planInfo';
 import ExtraProfiles, { extraProfilePrice } from './ExtraProfiles';
 import { fetchScreeningUsage } from '../../api/resume';
@@ -105,16 +105,38 @@ export default function PlanUsageTiles({ plan, usage = {}, className = '' }) {
         );
       })}
     </div>
-    {(exhausted || low || (info.id === 'starter' && extraPrice != null)) && <div ref={extraRef} data-extra-flash={flash ? 'on' : undefined} className={`mt-3.5 rounded-2xl ${flash ? 'extra-flash' : ''}`}><ExtraProfiles planId={info.id} low={low} usedUp={exhausted} /></div>}
+    {(exhausted || low || (['starter', 'growth'].includes(info.id) && extraPrice != null)) && <div ref={extraRef} data-extra-flash={flash ? 'on' : undefined} className={`mt-3.5 rounded-2xl ${flash ? 'extra-flash' : ''}`}><ExtraProfiles planId={info.id} low={low} usedUp={exhausted} /></div>}
+    {/* Enterprise has no fixed price per extra profile (it is quoted by volume), so its box leads to sales. */}
+    {info.id === 'enterprise' && (
+      <div data-enterprise-screenings className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/60 p-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="w-9 h-9 rounded-xl bg-white border border-indigo-100 flex items-center justify-center shrink-0">
+            <PlusCircle className="w-4 h-4 text-indigo-600" strokeWidth={1.8} />
+          </span>
+          <div className="min-w-0">
+            <h3 className="card-title">Need More Profile Screenings?</h3>
+            <p className="mt-1 text-ui text-slate-600">For higher monthly screening volumes, contact us for a quote.</p>
+          </div>
+        </div>
+        <Link
+          to="/contact-us"
+          className="btn-3d btn-primary-3d inline-flex h-11 w-full items-center justify-center rounded-xl px-6 text-ui font-semibold text-white sm:w-auto"
+          style={{ background: 'linear-gradient(180deg, #7B5CF0 0%, #6B47E6 100%)' }}
+        >
+          Contact Us
+        </Link>
+      </div>
+    )}
     </div>
   );
 }
 
-/** Dashboard card: current plan name + status, the four limits, and an upgrade link for plans below the top one. */
-export function PlanUsageCard({ plan, status, usage }) {
+/** Dashboard card: current plan name + status, the four limits, and an upgrade action where appropriate. */
+export function PlanUsageCard({ plan, status, usage, showGrowthUpgrade = false }) {
   const info = getPlanInfo(plan);
   const navigate = useNavigate();
   const active = !status || String(status).toLowerCase() === 'active';
+  const showUpgradeButton = info.isFree || info.id === 'starter' || (info.id === 'growth' && showGrowthUpgrade);
   return (
     <section id="plan-usage" data-tour="dash-plan" className="scroll-mt-20 rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-indigo-50/40 p-5 sm:p-6 shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -129,18 +151,21 @@ export function PlanUsageCard({ plan, status, usage }) {
             </span>
           )}
         </div>
-        {info.isFree || info.id === 'starter' ? (
-          // Free and Starter: a filled button (it navigates, so the address is not shown in the status bar on hover).
+        {showUpgradeButton ? (
+          // Use a button for Free/Starter and for Growth without Advanced Intelligence.
           <button
             type="button"
             onClick={() => navigate('/pricing')}
             data-upgrade-plan
-            className="btn-3d btn-primary-3d inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-ui font-semibold text-white hover:bg-indigo-700 lg:h-9"
+            style={info.id === 'growth' ? { '--btn-rim': '#4527b8', '--btn-glow': 'rgba(107, 71, 230, 0.7)', backgroundImage: 'linear-gradient(135deg, #6B47E6 0%, #8B5CF6 55%, #A78BFA 100%)' } : undefined}
+            className={info.id === 'growth'
+              ? 'see-plans-btn btn-grad-3d inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-ui font-semibold text-white transition-[transform,filter,box-shadow] hover:-translate-y-px active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 lg:h-9'
+              : 'btn-3d btn-primary-3d inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-ui font-semibold text-white hover:bg-indigo-700 lg:h-9'}
           >
             <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
             Upgrade Plan
           </button>
-        ) : !info.isTop && (
+        ) : !info.isTop && info.id !== 'growth' && (
           <Link to="/pricing" className="inline-flex items-center gap-1 text-meta font-semibold text-indigo-600 hover:text-indigo-700">
             Upgrade Plan <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>

@@ -41,9 +41,10 @@ export default function useCandidates(initialParams = {}) {
     jobOptions: (jobs || []).map((j) => ({ value: j.id, label: `${j.title} (${j.jobCode})` })),
     statusOptions: [
       'All',
-      'Highly Recommended',
+      'Recommended',
       'Shortlisted',
       'Human Review',
+      'Note Added',
       'Pending',
       'Not Recommended',
       'Rejected',

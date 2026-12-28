@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Users } from 'lucide-react';
-import { fetchAdminUser } from '../../api/admin';
+import { createEnterpriseInvoice, fetchAdminUser } from '../../api/admin';
 import { ErrorBox, HOW_ENDED, PageHeader, PlanBadge, SESSION_NOTE, SessionBadge, Spinner, StateBadge, VerifiedBadge, cardCls, fmtDate, fmtDateTime, fmtTime, logoutText, sessionDuration } from '../../components/admin/adminUi';
 
 function Rows({ rows }) {
@@ -18,6 +18,73 @@ function Rows({ rows }) {
 }
 const Card = ({ title, children }) => <section className={`${cardCls} min-w-0 p-5`}><h2 className="card-title">{title}</h2>{children}</section>;
 const lim = (v) => (v == null ? 'Unlimited' : v);
+
+const inputCls = 'mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-ui text-slate-900 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-200';
+const todayInput = () => { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+/** Enterprise has no online checkout: after the customer has paid, the agreed amount and period are recorded here. */
+function EnterpriseInvoiceCard({ userId, name, onCreated }) {
+  const [amount, setAmount] = useState('');
+  const [months, setMonths] = useState('12');
+  const [start, setStart] = useState(todayInput);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const whole = (v) => (/^\d+$/.test(v.trim()) ? Number(v) : NaN);
+  const rupees = whole(amount);
+  const count = whole(months);
+
+  const change = (set) => (e) => { set(e.target.value); setConfirming(false); setError(''); };
+  const review = (e) => {
+    e.preventDefault();
+    if (!(rupees >= 1 && rupees <= 100000000)) return setError('Enter the amount in whole rupees, for example 25000.');
+    if (!(count >= 1 && count <= 36)) return setError('Months must be from 1 to 36.');
+    if (!start) return setError('Choose the start date.');
+    setError('');
+    return setConfirming(true);
+  };
+  const create = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await createEnterpriseInvoice(userId, { amount: rupees, months: count, start_date: start });
+      onCreated();
+    } catch (err) {
+      setError(err.message || 'Could not create the invoice.');
+      setConfirming(false);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section data-enterprise-invoice className={`${cardCls} min-w-0 p-5 lg:col-span-2`}>
+      <h2 className="card-title">Enterprise invoice</h2>
+      <p className="mt-1 text-meta text-slate-500">Use this only after the customer has paid. It adds the invoice to their account and activates the Enterprise plan. It cannot be undone here.</p>
+      <form onSubmit={review} noValidate className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <label className="text-meta font-medium text-slate-600">Amount paid (₹)
+          <input name="amount" inputMode="numeric" value={amount} onChange={change(setAmount)} disabled={busy} className={inputCls} />
+        </label>
+        <label className="text-meta font-medium text-slate-600">Start date
+          <input name="start_date" type="date" value={start} onChange={change(setStart)} disabled={busy} className={inputCls} />
+        </label>
+        <label className="text-meta font-medium text-slate-600">Months (28 days each)
+          <input name="months" inputMode="numeric" value={months} onChange={change(setMonths)} disabled={busy} className={inputCls} />
+        </label>
+        {!confirming && <button type="submit" data-invoice-review className="h-10 rounded-xl bg-indigo-600 px-4 text-ui font-semibold text-white hover:bg-indigo-700 sm:justify-self-start">Create invoice</button>}
+      </form>
+      {confirming && (
+        <div className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
+          <p className="text-ui text-slate-800">Create a paid invoice of <strong>₹{rupees.toLocaleString('en-IN')}</strong> for <strong>{name}</strong>, {count} {count === 1 ? 'month' : 'months'} from {fmtDate(start)}?</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" data-invoice-confirm onClick={create} disabled={busy} className="h-10 rounded-xl bg-indigo-600 px-4 text-ui font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Creating...' : 'Yes, create it'}</button>
+            <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-ui font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="mt-3 text-ui text-red-600">{error}</p>}
+    </section>
+  );
+}
 
 export default function AdminUserDetail() {
   const { id } = useParams();
@@ -79,6 +146,7 @@ export default function AdminUserDetail() {
             </ul>
           )}
         </Card>
+        {p.account_type === 'Owner' && <EnterpriseInvoiceCard key={p.id} userId={p.id} name={p.name} onCreated={load} />}
         <section className={`${cardCls} min-w-0 p-5 lg:col-span-2`}>
           <h2 className="card-title">User activity</h2>
           <Rows rows={[['Registered', fmtDateTime(p.created_at)], ['Last recorded activity', lh.last_activity_at ? fmtDateTime(lh.last_activity_at) : 'None recorded'], ['Recorded sessions', lh.total], ['Active sessions', lh.active_sessions]]} />

@@ -57,8 +57,8 @@ export default function AdvancedIntelligenceDialog({ onClose, planId = 'enterpri
         </div>
         <p className="mt-1 text-ui text-slate-600">{isFree ? (message || 'Upgrade to a paid plan to unlock deeper candidate reports.') : `Add deeper candidate reports to your ${planName} plan.`}</p>
         <ul className="mt-4 space-y-2 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 text-ui text-slate-800">
-          {/* Starter does not include 100-Point Evaluation, so for Starter it is listed too, on the last line. Other plans list the other three. */}
-          {(planId === 'starter' ? [...ADVANCED.items.slice(1), ADVANCED.items[0]] : ADVANCED.items.slice(1)).map((item) => (
+          {/* Only Growth includes Candidate Strengths; every other plan gets it from the add-on. */}
+          {(planId === 'growth' ? ADVANCED.items.slice(1) : ['Candidate Strengths', ...ADVANCED.items.slice(1)]).map((item) => (
             <li key={item} className="flex items-start gap-2">
               <Check className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
               <span>{item}</span>

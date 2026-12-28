@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, Pause, Play, BarChart3, Briefcase, Building2, ClipboardCheck, FileSearch, Files, Flag,
@@ -9,6 +9,7 @@ import { ROUTE_TITLES } from '../../config/routeTitles';
 import { Faq, Reviews } from '../Landing';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
+import HeadJsonLd from '../../components/seo/HeadJsonLd';
 
 const WRAP = 'w-[92%] max-w-[1200px] mx-auto';
 
@@ -104,7 +105,7 @@ const TESTIMONIALS = [
 
 const FAQ_PAIRS = [
   ['1. What is AI resume screening software and how does it help?', 'AI resume screening software compares candidate resumes with job requirements. HireScop then provides each applicant with a ‘match’ score (between 0 and 100) together with relevant information. Identify suitable profiles faster and save time when screening resumes.'],
-  ['2. Is HireScop\'s AI resume screening software free to use?', 'Yes, HireScop offers a Free plan with 10 profile screenings per month and no credit card required. If you need AI resume screening software free of cost, start with Candidate Reports, Executive Summaries and Candidate Strengths. Upgrade for more screenings and advanced insights.'],
+  ['2. Is HireScop\'s AI resume screening software free to use?', 'Yes, HireScop offers a Free plan with 10 profile screenings per month and no credit card required. If you need AI resume screening software free of cost, start with Eligibility Scores, Executive Summaries and 100-Point Evaluation. Upgrade for more screenings and advanced insights.'],
   ['3. How does an AI resume scanner read and score a resume?', 'An AI resume scanner extracts skills, experience and qualifications from resumes. HireScop\'s AI resume scanning tool compares these details with job requirements and assigns a match score. AI screening of resume details supports candidate evaluation, while Recruiters then check key details relating to candidates.'],
   ['4. Can I use HireScop as an AI CV screening tool?', 'Yes, HireScop works as an AI CV screening tool to compare CVs with job requirements. Start with the Free plan if you need CV screening software free to test. Examine reports and key points for real candidate profiles.'],
   ['5. How is an AI-powered resume screening tool different from basic resume scanning software?', 'Basic resume scanning software mainly identifies matching keywords. An AI-powered resume screening tool like HireScop compares candidate skills, qualifications and experience with job requirements. It provides match scores and supporting reports to help recruiters evaluate suitable candidates and make hiring decisions.'],
@@ -173,7 +174,7 @@ function Hero() {
           <div className="flex justify-center">
             <span className="inline-flex h-8 items-center gap-2 rounded-full border border-violet-200 bg-white px-3.5 text-[12px] font-semibold text-violet-700 shadow-sm"><Sparkles className="h-3.5 w-3.5" /> AI Resume Screening Software</span>
           </div>
-          <h1 className="mt-6 text-balance text-[40px] font-extrabold leading-[1.08] tracking-[-0.035em] text-slate-950">
+          <h1 className="mt-6 text-balance text-[33.92px] sm:text-[48.76px] lg:text-[52px] font-extrabold leading-[1.08] tracking-[-0.035em] text-slate-950">
             <Hl text="AI Resume Screening Software for Faster & Smarter Hiring" word="AI Resume Screening Software" />
           </h1>
           <p className={`mx-auto mt-6 max-w-[680px] ${LEAD}`}>
@@ -738,7 +739,7 @@ const PRODUCT_JSON_LD = {
   image: SHARE_IMAGE.url,
   brand: { '@type': 'Brand', name: 'HireScop' },
   offers: [
-    offer('Free', '10 profile screenings per month. Candidate Report, Executive Summary and Candidate Strengths. No card needed.', '0'),
+    offer('Free', '10 profile screenings per month. Eligibility Score, Executive Summary and 100-Point Evaluation. No card needed.', '0'),
     offer('Starter', '100 profile screenings per month. Extra profiles at ₹15 each.', '699'),
     offer('Growth', '300 profile screenings per month. 100-Point Evaluation included. Extra profiles at ₹10 each.', '1599'),
     offer('Enterprise', '1,000+ profile screenings per month. Starting price. Cost per profile falls as volume grows.', '6000'),
@@ -762,28 +763,13 @@ const FAQ_JSON_LD = {
   })),
 };
 
-// One JSON-LD block, indented so it is easy to read in DevTools, with an HTML comment above it saying which schema it is.
-function JsonLd({ schema }) {
-  const label = schema['@type'];
-  const addLabel = useCallback(
-    (el) => {
-      if (!el || !el.parentNode) return;
-      const prev = el.previousSibling;
-      if (prev && prev.nodeType === 8) return;
-      el.parentNode.insertBefore(document.createComment(` Structured data (${label}) `), el);
-    },
-    [label],
-  );
-  return <script ref={addLabel} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema, null, 2) }} />;
-}
-
 export default function AiResumeScreeningSoftware() {
   useDocumentMeta({ title: ROUTE_TITLES[PATH], description: META_DESCRIPTION, path: PATH, image: SHARE_IMAGE });
   useWithoutHeadTags('meta[name="keywords"]');
   return (
     <div className="min-w-0 max-w-full overflow-x-clip bg-white">
       {[PRODUCT_JSON_LD, BREADCRUMB_JSON_LD, FAQ_JSON_LD].map((schema) => (
-        <JsonLd key={schema['@type']} schema={schema} />
+        <HeadJsonLd key={schema['@type']} schema={schema} />
       ))}
       <Hero />
       <WhatIs />

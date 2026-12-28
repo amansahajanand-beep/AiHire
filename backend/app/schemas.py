@@ -18,6 +18,7 @@ class RegisterRequest(BaseModel):
     company: str | None = Field(default=None, max_length=255)
     city: str | None = Field(default=None, max_length=120)
     country: str | None = Field(default=None, max_length=120)
+    phone: str | None = Field(default=None, max_length=30)
 
     model_config = {"populate_by_name": True}
 
@@ -177,6 +178,17 @@ class JobCreate(BaseModel):
 class JobGenerateRequest(BaseModel):
     # Length and relevance are checked by app.job_prompt.check, so an empty or missing prompt gets a readable message.
     prompt: str | None = Field(default=None, max_length=2000)
+
+
+class SkillSuggestRequest(BaseModel):
+    title: str = Field(default="", max_length=255)
+    experience: str = Field(default="", max_length=255)
+    # What is already in Required Skills (comma-separated), so it is not suggested again.
+    skills: str = Field(default="", max_length=4000)
+
+
+class SkillSuggestOut(BaseModel):
+    skills: list[str] = []
 
 
 class JobGenerateOut(BaseModel):

@@ -20,13 +20,24 @@ export async function register({ name, email, password, confirmPassword, company
  * Sign-up that does NOT start a session: the new user is sent to the Thank You page and signs in from the Login page.
  * It calls the same endpoint as register() and returns the server's answer untouched (the access token in it is discarded).
  */
-export async function registerWithoutSignIn({ name, email, password, confirmPassword, company, city, country }) {
-  return apiPostJson('/api/auth/register', { name, email, password, confirmPassword, company, city, country });
+export async function registerWithoutSignIn({ name, email, password, confirmPassword, company, city, country, phone }) {
+  return apiPostJson('/api/auth/register', { name, email, password, confirmPassword, company, city, country, phone });
 }
 
 /** Login — matches frontend fields: email, password */
+// Spaces (also invisible ones) that come along when a password is copied from a chat or a document.
+const PASTED_EDGES = /^[\s\u200B-\u200D\uFEFF]+|[\s\u200B-\u200D\uFEFF]+$/g;
+
 export async function login({ email, password }) {
-  const data = await apiPostJson('/api/auth/login', { email, password });
+  let data;
+  try {
+    data = await apiPostJson('/api/auth/login', { email, password });
+  } catch (err) {
+    // Tried as typed first, so a password that really starts or ends with a space keeps working.
+    const trimmed = password.replace(PASTED_EDGES, '');
+    if (err?.status !== 401 || !trimmed || trimmed === password) throw err;
+    data = await apiPostJson('/api/auth/login', { email, password: trimmed });
+  }
   setAuthSession(data);
   return data;
 }

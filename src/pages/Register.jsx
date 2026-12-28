@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Upload, FileSearch, Zap, UserCheck, Mail, Lock, User, Building2, MapPin, Globe, Sparkles,
+  Upload, FileSearch, Zap, UserCheck, Mail, Lock, User, Building2, MapPin, Globe, Sparkles, AlertCircle,
 } from 'lucide-react';
 import { registerWithoutSignIn } from '../api/auth';
 import { ROUTE_TITLES } from '../config/routeTitles';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
 import useNoindex from '../hooks/useNoindex';
+import PhoneNumberInput from '../components/ui/PhoneNumberInput';
+import { DEFAULT_PHONE_COUNTRY_CODE, phoneNumberError, phoneToE164 } from '../utils/phoneNumber';
 import PasswordEyeButton from '../components/auth/PasswordEyeButton';
 import { PASSWORD_INPUT_PROPS } from '../components/auth/passwordInputProps';
 import { FULL_NAME_MESSAGE, normaliseFullName, validateFullName } from '../utils/fullName';
@@ -21,6 +23,12 @@ const REGISTER_SEO = {
 };
 
 const PASSWORD_ONLY_SPACES = 'Password cannot contain only spaces.';
+
+// every field on this form is required; the star is only for the eye (screen readers get the field's own messages)
+const Required = () => <span aria-hidden="true" className="ml-0.5 text-red-600">*</span>;
+
+// the form is taller than small screens: bring a new error message into view
+const showError = (el) => el?.scrollIntoView({ block: 'nearest' });
 
 export default function Register() {
   useDocumentMeta(REGISTER_SEO);
@@ -40,40 +48,68 @@ export default function Register() {
     confirmPassword: '',
   });
   const [error, setError] = useState('');
+  const [phoneCountryCode, setPhoneCountryCode] = useState(DEFAULT_PHONE_COUNTRY_CODE);
+  const [phone, setPhone] = useState('');
   const [nameError, setNameError] = useState('');
   const [loading, setLoading] = useState(false);
+  // the fields the current error message is about: drawn red, and the first one gets the cursor
+  const [badFields, setBadFields] = useState([]);
+  const fail = (message, ...fields) => { setError(message); setBadFields(fields); };
+  const fixing = (field) => {
+    if (!badFields.includes(field)) return;
+    setBadFields(badFields.filter((f) => f !== field));
+    setError('');
+  };
+  useEffect(() => {
+    if (badFields.length) document.querySelector('form [data-invalid="true"] input')?.focus();
+  }, [badFields.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleChange = (e) => {
     if (e.target.name === 'name') setNameError('');
+    fixing(e.target.name);
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    fail('');
     const nameProblem = validateFullName(form.name);
     if (nameProblem) {
       setNameError(nameProblem);
       return;
     }
-    if (!form.company.trim() || !form.city.trim() || !form.country.trim()) {
-      setError('Please enter your company, city and country');
+    if (!form.email.trim()) {
+      fail('Please enter your work email', 'email');
+      return;
+    }
+    const phoneProblem = phone ? phoneNumberError(phoneCountryCode, phone) : 'Please enter your phone number';
+    if (phoneProblem) {
+      fail(phoneProblem, 'phone');
+      return;
+    }
+    const empty = ['company', 'city', 'country'].filter((f) => !form[f].trim());
+    if (empty.length) {
+      fail('Please enter your company, city and country', ...empty);
       return;
     }
     // Spaces, tabs or line breaks alone are not a password. This only decides whether to refuse; the password itself is sent
-    // exactly as typed (an empty one still gets the server's existing "at least 6 characters" message).
+    // exactly as typed.
     if (form.password.length > 0 && form.password.trim() === '') {
-      setError(PASSWORD_ONLY_SPACES);
+      fail(PASSWORD_ONLY_SPACES, 'password');
+      return;
+    }
+    if (form.password.length < 6) {
+      fail('Password must be at least 6 characters', 'password');
       return;
     }
     if (form.password !== form.confirmPassword) {
-      setError('Passwords do not match');
+      fail('Passwords do not match', 'confirmPassword');
       return;
     }
     setLoading(true);
     try {
       // The name is sent without stray spaces around it (the server trims too).
-      const data = await registerWithoutSignIn({ ...form, name: normaliseFullName(form.name) });
+      const data = await registerWithoutSignIn({ ...form, name: normaliseFullName(form.name), phone: phoneToE164(phoneCountryCode, phone) });
       // The user is not signed in; the Thank You page gets the email and only what the server really confirmed.
       navigate('/thank-you', {
         replace: true,
@@ -82,7 +118,10 @@ export default function Register() {
     } catch (err) {
       // The server applies the same name rule; show its answer under the field like the page does.
       if (err.message === FULL_NAME_MESSAGE) setNameError(err.message);
-      else setError(err.message || 'Registration failed');
+      else {
+        const message = err.message || 'Registration failed';
+        fail(message, ...['email', 'phone', 'password'].filter((f) => message.toLowerCase().includes(f)).slice(0, 1));
+      }
     } finally {
       setLoading(false);
     }
@@ -104,60 +143,71 @@ export default function Register() {
             <p className="text-[13px] text-slate-500 mt-1.5 mb-6">Get started with your free account</p>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Full name</label>
+              <div data-invalid={!!nameError}>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Full name<Required /></label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
                   <input name="name" value={form.name} onChange={handleChange} placeholder="John Doe" autoComplete="name" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'full-name-error' : undefined} className={`w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 ${nameError ? 'border-red-400 focus:ring-red-100 focus:border-red-400' : 'border-slate-200 focus:ring-indigo-200 focus:border-indigo-400'}`} />
                 </div>
                 {nameError && <p id="full-name-error" role="alert" className="mt-1.5 text-[11.5px] text-red-600">{nameError}</p>}
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Work email</label>
+              <div data-invalid={badFields.includes('email')}>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Work email<Required /></label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
                   <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="you@company.com" className="w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Company</label>
+              <div data-invalid={badFields.includes('phone')}>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Phone number<Required /></label>
+                <PhoneNumberInput countryCode={phoneCountryCode} number={phone} onCountryCodeChange={setPhoneCountryCode} onNumberChange={(v) => { fixing('phone'); setPhone(v); }} />
+              </div>
+              <div data-invalid={badFields.includes('company')}>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Company<Required /></label>
                 <div className="relative">
                   <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
                   <input name="company" value={form.company} onChange={handleChange} placeholder="Acme Inc." autoComplete="organization" required className="w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1.5">City</label>
+              <div data-invalid={badFields.includes('city')}>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">City<Required /></label>
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
                   <input name="city" value={form.city} onChange={handleChange} placeholder="Surat" autoComplete="address-level2" required className="w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Country</label>
+              <div data-invalid={badFields.includes('country')}>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Country<Required /></label>
                 <div className="relative">
                   <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
                   <input name="country" value={form.country} onChange={handleChange} placeholder="India" autoComplete="country-name" required className="w-full h-11 lg:h-10 pl-9 pr-3.5 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                 </div>
               </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Password</label>
+              <div data-invalid={badFields.includes('password')}>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Password<Required /></label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
                   <input name="password" type={showPassword ? 'text' : 'password'} {...PASSWORD_INPUT_PROPS} value={form.password} onChange={handleChange} placeholder="Create a password" className="w-full h-11 lg:h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                   <PasswordEyeButton shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Confirm password</label>
+              <div data-invalid={badFields.includes('confirmPassword')}>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">Confirm password<Required /></label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" strokeWidth={1.8} />
                   <input name="confirmPassword" type={showConfirm ? 'text' : 'password'} {...PASSWORD_INPUT_PROPS} value={form.confirmPassword} onChange={handleChange} placeholder="Confirm your password" className="w-full h-11 lg:h-10 pl-9 pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl bg-white shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" />
                   <PasswordEyeButton shown={showConfirm} onToggle={() => setShowConfirm(!showConfirm)} />
                 </div>
               </div>
+
+              {error && (
+                <p role="alert" ref={showError} className="flex items-center gap-2 rounded-xl border border-red-100 bg-red-50/50 px-3 py-2.5 text-[13px] font-medium text-red-600">
+                  <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                  {error}
+                </p>
+              )}
 
               <button
                 type="submit"
@@ -167,7 +217,6 @@ export default function Register() {
               >
                 {loading ? 'Creating account...' : 'Create Account'}
               </button>
-              {error && <p className="text-xs text-red-600 text-center">{error}</p>}
             </form>
 
             <p className="text-center text-xs text-slate-500 mt-5">

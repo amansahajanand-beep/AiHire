@@ -64,12 +64,17 @@ export default function Dashboard() {
   const planUsage = usePlanUsage();
   const planInfo = getPlanInfo(planUsage.plan);
   const isFree = planInfo.isFree;
-  // Starter without the Advanced Intelligence add-on keeps Risk / Gap Flags and Interview Questions locked, like Free.
   const gate = useAdvancedIntelligenceGate();
-  const showRiskUpsell = isFree || (gate.planId === 'starter' && gate.showPremiumBadge);
+  // Only an account without Advanced Intelligence is offered it: once the add-on is bought (Starter, Growth or Enterprise) the
+  // link goes. Free has no add-on, so it always shows there.
+  const showRiskUpsell = isFree || (['starter', 'growth', 'enterprise'].includes(gate.planId) && gate.showPremiumBadge);
   const screenings = useScreeningsLeft(planUsage.plan);
   const screeningsNoun = screenings.remaining === 1 ? 'screening' : 'screenings';
-  const goToPricing = () => navigate('/pricing');
+  const goToAdvancedIntelligence = () => navigate(
+    ['starter', 'growth', 'enterprise'].includes(gate.planId)
+      ? '/settings?section=billing&highlight=advanced-intelligence'
+      : '/pricing',
+  );
 
   useEffect(() => {
     dispatch(fetchDashboardTotals());
@@ -204,7 +209,7 @@ export default function Dashboard() {
           </p>
           <button
             type="button"
-            onClick={goToPricing}
+            onClick={() => navigate('/pricing')}
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-ui font-semibold text-white transition-colors hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 lg:min-h-9"
           >
             <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -226,12 +231,17 @@ export default function Dashboard() {
         <ScreeningChart />
         <HiringPipeline />
 
-        <RecentCandidates upsell={showRiskUpsell ? { label: 'To See Risk / Gap and Interview Questions', onClick: goToPricing } : undefined} />
+        <RecentCandidates upsell={showRiskUpsell ? { label: 'To See Risk / Gap and Interview Questions', onClick: goToAdvancedIntelligence } : undefined} />
         <TopJobs />
       </div>
 
       {/* Subscription details come after the hiring sections. */}
-      <PlanUsageCard plan={planUsage.plan} status={planUsage.status} usage={planUsage.usage} />
+      <PlanUsageCard
+        plan={planUsage.plan}
+        status={planUsage.status}
+        usage={planUsage.usage}
+        showGrowthUpgrade={gate.planId === 'growth' && gate.showPremiumBadge}
+      />
     </div>
   );
 }

@@ -88,6 +88,12 @@ export function decisionNote(candidate) {
   return own || candidate?.humanNote || '';
 }
 
+/** The Human Review text: a note added without picking a decision reads "Note Added", not "N/A". */
+export function reviewLabel(evaluation, note) {
+  const label = humanReviewLabel(evaluation);
+  return label === 'N/A' && String(note || '').trim() ? 'Note Added' : label;
+}
+
 /** Centre-crops an image file to a square and returns a small JPEG data URL (default 256px). */
 export function resizeImageToDataUrl(file, size = 256, quality = 0.85) {
   return new Promise((resolve, reject) => {

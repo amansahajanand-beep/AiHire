@@ -1,6 +1,6 @@
 
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import GuestRoute from './components/auth/GuestRoute';
 import Landing from './pages/Landing';
@@ -9,7 +9,8 @@ import AdminRoute from './components/admin/AdminRoute';
 import { PRICING_ENABLED } from './config/site';
 import {
   Login, Register, ThankYou, NotFound, Pricing, StarterPlan, AboutUs, ContactUs, PrivacyPage, TermsPage,
-  ForgotPassword, ResetPassword, VerifyEmail, AcceptInvite,
+  ForgotPassword, ResetPassword, VerifyEmail, AcceptInvite, AiResumeScreeningSoftware,
+  AiHighVolumeHiringSoftware,
 } from './lazyPages';
 
 // Signed-in app pages and rarely-visited pages load on demand.
@@ -27,16 +28,38 @@ const HiringActivity = lazy(() => import('./pages/HiringActivity'));
 const Settings = lazy(() => import('./pages/Settings'));
 const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
-const AiResumeScreeningSoftware = lazy(() => import('./pages/features/AiResumeScreeningSoftware'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
 const AdminUserDetail = lazy(() => import('./pages/admin/AdminUserDetail'));
 const AdminSubscriptions = lazy(() => import('./pages/admin/AdminSubscriptions'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminSessions = lazy(() => import('./pages/admin/AdminSessions'));
 
+function SessionExpiryRedirect() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const redirecting = useRef(false);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      if (pathname === '/login' || redirecting.current) return;
+      redirecting.current = true;
+      navigate('/login', { replace: true, state: { from: pathname } });
+    };
+    window.addEventListener('hireai:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('hireai:session-expired', handleSessionExpired);
+  }, [navigate, pathname]);
+
+  useEffect(() => {
+    if (pathname !== '/login') redirecting.current = false;
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <SessionExpiryRedirect />
       <Suspense fallback={null}>
         <Routes>
           {/* Public pages */}
@@ -50,6 +73,7 @@ export default function App() {
             )}
 
             <Route path="/features/ai-resume-screening-software" element={<AiResumeScreeningSoftware />} />
+            <Route path="/solutions/ai-high-volume-hiring-software" element={<AiHighVolumeHiringSoftware />} />
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="/contact-us" element={<ContactUs />} />
 

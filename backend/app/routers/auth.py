@@ -40,6 +40,30 @@ from app.schemas import (
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
+_SUPPORTED_PHONE_COUNTRY_CODES = {
+    "1", "7", "20", "27", "30", "31", "32", "33", "34", "39", "41", "43", "44",
+    "45", "46", "47", "48", "49", "51", "52", "54", "55", "56", "57", "60", "61",
+    "62", "63", "64", "65", "66", "81", "82", "84", "86", "90", "91", "92", "94",
+    "95", "98", "212", "213", "216", "233", "234", "251", "254", "255", "256",
+    "263", "351", "353", "358", "380", "852", "880", "886", "965", "966", "968",
+    "971", "972", "974", "977",
+}
+
+
+def _valid_profile_phone(raw: str) -> bool:
+    # Keep accepting legacy Indian numbers stored before country codes were selectable.
+    if raw.isascii() and raw.isdigit() and len(raw) == 10:
+        return True
+    if not raw.startswith("+"):
+        return False
+    digits = raw[1:]
+    if not digits.isascii() or not digits.isdigit() or not 11 <= len(digits) <= 13:
+        return False
+    for calling_code in sorted(_SUPPORTED_PHONE_COUNTRY_CODES, key=len, reverse=True):
+        if digits.startswith(calling_code):
+            return len(digits) - len(calling_code) == 10
+    return False
+
 
 def user_out(user: User) -> UserOut:
     """The user as the API returns it. A workspace member sees the plan of the workspace they work in (the owner's)."""
@@ -100,6 +124,9 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     existing = db.query(User).filter(User.email == payload.email.lower()).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
+    phone = (payload.phone or "").strip()
+    if phone and not _valid_profile_phone(phone):
+        raise HTTPException(status_code=400, detail="Enter a valid 10-digit phone number with its country code")
 
     # Ensure unique client_id
     client_id = generate_client_id()
@@ -114,6 +141,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
         company=(payload.company or "").strip() or None,
         city=(payload.city or "").strip() or None,
         country=(payload.country or "").strip() or None,
+        phone=phone or None,
         email_verified=False,
     )
     db.add(user)
@@ -268,9 +296,8 @@ def update_profile(
     if "phone" in fields:
         raw = (payload.phone or "").strip()
         if raw:
-            # Exactly 10 digits, nothing else (no +, spaces or letters).
-            if not (raw.isascii() and raw.isdigit() and len(raw) == 10):
-                raise HTTPException(status_code=422, detail="Phone number must be exactly 10 digits")
+            if not _valid_profile_phone(raw):
+                raise HTTPException(status_code=422, detail="Phone number must be exactly 10 digits with a supported country code")
             current_user.phone = raw
         else:
             current_user.phone = None

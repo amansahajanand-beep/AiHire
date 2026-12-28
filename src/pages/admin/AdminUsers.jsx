@@ -93,10 +93,11 @@ export default function AdminUsers() {
       {!error && (
         <div className={`${cardCls} overflow-hidden`} aria-busy={loading}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-ui">
+            <table className="w-full min-w-[980px] text-left text-ui">
               <thead>
                 <tr className="border-b border-slate-200">
                   <th scope="col" aria-sort={ariaSort('name')} className="px-4 py-3">{sortBtn('name', 'User')}</th>
+                  <th scope="col" className="px-4 py-3">Phone</th>
                   <th scope="col" className="px-4 py-3">Plan</th>
                   <th scope="col" className="px-4 py-3">Subscription</th>
                   <th scope="col" className="px-4 py-3">Start</th>
@@ -107,7 +108,7 @@ export default function AdminUsers() {
               </thead>
               <tbody className={loading ? 'opacity-50' : ''}>
                 {!data && loading && Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={i} className="border-b border-slate-100"><td colSpan={7} className="px-4 py-4"><div className="skeleton h-5 w-full" /></td></tr>
+                  <tr key={i} className="border-b border-slate-100"><td colSpan={8} className="px-4 py-4"><div className="skeleton h-5 w-full" /></td></tr>
                 ))}
                 {data?.items.map((u) => (
                   <tr key={u.id} className="border-b border-slate-100 hover:bg-slate-50/70">
@@ -116,6 +117,7 @@ export default function AdminUsers() {
                       <p className="text-meta text-slate-500">{u.email}</p>
                       {u.account_type === 'Member' && <p className="text-meta text-slate-500">Member of {u.workspace_owner_name}</p>}
                     </td>
+                    <td className="px-4 py-3 whitespace-nowrap tabular-nums text-slate-700">{u.phone || '—'}</td>
                     <td className="px-4 py-3"><PlanBadge plan={u.plan} planKey={u.plan_key} />{u.stored_plan && <p className="mt-0.5 text-meta text-slate-500">Stored as "{u.stored_plan}"</p>}</td>
                     <td className="px-4 py-3"><StateBadge state={u.subscription_state} planKey={u.plan_key} /></td>
                     <td className="px-4 py-3 whitespace-nowrap text-slate-700">{fmtDate(u.subscription_start)}</td>

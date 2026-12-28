@@ -24,12 +24,12 @@ export const fetchDashboardTotals = createAsyncThunk(
 
 export const fetchScreeningOverview = createAsyncThunk(
   'dashboard/fetchScreeningOverview',
-  async (arg = {}) => getScreeningOverview({ period: arg.period ?? 'week' }),
+  async (arg = {}) => getScreeningOverview({ period: arg.period ?? 'all' }),
   {
     condition: (arg, { getState }) => {
       const { overview, overviewStatus, overviewFetchedAt, overviewPeriod } = getState().dashboard;
       return shouldFetch({
-        force: arg?.force || (arg?.period ?? 'week') !== overviewPeriod,
+        force: arg?.force || (arg?.period ?? 'all') !== overviewPeriod,
         status: overviewStatus,
         fetchedAt: overviewFetchedAt,
         hasData: Array.isArray(overview) && overviewFetchedAt != null,
@@ -64,7 +64,7 @@ const initialState = {
   overviewStatus: 'idle',
   overviewError: null,
   overviewFetchedAt: null,
-  overviewPeriod: 'week',
+  overviewPeriod: 'all',
 
   pipeline: [],
   pipelineStatus: 'idle',
@@ -103,7 +103,7 @@ const dashboardSlice = createSlice({
       })
       .addCase(fetchScreeningOverview.pending, (state, action) => {
         state.overviewStatus = 'loading';
-        state.overviewPeriod = action.meta.arg?.period ?? 'week';
+        state.overviewPeriod = action.meta.arg?.period ?? 'all';
         state.overviewError = null;
       })
       .addCase(fetchScreeningOverview.fulfilled, (state, action) => {

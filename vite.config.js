@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
+import routeHeads from './scripts/route-heads.mjs'
 
 // Pages that exist in src/App.jsx.
 // Keep this list synchronized with the React Router configuration.
@@ -12,6 +13,7 @@ const VALID_ROUTES = new Set([
   '/pricing',
   '/pricing/starter',
   '/features/ai-resume-screening-software',
+  '/solutions/ai-high-volume-hiring-software',
   '/about-us',
   '/contact-us',
   '/privacy-policy',
@@ -213,7 +215,20 @@ export default defineConfig(({ mode, command }) => {
       devRouteStatus(),
       devLocalShareImage(),
       servePrerenderedPages(),
+      routeHeads(),
     ],
+
+    build: {
+      rolldownOptions: {
+        // The "b2" gives every built file a new address once, so browsers that stored a broken copy under an old name
+        // (see scripts/serve-dist.mjs) fetch it again instead of showing a blank page.
+        output: {
+          entryFileNames: 'assets/[name]-b2-[hash].js',
+          chunkFileNames: 'assets/[name]-b2-[hash].js',
+          assetFileNames: 'assets/[name]-b2-[hash][extname]',
+        },
+      },
+    },
 
     preview: {
       allowedHosts: [

@@ -59,7 +59,7 @@ export default function AppLayout() {
       </a>
       <AppSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="lg:pl-[236px] lg:pr-3 lg:py-3 lg:h-screen">
-        <div className="relative lg:h-full lg:overflow-y-auto bg-[#FBFBFC] lg:rounded-[22px] lg:border lg:border-slate-200/80 lg:shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
+        <div className="relative lg:h-full lg:overflow-y-auto lg:[scrollbar-gutter:stable] bg-[#FBFBFC] lg:rounded-[22px] lg:border lg:border-slate-200/80 lg:shadow-[0_1px_2px_rgba(18,18,28,0.04)]">
           <TopNavbar onMenuClick={() => setSidebarOpen(true)} />
           <main id="main-content" tabIndex={-1} className={`app-main scroll-mt-[72px] outline-none pt-6 pb-24 lg:pb-12 ${isDashboard ? 'px-0' : 'px-4 sm:px-6 lg:px-10'}`}>
             <div className={isDashboard ? 'mx-auto w-[90%] max-w-none' : 'mx-auto w-full max-w-[1240px]'}>

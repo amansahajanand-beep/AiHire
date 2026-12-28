@@ -642,6 +642,7 @@ def screened_to_candidate_dict(row: ScreenedProfile, job_title: str | None = Non
         "screening_status": "completed",
         "resume_filename": (row.file_path.split("/")[-1] if row.file_path else None),
         "resume_url": row.resume_url,
+        "file_path": row.file_path,
         "strengths": strengths,
         "weaknesses": weaknesses,
         "breakdown": {

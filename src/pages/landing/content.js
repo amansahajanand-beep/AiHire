@@ -172,7 +172,7 @@ export const FAQS = [
   },
   {
     q: '8. Is there a free plan or free trial?',
-    a: 'Yes. HireScop has a Free plan. You get 10 profile screenings every month, and no card is needed to start. Each profile comes with a Candidate Report, Executive Summary and Candidate Strengths. Use it to test HireScop as an AI recruiter on real CVs. When you need more profiles or deeper insights, upgrade to Starter or Growth.',
+    a: 'Yes. HireScop has a Free plan. You get 10 profile screenings every month, and no card is needed to start. Each profile comes with an Eligibility Score, Executive Summary and 100-Point Evaluation. You can also create 1 job and analyze up to 5 CVs in a single scan. Use it to test HireScop as an AI recruiter on real CVs. When you need more profiles or deeper insights, upgrade to Starter or Growth.',
   },
 ];
 

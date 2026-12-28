@@ -10,7 +10,7 @@ import { downloadCsv } from '../utils/csv';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import useCandidates from '../hooks/useCandidates';
 import { recommendationBucket } from '../utils/recommendation';
-import { humanReviewLabel, isScreeningFailed, parseServerDate } from '../utils/helpers';
+import { decisionNote, humanReviewLabel, reviewLabel, isScreeningFailed, parseServerDate } from '../utils/helpers';
 import { getExperienceYears, matchesExperience, parseExperienceQuery } from '../utils/experience';
 
 
@@ -121,6 +121,8 @@ const VIEWS = {
   },
   'failed-screening': { label: 'Failed screenings', test: (c) => isScreeningFailed(c) },
 };
+// The filter's first choices are the same groups as the cards above the list; picking either one selects the other.
+const CARD_FILTERS = { Recommended: 'recommended', 'Consider after Interview': 'consider', 'Not Recommended': 'not' };
 const filtersKey = () => `${FILTERS_KEY}:${getStoredUser()?.id || ''}`;
 
 function loadFilters() {
@@ -132,6 +134,10 @@ function loadFilters() {
       if (typeof saved[k] === typeof DEFAULT_FILTERS[k]) out[k] = saved[k]; // ignore anything of the wrong type
     });
     out.page = Number.isInteger(out.page) && out.page >= 1 ? out.page : 1;
+    // A filter remembered from before the cards and the filter were linked moves onto its card.
+    const card = CARD_FILTERS[out.statusFilter === 'Highly Recommended' ? 'Recommended' : out.statusFilter];
+    if (card) out.bucket = card;
+    if (out.bucket !== 'all') out.statusFilter = 'All';
     return out;
   } catch {
     return DEFAULT_FILTERS;
@@ -203,23 +209,34 @@ export default function Candidates() {
         const matchesJob = jobFilter === 'All' || c.jobId === jobFilter || c.job === jobFilter;
         const matchesBucket = bucket === 'all' || recommendationBucket(c.status) === bucket;
         const matchesView = !view || VIEWS[view].test(c);
-        const matchesStatus = statusFilter === 'All' || c.status === statusFilter || c.humanEvaluation === statusFilter;
+        const matchesStatus = statusFilter === 'All' || c.status === statusFilter || c.humanEvaluation === statusFilter
+          || (statusFilter === 'Note Added' && reviewLabel(c.humanEvaluation, decisionNote(c)) === 'Note Added');
         let matchesDate = true;
         if (from != null || to != null) {
           const screened = parseServerDate(c.screenedOn).getTime();
           matchesDate = Number.isFinite(screened) && (from == null || screened >= from) && (to == null || screened <= to);
         }
-        return matchesSearch && matchesJob && matchesStatus && matchesDate && matchesBucket && matchesView;
+        // "Duplicates only" in the Sort by menu also narrows the list; combine it with a job to see that job's duplicates.
+        const matchesDuplicate = sortBy !== 'duplicate' || c.isDuplicate;
+        return matchesSearch && matchesJob && matchesStatus && matchesDate && matchesBucket && matchesView && matchesDuplicate;
       })
       .sort((a, b) => {
         if (sortBy === 'score-desc') return b.score - a.score;
         if (sortBy === 'score-asc') return a.score - b.score;
         if (sortBy === 'name') return a.name.localeCompare(b.name);
-        if (sortBy === 'screened-on') return compareScreened(a, b, 'day', 'time');
+        if (sortBy === 'screened-on' || sortBy === 'duplicate') return compareScreened(a, b, 'day', 'time');
         if (sortBy === 'time') return compareScreened(a, b, 'time', 'day');
         return 0;
       });
   }, [candidates, searchIndex, experienceYears, search, jobFilter, statusFilter, sortBy, dateFilter, fromDate, toDate, bucket, view]);
+
+  const filterValue = bucket === 'all' ? statusFilter : Object.keys(CARD_FILTERS).find((name) => CARD_FILTERS[name] === bucket);
+  const filterOptions = ['All', ...Object.keys(CARD_FILTERS), ...statusOptions.filter((o) => o !== 'All' && !CARD_FILTERS[o])];
+  const chooseFilter = (value) => {
+    setBucket(CARD_FILTERS[value] || 'all');
+    setStatusFilter(CARD_FILTERS[value] ? 'All' : value);
+    setPage(1);
+  };
 
   const bucketCounts = useMemo(() => {
     const counts = { all: candidates.length, recommended: 0, consider: 0, not: 0 };
@@ -291,19 +308,21 @@ export default function Candidates() {
             <button
               key={card.id}
               type="button"
-              onClick={() => { setBucket(card.id); setPage(1); }}
+              onClick={() => { setBucket(card.id); setStatusFilter('All'); setPage(1); }}
               aria-pressed={active}
-              className={`text-left rounded-2xl bg-white px-4 py-3.5 transition-colors border ${
-                active ? 'border-indigo-300 ring-2 ring-indigo-100' : 'border-slate-200/80 hover:border-slate-300'
-              } shadow-[0_1px_2px_rgba(18,18,28,0.04)]`}
+              className={`text-left rounded-2xl px-4 py-3.5 transition-colors border ${
+                active
+                  ? 'border-indigo-400 bg-white shadow-[0_0_0_3px_rgba(129,104,238,0.16),0_8px_18px_-12px_rgba(107,71,230,0.45)]'
+                  : 'border-slate-200/80 bg-white hover:border-slate-300 shadow-[0_1px_2px_rgba(18,18,28,0.04)]'
+              }`}
             >
-              <span className="flex items-center gap-2 text-meta text-slate-600">
+              <span className={`flex items-center gap-2 text-[15px] leading-5 ${active ? 'font-semibold text-slate-800' : 'font-normal text-slate-600'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${card.dot}`} />
                 {card.label}
               </span>
               <span className="mt-2 flex items-end justify-between">
-                <span className="text-kpi font-bold tracking-tight tabular-nums text-slate-900 leading-none">{count}</span>
-                <span className="font-mono text-meta text-slate-500">{pct}%</span>
+                <span className={`text-kpi tracking-tight tabular-nums leading-none ${active ? 'font-bold text-slate-800' : 'font-medium text-slate-700'}`}>{count}</span>
+                <span className={`font-mono text-meta ${active ? 'font-medium text-slate-700' : 'text-slate-500'}`}>{pct}%</span>
               </span>
             </button>
           );
@@ -311,8 +330,8 @@ export default function Candidates() {
       </div>
 
       {processingCount > 0 && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-2.5 text-ui text-indigo-700">
-          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-600" />
+        <div data-screening-banner className="screening-pulse flex items-center gap-3 rounded-xl border-2 border-indigo-400 bg-indigo-50 px-4 py-3 text-[15px] leading-6 font-semibold text-indigo-800">
+          <span className="h-[18px] w-[18px] shrink-0 animate-spin rounded-full border-[2.5px] border-indigo-300 border-t-indigo-700" />
           {processingCount} {processingCount === 1 ? 'resume is' : 'resumes are'} being screened. {processingCount === 1 ? 'It' : 'They'} will appear here when finished.
         </div>
       )}
@@ -344,9 +363,9 @@ export default function Candidates() {
               className={`w-full lg:flex-1 lg:min-w-[240px] ${dateFilter === 'custom' ? 'lg:basis-full' : ''}`}
             />
             <div className={`grid grid-cols-1 sm:grid-cols-2 lg:flex items-end gap-3 ${dateFilter === 'custom' ? 'lg:flex-wrap xl:flex-nowrap xl:w-full xl:min-w-0' : 'lg:flex-wrap'}`}>
-              <FilterDropdown icon={Briefcase} highlighted={jobFilter !== 'All'} className="lg:w-[165px]" value={jobFilter} options={jobFilterOptions} onChange={(v) => { setJobFilter(v); setPage(1); }} />
-              <FilterDropdown data-tour="candidates-recommendation" icon={ListFilter} highlighted={statusFilter !== 'All'} className="lg:w-[120px]" value={statusFilter} options={statusOptions} onChange={(v) => { setStatusFilter(v); setPage(1); }} />
-              <FilterDropdown
+              <FilterDropdown strong icon={Briefcase} highlighted={jobFilter !== 'All'} className="lg:w-[165px]" value={jobFilter} options={jobFilterOptions} onChange={(v) => { setJobFilter(v); setPage(1); }} />
+              <FilterDropdown strong data-tour="candidates-recommendation" icon={ListFilter} highlighted={filterValue !== 'All'} className={bucket === 'consider' ? 'lg:w-[235px]' : bucket === 'not' ? 'lg:w-[205px]' : 'lg:w-[170px]'} value={filterValue} options={filterOptions} onChange={chooseFilter} />
+              <FilterDropdown strong
                 icon={CalendarDays}
                 highlighted={dateFilter !== 'All'}
                 className="lg:w-[140px]"
@@ -381,7 +400,7 @@ export default function Candidates() {
                   </label>
                 </>
               )}
-              <FilterDropdown
+              <FilterDropdown strong
                 icon={ArrowUpDown}
                 highlighted={sortBy !== 'screened-on'}
                 className="lg:w-[215px]"
@@ -392,6 +411,7 @@ export default function Candidates() {
                   { value: 'name', label: 'Sort by: Name' },
                   { value: 'screened-on', label: 'Sort by: Screened On' },
                   { value: 'time', label: 'Sort by: Time' },
+                  { value: 'duplicate', label: 'Sort by: Duplicate' },
                 ]}
                 onChange={(v) => { setSortBy(v); setPage(1); }}
               />
@@ -405,20 +425,7 @@ export default function Candidates() {
           <div className="p-8 text-center text-ui text-red-600">{error.message || 'Failed to load candidates'}</div>
         ) : (
           <>
-            <CandidateTable candidates={paged} showJob showScreenedOn />
-            {/* A job is picked and nothing has been screened for it yet (not just "no match for the search"): say what to do next. */}
-            {jobFilter !== 'All' && filtered.length === 0 && !candidates.some((c) => c.jobId === jobFilter || c.job === jobFilter) && (
-              <div data-testid="no-resumes-yet" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-                <p className="text-ui font-medium text-slate-700">Upload Resumes to See Candidates Report</p>
-                <Link
-                  to={`/resume-screening?job=${encodeURIComponent(jobFilter)}`}
-                  className="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-ui font-semibold"
-                >
-                  <FileSearch className="w-3.5 h-3.5" strokeWidth={2} />
-                  Screen Resumes
-                </Link>
-              </div>
-            )}
+            <CandidateTable candidates={paged} showJob showScreenedOn minRows={perPage} />
           </>
         )}
 
@@ -427,6 +434,19 @@ export default function Candidates() {
             Showing <span className="font-semibold text-slate-900">{from}–{to}</span> of{' '}
             <span className="font-semibold text-slate-900">{filtered.length}</span> candidates
           </p>
+          {/* A job is picked and nothing has been screened for it yet (not just "no match for the search"): say what to do next. */}
+          {!loading && !error && jobFilter !== 'All' && filtered.length === 0 && !candidates.some((c) => c.jobId === jobFilter || c.job === jobFilter) && (
+            <div data-testid="no-resumes-yet" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center">
+              <p className="text-ui font-semibold text-slate-800">Upload Resumes to See Candidates Report</p>
+              <Link
+                to={`/resume-screening?job=${encodeURIComponent(jobFilter)}`}
+                className="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-ui font-semibold"
+              >
+                <FileSearch className="w-3.5 h-3.5" strokeWidth={2} />
+                Screen Resumes
+              </Link>
+            </div>
+          )}
           <div className="flex max-w-full flex-wrap items-center justify-center gap-1 sm:flex-nowrap">
             <button
               onClick={() => setPage(Math.max(1, currentPage - 1))}

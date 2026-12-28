@@ -7,7 +7,7 @@ import useClickOutside from '../../hooks/useClickOutside';
  * `label`, `className`, `icon`), so every page that uses it keeps working. The list opens directly under the
  * field, left-aligned with it, at least as wide as the field.
  */
-export default function FilterDropdown({ label, value, options, onChange, className = '', icon: Icon, highlighted = false, ...rest }) {
+export default function FilterDropdown({ label, value, options, onChange, className = '', icon: Icon, highlighted = false, strong = false, ...rest }) {
   const [open, setOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
   const [active, setActive] = useState(-1);
@@ -72,8 +72,8 @@ export default function FilterDropdown({ label, value, options, onChange, classN
         aria-expanded={open}
         onClick={() => (open ? close() : openList())}
         onKeyDown={onKeyDown}
-        className={`w-full flex items-center gap-2 text-left h-[38px] pl-3 pr-2.5 text-ui font-medium border rounded-xl ${highlighted ? 'bg-indigo-50 text-indigo-700' : 'bg-white text-slate-800'} shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none transition-colors ${
-          open ? 'border-indigo-400 ring-2 ring-indigo-200' : (highlighted ? 'border-indigo-300 hover:border-indigo-400' : 'border-slate-200 hover:border-slate-300') + ' focus-visible:ring-2 focus-visible:ring-indigo-200 focus-visible:border-indigo-400'
+        className={`w-full flex items-center gap-2 text-left h-[38px] pl-3 pr-2.5 text-ui rounded-xl border ${strong ? 'font-bold' : 'font-medium'} ${highlighted ? 'bg-indigo-50 text-indigo-700' : 'bg-white text-slate-800'} shadow-[0_1px_2px_rgba(18,18,28,0.04)] focus:outline-none transition-colors ${
+          open ? 'border-indigo-400 ring-2 ring-indigo-200' : (highlighted ? 'border-indigo-300 hover:border-indigo-400' : strong ? 'border-slate-300 hover:border-slate-400' : 'border-slate-200 hover:border-slate-300') + ' focus-visible:ring-2 focus-visible:ring-indigo-200 focus-visible:border-indigo-400'
         }`}
       >
         {Icon && <Icon className={`w-3.5 h-3.5 ${highlighted ? 'text-indigo-600' : 'text-slate-500'} shrink-0`} strokeWidth={1.8} />}

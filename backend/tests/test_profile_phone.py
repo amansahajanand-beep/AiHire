@@ -1,5 +1,4 @@
-"""The profile phone number is exactly 10 digits, checked by the API itself (the form restricts input too, but is not the
-only guard). Uses an in-memory database and a stubbed login; no real data is touched."""
+"""Profile phone numbers accept legacy Indian values and 10-digit international E.164 values."""
 
 import pytest
 from fastapi import Depends
@@ -14,7 +13,7 @@ from app.deps import get_current_user
 from app.models import User
 from app.server import app
 
-MESSAGE = "Phone number must be exactly 10 digits"
+MESSAGE = "Phone number must be exactly 10 digits with a supported country code"
 
 
 @pytest.fixture()
@@ -62,8 +61,23 @@ def test_ten_digits_is_saved(env):
     assert stored_phone(Session, uid) == "9876543210"
 
 
-@pytest.mark.parametrize("bad", ["987654321", "98765432101", "+919876543210", "98765 43210", "98765-43210", "abcdefghij", "987654321a", "١٢٣٤٥٦٧٨٩٠"])
-def test_anything_but_exactly_ten_digits_is_rejected(env, bad):
+@pytest.mark.parametrize("phone", ["+919876543210", "+14155552671", "+447911123456"])
+def test_valid_international_phone_is_saved_with_country_code(env, phone):
+    client, Session, uid = env
+    r = client.patch("/api/auth/me", json={"phone": phone})
+    assert r.status_code == 200
+    assert r.json()["phone"] == phone
+    assert stored_phone(Session, uid) == phone
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "987654321", "98765432101", "+91987654321", "+9198765432100", "+1415555267", "+999123456789",
+        "98765 43210", "98765-43210", "abcdefghij", "987654321a", "١٢٣٤٥٦٧٨٩٠",
+    ],
+)
+def test_invalid_phone_or_unsupported_country_code_is_rejected(env, bad):
     client, Session, uid = env
     r = client.patch("/api/auth/me", json={"phone": bad})
     assert r.status_code == 422

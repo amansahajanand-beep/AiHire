@@ -38,7 +38,7 @@ export function invoiceEntries(list = []) {
     const qty = Number(inv.extra_profiles);
     const hasPlan = Number(inv.months) > 0;
     if (hasPlan) {
-      const rows = [[`${inv.plan_name} plan, ${inv.months} months (${day(inv.period_start)} to ${day(inv.period_end)})`, Number(inv.subtotal)]];
+      const rows = [[`${inv.plan_name} plan, ${inv.months} ${Number(inv.months) === 1 ? 'month' : 'months'} (${day(inv.period_start)} to ${day(inv.period_end)})`, Number(inv.subtotal)]];
       if (Number(inv.discount)) rows.push(['Duration discount', -Number(inv.discount)]);
       if (inv.advanced === true || Number(inv.add_on) > 0) rows.push(['Advanced Intelligence add-on (30 days)', Number(inv.add_on)]);
       entries.push({ ...base, key: inv.id, number: inv.number, type: 'subscription', rows, total: rows.reduce((t, r) => t + r[1], 0) });
