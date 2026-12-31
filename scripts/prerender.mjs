@@ -66,7 +66,7 @@ const { port } = server.address();
 // The home page is rendered LAST because it overwrites dist/index.html, the shell every other route starts from.
 // Every public page gets its own HTML (its own <title>, description and canonical in the file itself), so a direct visit or
 // refresh shows the right tab title before any JavaScript runs.
-const ROUTES = ['/privacy-policy', '/terms-and-conditions', '/pricing', '/features/ai-resume-screening-software', '/solutions/ai-high-volume-hiring-software', '/about-us', '/contact-us', '/login', '/register', '/forgot-password', '/404', '/'];
+const ROUTES = ['/privacy-policy', '/terms-and-conditions', '/pricing', '/features/ai-resume-screening-software', '/solutions/ai-high-volume-hiring-software', '/blog/top-best-ai-resume-screening-software', '/about-us', '/contact-us', '/login', '/register', '/forgot-password', '/404', '/'];
 
 async function render(route) {
   const profile = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TEMP || process.env.TMPDIR || '/tmp'), 'prerender-'));
@@ -116,6 +116,8 @@ async function render(route) {
   // 127.0.0.1:<port> and fail with ERR_CONNECTION_REFUSED. Make them root-relative, then refuse to save the page if one remains.
   html = html.split(`http://127.0.0.1:${port}`).join('');
   if (html.includes(`127.0.0.1:${port}`)) throw new Error(`[prerender] ${route}: the temporary server address is still in the saved HTML`);
+  // Start each JSON-LD block on its own lines (comment, then script), so it is easy to find in View Source (Ctrl+U).
+  html = html.replace(/\s*(<!-- Structured data \([^)]*\) -->)\s*(?=<script type="application\/ld\+json")/g, '\n$1\n');
   if (!/^<!doctype/i.test(html)) html = `<!doctype html>\n${html}`;
   // "/" -> dist/index.html, "/privacy-policy" -> dist/privacy-policy/index.html (served before the SPA rewrite)
   const file = route === '/' ? indexPath : path.join(dist, route, 'index.html');

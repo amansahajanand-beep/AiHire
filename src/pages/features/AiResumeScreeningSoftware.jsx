@@ -7,7 +7,9 @@ import {
 } from 'lucide-react';
 import { ROUTE_TITLES } from '../../config/routeTitles';
 import { Faq, Reviews } from '../Landing';
+import { PRODUCT_OFFERS } from '../../config/productOffers';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
+import useFirstLoad from '../../hooks/useFirstLoad';
 import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
 import HeadJsonLd from '../../components/seo/HeadJsonLd';
 
@@ -128,7 +130,7 @@ const FAQS = FAQ_PAIRS.map(([q, a]) => ({ q, a }));
    ------------------------------------------------------------------------------------------------------------------ */
 
 const H2 = 'text-balance text-[40px] font-extrabold leading-[1.08] tracking-[-0.035em] text-slate-950';
-const SEC = 'relative scroll-mt-20 py-14 sm:py-20 [content-visibility:auto] [contain-intrinsic-size:auto_900px]';
+const SEC = 'relative scroll-mt-20 py-14 sm:py-20';
 const LEAD = 'text-pretty text-[16px] leading-[1.7] text-slate-700';
 const ICON_TILE = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-violet-200 bg-white text-violet-600 shadow-[0_8px_18px_-10px_rgba(109,40,217,0.35)]';
 const ICON_GLYPH = 'h-[22px] w-[22px]';
@@ -401,7 +403,7 @@ function HowItWorks() {
   const label = (i, on) => <span className={`block font-mono text-[15px] font-semibold uppercase tracking-[0.14em] transition-colors ${on ? 'text-indigo-600' : 'text-slate-500'}`}>Step 0{i + 1}</span>;
   const rule = <span className="mt-3 block h-0.5 w-full max-w-[220px] rounded-full bg-gradient-to-r from-indigo-500 to-blue-400" aria-hidden />;
   return (
-    <section id="how-it-works" className="mx-auto w-[92%] max-w-[1280px] py-14 sm:py-20 xl:w-[82%] [content-visibility:auto] [contain-intrinsic-size:auto_1800px]">
+    <section id="how-it-works" className="mx-auto w-[92%] max-w-[1280px] py-14 sm:py-20 xl:w-[82%]">
       <div
         className="rounded-[32px] border border-indigo-100/80 px-3 pb-8 pt-8 sm:px-10 sm:pb-12 sm:pt-14"
         style={{ background: 'radial-gradient(rgba(107,71,230,0.13) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(180deg, #F4F1FF 0%, #F8F7FE 100%)' }}
@@ -680,7 +682,7 @@ const WALL_DOTS = '[&_div:has(>[role=tablist])]:flex-wrap max-[519px]:[&_div:has
 
 function Wall() {
   return (
-    <div className={`[content-visibility:auto] [contain-intrinsic-size:auto_750px] bg-[linear-gradient(180deg,#F6F4FF_0%,#EFEBFF_100%)] [&_h2]:text-[40px] [&_h2]:font-extrabold [&_h2]:leading-[1.08] [&_h2]:tracking-[-0.035em] [&_h2+p]:text-[16px] [&_h2+p]:leading-[1.7] ${WALL_DOTS}`}>
+    <div className={`bg-[linear-gradient(180deg,#F6F4FF_0%,#EFEBFF_100%)] [&_h2]:text-[40px] [&_h2]:font-extrabold [&_h2]:leading-[1.08] [&_h2]:tracking-[-0.035em] [&_h2+p]:text-[16px] [&_h2+p]:leading-[1.7] ${WALL_DOTS}`}>
       <Reviews items={WALL_ITEMS} h2="Satisfied Recruiters With HireScop AI Resume Screening Software" body="Trusted by recruitment agencies, staffing agencies, and enterprise HR teams" />
     </div>
   );
@@ -692,7 +694,7 @@ function Wall() {
    stay the same on every screen. */
 function FaqSection() {
   return (
-    <div className="[content-visibility:auto] [contain-intrinsic-size:auto_900px] bg-white pb-14 sm:pb-20 [&_h2]:text-[40px] [&_h2]:font-extrabold [&_h2]:leading-[1.08] [&_h2]:tracking-[-0.035em] [&_h3_button]:text-[18px] [&_h3_button]:font-bold [&_h3_button]:leading-snug [&_h3_button]:tracking-tight [&_[role=region]_p]:text-[14.5px] [&_[role=region]_p]:leading-relaxed">
+    <div className="bg-white pb-14 sm:pb-20 [&_h2]:text-[40px] [&_h2]:font-extrabold [&_h2]:leading-[1.08] [&_h2]:tracking-[-0.035em] [&_h3_button]:text-[18px] [&_h3_button]:font-bold [&_h3_button]:leading-snug [&_h3_button]:tracking-tight [&_[role=region]_p]:text-[14.5px] [&_[role=region]_p]:leading-relaxed">
       <Faq items={FAQS} heading="Frequently Asked Questions About AI Resume Screening Software" id="faq" />
     </div>
   );
@@ -701,7 +703,7 @@ function FaqSection() {
 /* ------------------------------------------------- 12. Final CTA: split panel ------------------------------------------------- */
 function FinalBand() {
   return (
-    <section className="relative -mb-10 bg-white pb-12 pt-6 [content-visibility:auto] [contain-intrinsic-size:auto_700px]">
+    <section className="relative -mb-10 bg-white pb-12 pt-6">
       <div className={WRAP}>
         <div className="relative overflow-hidden rounded-[36px] bg-[#17103D] px-6 py-12 text-white sm:px-12 sm:py-16">
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_70%_at_100%_0%,rgba(139,92,246,0.55),transparent_60%),radial-gradient(ellipse_50%_60%_at_0%_100%,rgba(56,189,248,0.28),transparent_60%)]" />
@@ -727,9 +729,6 @@ const SHARE_IMAGE = { url: 'https://hirescop.com/images/ai-resume-screening-soft
    FAQ renders, so every question and answer matches the page word for word. */
 const SITE = 'https://hirescop.com';
 const PAGE_URL = `${SITE}${PATH}`;
-const offer = (name, description, price) => ({
-  '@type': 'Offer', name, description, price, priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: `${SITE}/pricing`,
-});
 const PRODUCT_JSON_LD = {
   '@context': 'https://schema.org',
   '@type': 'Product',
@@ -738,12 +737,7 @@ const PRODUCT_JSON_LD = {
   url: PAGE_URL,
   image: SHARE_IMAGE.url,
   brand: { '@type': 'Brand', name: 'HireScop' },
-  offers: [
-    offer('Free', '10 profile screenings per month. Eligibility Score, Executive Summary and 100-Point Evaluation. No card needed.', '0'),
-    offer('Starter', '100 profile screenings per month. Extra profiles at ₹15 each.', '699'),
-    offer('Growth', '300 profile screenings per month. 100-Point Evaluation included. Extra profiles at ₹10 each.', '1599'),
-    offer('Enterprise', '1,000+ profile screenings per month. Starting price. Cost per profile falls as volume grows.', '6000'),
-  ],
+  offers: PRODUCT_OFFERS,
 };
 const BREADCRUMB_JSON_LD = {
   '@context': 'https://schema.org',
@@ -764,10 +758,11 @@ const FAQ_JSON_LD = {
 };
 
 export default function AiResumeScreeningSoftware() {
+  const firstLoad = useFirstLoad();
   useDocumentMeta({ title: ROUTE_TITLES[PATH], description: META_DESCRIPTION, path: PATH, image: SHARE_IMAGE });
   useWithoutHeadTags('meta[name="keywords"]');
   return (
-    <div className="min-w-0 max-w-full overflow-x-clip bg-white">
+    <div className={`min-w-0 max-w-full overflow-x-clip bg-white ${firstLoad ? '[&>section~*]:[contain-intrinsic-size:auto_900px] [&>section~*]:[content-visibility:auto]' : ''}`}>
       {[PRODUCT_JSON_LD, BREADCRUMB_JSON_LD, FAQ_JSON_LD].map((schema) => (
         <HeadJsonLd key={schema['@type']} schema={schema} />
       ))}

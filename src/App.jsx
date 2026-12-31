@@ -10,7 +10,7 @@ import { PRICING_ENABLED } from './config/site';
 import {
   Login, Register, ThankYou, NotFound, Pricing, StarterPlan, AboutUs, ContactUs, PrivacyPage, TermsPage,
   ForgotPassword, ResetPassword, VerifyEmail, AcceptInvite, AiResumeScreeningSoftware,
-  AiHighVolumeHiringSoftware,
+  TopResumeScreeningSoftware, AiHighVolumeHiringSoftware,
 } from './lazyPages';
 
 // Signed-in app pages and rarely-visited pages load on demand.
@@ -74,6 +74,7 @@ export default function App() {
 
             <Route path="/features/ai-resume-screening-software" element={<AiResumeScreeningSoftware />} />
             <Route path="/solutions/ai-high-volume-hiring-software" element={<AiHighVolumeHiringSoftware />} />
+            <Route path="/blog/top-best-ai-resume-screening-software" element={<TopResumeScreeningSoftware />} />
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="/contact-us" element={<ContactUs />} />
 

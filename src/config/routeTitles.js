@@ -11,6 +11,7 @@ export const ROUTE_TITLES = {
   '/pricing/starter': 'HireScop Starter & Growth Plans: Pay for Longer, Save More',
   '/features/ai-resume-screening-software': 'AI Resume Screening Software for Faster Hiring | HireScop',
   '/solutions/ai-high-volume-hiring-software': 'AI High Volume Hiring Software | HireScop',
+  '/blog/top-best-ai-resume-screening-software': 'Top 10 Best AI Resume Screening Software for 2027',
   '/about-us': 'About Us | HireScop',
   '/contact-us': 'Contact Us | HireScop',
   '/login': 'Log In to HireScop | AI Recruitment Platform',

@@ -14,6 +14,7 @@ const VALID_ROUTES = new Set([
   '/pricing/starter',
   '/features/ai-resume-screening-software',
   '/solutions/ai-high-volume-hiring-software',
+  '/blog/top-best-ai-resume-screening-software',
   '/about-us',
   '/contact-us',
   '/privacy-policy',
