@@ -35,6 +35,7 @@ export const Pricing = lazyRoute(() => import('./pages/Pricing'));
 export const AiResumeScreeningSoftware = lazyRoute(() => import('./pages/features/AiResumeScreeningSoftware'));
 export const StarterPlan = lazyRoute(() => import('./pages/StarterPlan'));
 export const AiHighVolumeHiringSoftware = lazyRoute(() => import('./pages/solutions/AiHighVolumeHiringSoftware'));
+export const TopResumeScreeningSoftware = lazyRoute(() => import('./pages/blog/TopResumeScreeningSoftware'));
 export const AboutUs = lazyRoute(() => import('./pages/company/AboutUs'));
 export const ContactUs = lazyRoute(() => import('./pages/company/ContactUs'));
 export const PrivacyPage = lazyRoute(() => import('./pages/legal/PrivacyPage'));
@@ -52,6 +53,7 @@ const BY_PATH = {
   '/features/ai-resume-screening-software': AiResumeScreeningSoftware,
   '/pricing/starter': StarterPlan,
   '/solutions/ai-high-volume-hiring-software': AiHighVolumeHiringSoftware,
+  '/blog/top-best-ai-resume-screening-software': TopResumeScreeningSoftware,
   '/about-us': AboutUs,
   '/contact-us': ContactUs,
   [PRIVACY_PATH]: PrivacyPage,

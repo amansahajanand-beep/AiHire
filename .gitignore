@@ -38,6 +38,12 @@ backend/local_storage/
 # visual audit output
 test-results/
 
-backend/hireai.db.bak-before-15dec
+# Local databases and their backups / journals
+*.db
+*.db.*
+*.db-*
+*.sqlite
+*.sqlite3
 
-backend/hireai.db.bak-before-starter-copy
+# Local debugging screenshot
+/full-sol.png

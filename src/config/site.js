@@ -75,6 +75,7 @@ const ALL_NAV = [
   {
     label: 'Resources',
     items: [
+      { label: 'Top AI Resume Screening Software', to: '/blog/top-best-ai-resume-screening-software' },
       { label: 'Blogs', to: '/blogs', soon: true },
       { label: 'FAQs', to: '/#faq', soon: true }, // FAQ is already a top-level header link; drop `soon` to also list it here
     ],

@@ -6,7 +6,9 @@ import {
 } from 'lucide-react';
 
 import { SITE_URL } from '../../config/site';
+import { PRODUCT_OFFERS } from '../../config/productOffers';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
+import useFirstLoad from '../../hooks/useFirstLoad';
 import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
 import HeadJsonLd from '../../components/seo/HeadJsonLd';
 import { Faq, FinalCta, Reviews } from '../Landing';
@@ -612,28 +614,16 @@ const FAQ_JSON_LD = {
 /* The picture shown when this page's link is shared (the same one as on the page). */
 const SHARE_IMAGE = { url: 'https://hirescop.com/images/ai-high-volume-hiring-software.webp', type: 'image/webp', width: '1600', height: '860', alt: 'AI High Volume Hiring Software' };
 
-// True only while the page first opens. Meanwhile, sections below the first screen are not laid out or painted
-// (faster first view on phones). After that everything is drawn, so tools that read on-screen text see every heading.
-function useFirstLoad() {
-  const [firstLoad, setFirstLoad] = useState(true);
-  useEffect(() => {
-    const EVENTS = ['pointerdown', 'pointermove', 'touchstart', 'wheel', 'scroll', 'keydown'];
-    let timer;
-    const done = () => setFirstLoad(false);
-    const arm = () => {
-      EVENTS.forEach((e) => window.addEventListener(e, done, { once: true, passive: true }));
-      timer = setTimeout(done, 8000);
-    };
-    if (document.readyState === 'complete') arm();
-    else window.addEventListener('load', arm, { once: true });
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('load', arm);
-      EVENTS.forEach((e) => window.removeEventListener(e, done));
-    };
-  }, []);
-  return firstLoad;
-}
+const PRODUCT_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: 'HireScop AI High Volume Hiring Software',
+  description: META_DESCRIPTION,
+  url: `${SITE_URL}${PATH}`,
+  image: SHARE_IMAGE.url,
+  brand: { '@type': 'Brand', name: 'HireScop' },
+  offers: PRODUCT_OFFERS,
+};
 
 export default function AiHighVolumeHiringSoftware() {
   const firstLoad = useFirstLoad();
@@ -641,6 +631,7 @@ export default function AiHighVolumeHiringSoftware() {
   useWithoutHeadTags('meta[name="keywords"]');
   return (
     <div className={`min-w-0 max-w-full overflow-x-clip bg-white ${firstLoad ? '[&>section~*]:[contain-intrinsic-size:auto_700px] [&>section~*]:[content-visibility:auto]' : ''}`}>
+      <HeadJsonLd schema={PRODUCT_JSON_LD} />
       <HeadJsonLd schema={BREADCRUMB_JSON_LD} />
       <HeadJsonLd schema={FAQ_JSON_LD} />
       <Hero />

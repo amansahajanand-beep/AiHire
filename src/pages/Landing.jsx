@@ -10,6 +10,7 @@ import { REVIEWS_ENABLED, HERO_VIDEO_SRC, HERO_VIDEO_POSTER, HERO_VIDEO_ALT, HER
 import {
   HERO, STRUGGLING, MEET, STEPS, ACCOUNTABLE, AUDIENCES, FEATURES, WHY, COMPARE, REVIEWS, FAQS, FINAL_CTA,
 } from './landing/content';
+import { PRODUCT_OFFERS } from '../config/productOffers';
 import HeadJsonLd from '../components/seo/HeadJsonLd';
 
 const WRAP = 'w-[92%] xl:w-[72%] max-w-[1120px] mx-auto';
@@ -1096,6 +1097,18 @@ function Band({ tone = 'white', blob, children }) {
   );
 }
 
+/* Product structured data, like the Features and Solutions pages. Description and picture are the home page's own (index.html). */
+const PRODUCT_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: 'HireScop AI Recruitment Software',
+  description: 'Discover smarter hiring with HireScop, an AI recruitment software and AI hiring platform for AI-powered talent acquisition and AI candidate assessment.',
+  url: 'https://hirescop.com',
+  image: 'https://hirescop.com/images/meet-hirescop-ai-recruitment-software.webp',
+  brand: { '@type': 'Brand', name: 'HireScop' },
+  offers: PRODUCT_OFFERS,
+};
+
 export default function Landing() {
   const { hash } = useLocation();
   const faqJsonLd = {
@@ -1119,6 +1132,7 @@ export default function Landing() {
 
   return (
     <div className="home-zoom min-w-0 max-w-full pb-4 overflow-x-clip">
+      <HeadJsonLd schema={PRODUCT_JSON_LD} />
       <HeadJsonLd schema={faqJsonLd} />
       <div className="bg-gradient-to-b from-indigo-100/70 via-indigo-50/60 to-white pb-4 sm:pb-8"><Hero /></div>
       <Band tone="struggling"><StrugglingSection /></Band>

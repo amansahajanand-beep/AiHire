@@ -16,6 +16,7 @@ export const PAGES = {
   '/pricing': ['HireScop Pricing: Free, Starter, Growth & Enterprise Plans', 'HireScop pricing for AI resume screening. Start free, no card needed. Save with 6 and 12-month plans. Add Advanced Intelligence when needed.'],
   '/features/ai-resume-screening-software': ['AI Resume Screening Software for Faster Hiring | HireScop', 'AI resume screening software that matches resumes to your job needs, scores every candidate and helps you shortlist faster. Start free with HireScop.'],
   '/solutions/ai-high-volume-hiring-software': ['AI High Volume Hiring Software | HireScop', 'AI high volume hiring software built as a high volume recruitment platform. Screen application piles, score each candidate 0 to 100 and shortlist. Start free.'],
+  '/blog/top-best-ai-resume-screening-software': ['Top 10 Best AI Resume Screening Software for 2027', 'Compare the top 10 best AI resume screening software for 2027, including key features, pros, cons and ideal users, so you can find the right fit for your team.'],
   '/about-us': ['About Us | HireScop', 'Meet HireScop, the AI recruitment software that scores and ranks candidates 0 to 100. Learn our mission and how recruiters stay in control of hiring.'],
   '/contact-us': ['Contact Us | HireScop', 'Contact HireScop for questions about AI recruitment software, plans, or a product demo. Send us a message and our team will get back to you soon.'],
   '/privacy-policy': ['Privacy Policy | HireScop', 'How HireScop collects, uses, stores and protects personal data, including resumes and candidate information processed by our AI recruitment software.'],
@@ -29,7 +30,11 @@ export const PAGES = {
 const IMAGES = {
   '/features/ai-resume-screening-software': ['ai-resume-screening-software', 'AI Resume Screening Software'],
   '/solutions/ai-high-volume-hiring-software': ['ai-high-volume-hiring-software', 'AI High Volume Hiring Software'],
+  '/blog/top-best-ai-resume-screening-software': ['ai-resume-screening-software', 'AI Resume Screening Software'],
 };
+
+/* Blog posts are shared as articles, not as the website. */
+const ARTICLES = ['/blog/top-best-ai-resume-screening-software'];
 
 /* Pages whose share title (og:title, twitter:title) differs from the tab title. */
 const SHARE_TITLES = { '/solutions/ai-high-volume-hiring-software': 'AI High Volume Hiring Software' };
@@ -71,6 +76,7 @@ export function pageHtml(shell, route) {
     set('meta', 'name', 'twitter:image', 'content', image);
     set('meta', 'name', 'twitter:image:alt', 'content', alt);
   }
+  if (ARTICLES.includes(route)) set('meta', 'property', 'og:type', 'content', 'article');
   if (NOINDEX.includes(route)) set('meta', 'name', 'robots', 'content', 'noindex');
   // The home page's own extras do not belong on another page: its keywords, structured data and no-JavaScript text.
   return withoutHomeNoscript(html)
