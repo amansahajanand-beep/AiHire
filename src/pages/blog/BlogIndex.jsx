@@ -55,6 +55,9 @@ const Placeholder = () => (
   </div>
 );
 
+/* Words in the brand colours, as in the headings of the other pages. */
+const Grad = ({ children }) => <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-500 bg-clip-text text-transparent">{children}</span>;
+
 export default function BlogIndex() {
   useDocumentMeta({ title: BLOG_TITLE, description: BLOG_DESCRIPTION, path: BLOG_PATH });
   useWithoutHeadTags('meta[name="keywords"]');
@@ -89,7 +92,9 @@ export default function BlogIndex() {
             <span aria-hidden="true" className="mx-2">›</span>
             <span aria-current="page">Blog</span>
           </nav>
-          <h1 className="mt-6 max-w-[900px] text-balance text-[32px] font-extrabold leading-[1.14] tracking-[-0.03em] text-slate-950 sm:text-[44px]">Blog: Recruitment Insights, AI Hiring Trends &amp; Tips for Smarter Hiring</h1>
+          <h1 className="mt-6 max-w-[900px] text-balance text-[32px] font-extrabold leading-[1.14] tracking-[-0.03em] text-slate-950 sm:text-[44px]">
+            Blog: <Grad>Recruitment</Grad> Insights, <Grad>AI Hiring</Grad> Trends &amp; Tips for <Grad>Smarter Hiring</Grad>
+          </h1>
           <p className="mt-4 max-w-[760px] text-[17px] leading-[1.7] text-slate-700">Explore the latest recruitment trends, AI hiring updates, and practical tips to help recruiters find, evaluate, and hire the right candidates. Stay informed with insights that make hiring easier and faster.</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
             <p className="text-[16px] font-bold text-slate-950">Follow us on:</p>
