@@ -124,11 +124,12 @@ export const NAV = [
  * Footer columns: every label and every item is listed. Items marked `soon: true` are shown as plain text (no
  * link, so nothing 404s); delete `soon: true` and add the route to turn one into a real link.
  */
-// Footer headings whose sub-links are hidden for now (their pages are not built). Remove a label from this list
-// to show its links again.
-const FOOTER_HIDE_LINKS = ['Compare', 'Resources'];
+// Footer columns left out for now (their pages are not built). Remove a label from this list to show its column again.
+const FOOTER_HIDDEN = ['Compare'];
 
-// Features and Solutions list only their live pages (same as the header menu), so nothing in the footer is a dead label.
-export const FOOTER_COLUMNS = ALL_FOOTER.map((g) => (g === ALL_NAV[0] || g === ALL_NAV[1] ? { ...g, label: g === ALL_NAV[0] ? 'Features' : g.label, items: g.items.filter(isLive) } : g)).map((g) =>
-  FOOTER_HIDE_LINKS.includes(g.label) ? { ...g, items: [] } : g,
-);
+// Features, Solutions and Resources list only their live pages (same as the header menu), so nothing in the footer is a dead label.
+const LIVE_ONLY = [ALL_NAV[0], ALL_NAV[1], ALL_NAV[2]];
+export const FOOTER_COLUMNS = ALL_FOOTER.filter((g) => !FOOTER_HIDDEN.includes(g.label)).map((g) => {
+  if (!LIVE_ONLY.includes(g)) return g;
+  return { ...g, label: g === ALL_NAV[0] ? 'Features' : g.label, items: g.items.filter(isLive) };
+});

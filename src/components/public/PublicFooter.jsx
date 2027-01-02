@@ -105,7 +105,7 @@ function useIsDesktop() {
 export default function PublicFooter() {
   const { pathname, hash } = useLocation();
   const desktop = useIsDesktop();
-  // Sections open and close independently. All start closed on phones; a tap opens one (tablets and up show all five).
+  // Sections open and close independently. All start closed on phones; a tap opens one (tablets and up show them all).
   const [openSections, setOpenSections] = useState(() => new Set());
   const toggle = (label) =>
     setOpenSections((prev) => {
@@ -158,11 +158,11 @@ export default function PublicFooter() {
       <div className="w-[94%] xl:w-[72%] max-w-[1120px] mx-auto pt-10 pb-6">
         <BrandBlock className="text-left" />
 
-        {/* Dropdowns stacked on phones; from tablet width all five columns are open. */}
+        {/* Dropdowns stacked on phones; from tablet width all columns are open. */}
         {FOOTER_COLUMNS.length > 0 && (
           <nav
             aria-label="Footer"
-            className="mt-8 grid grid-cols-1 items-start gap-x-8 md:grid-cols-5 md:gap-x-6"
+            className={`mt-8 grid grid-cols-1 items-start gap-x-8 md:gap-x-6 ${FOOTER_COLUMNS.length > 4 ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}
           >
             {FOOTER_COLUMNS.map((col) => (
               <FooterSection
