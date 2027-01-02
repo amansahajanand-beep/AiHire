@@ -15,11 +15,11 @@ def send_password_reset_email(to_email: str, name: str, reset_url: str) -> None:
         return
 
     msg = EmailMessage()
-    msg["Subject"] = "Reset your HireAI password"
+    msg["Subject"] = "Reset your HireScop password"
     msg["From"] = s.smtp_from or s.smtp_user
     msg["To"] = to_email
     msg.set_content(
-        f"Hi {name},\n\nWe received a request to reset your HireAI password. "
+        f"Hi {name},\n\nWe received a request to reset your HireScop password. "
         f"Use the link below within {s.password_reset_expire_minutes} minutes:\n\n{reset_url}\n\n"
         "If you didn't request this, you can ignore this email; your password won't change.\n"
     )
