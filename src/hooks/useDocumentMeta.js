@@ -27,9 +27,10 @@ const meta = (key, name) => () => {
  * mounted, and puts the previous values back when it unmounts. Without a `path` no canonical or URL tags are touched
  * (used for private pages, which must not get a canonical). The tab <title> itself is set by <RouteTitle>
  * (src/config/routeTitles.js), earlier, so it is not touched here.
+ * `canonical: false`: the share tags get the address, but no canonical is added (the preview of a blog post, a private page too).
  * Optional `image` ({ url, type, width, height, alt }) sets the Open Graph / Twitter share image for pages that need their own.
  */
-export default function useDocumentMeta({ title, description, path, image }) {
+export default function useDocumentMeta({ title, description, path, image, canonical = true }) {
   useEffect(() => {
     const url = path === undefined ? null : `${SITE_URL}${path}`;
     // Dev server only: the share image tag points at this machine's own /public file (relative path), so clicking the link in
@@ -37,7 +38,7 @@ export default function useDocumentMeta({ title, description, path, image }) {
     const shareUrl = image && import.meta.env.DEV ? image.url.replace(/^https:\/\/hirescop\.com(?=\/)/, '') : image?.url;
     const undo = [
       setTag('meta[name="description"]', meta('name', 'description'), 'content', description),
-      url && setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', url),
+      url && canonical && setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', url),
       setTag('meta[property="og:title"]', meta('property', 'og:title'), 'content', title),
       setTag('meta[property="og:description"]', meta('property', 'og:description'), 'content', description),
       url && setTag('meta[property="og:url"]', meta('property', 'og:url'), 'content', url),
@@ -59,5 +60,5 @@ export default function useDocumentMeta({ title, description, path, image }) {
     return () => {
       undo.forEach((fn) => fn());
     };
-  }, [title, description, path, image]);
+  }, [title, description, path, image, canonical]);
 }

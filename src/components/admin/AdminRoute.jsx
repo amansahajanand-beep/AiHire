@@ -4,9 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { getToken, setAuthSession } from '../../api/config';
 import { fetchMe } from '../../api/auth';
 import useNoindex from '../../hooks/useNoindex';
-import useDocumentMeta from '../../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
-import { PRIVATE_DESCRIPTION, titleForPath } from '../../config/routeTitles';
 
 /**
  * Requires a signed-in Super Admin. Guests go to /login; signed-in accounts that are not admins go to /dashboard.
@@ -15,7 +13,6 @@ import { PRIVATE_DESCRIPTION, titleForPath } from '../../config/routeTitles';
  */
 export default function AdminRoute() {
   const location = useLocation();
-  useDocumentMeta({ title: titleForPath(location.pathname), description: PRIVATE_DESCRIPTION });
   useNoindex('noindex, nofollow');
   useWithoutHeadTags('link[rel="canonical"]');
   useWithoutHeadTags('meta[name="keywords"]');

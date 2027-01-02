@@ -51,7 +51,7 @@ const COMMANDS = ['python scripts/make_super_admin.py person@example.com', 'pyth
 const RULES = [
   'Only accounts flagged as Super Admin in the database can open this panel. Signing up never grants it.',
   'Access is checked on the server for every request, so a regular user cannot read admin data even by calling the API directly.',
-  'The panel only reads data: it never changes plans, passwords or other users. The only thing you can edit here is your own profile.',
+  'Account data is read-only here, except for recording an Enterprise invoice on a user\'s page. You can also write blog posts and edit your own profile.',
 ];
 
 function ProfileSection() {

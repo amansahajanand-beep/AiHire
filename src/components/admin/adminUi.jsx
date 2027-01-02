@@ -37,6 +37,11 @@ export function VerifiedBadge({ status }) {
   return <Badge className={`${pill} ${ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-300'}`}>{status}</Badge>;
 }
 
+export function PostStatusBadge({ status }) {
+  const live = status === 'published';
+  return <Badge className={`${pill} ${live ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-300'}`}>{live ? 'Published' : 'Draft'}</Badge>;
+}
+
 export function fmtDate(value) {
   if (!value) return '-';
   const d = parseServerDate(value);

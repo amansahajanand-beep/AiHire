@@ -10,7 +10,8 @@ import useDocumentMeta from '../hooks/useDocumentMeta';
 import useWithoutHeadTags from '../hooks/useWithoutHeadTags';
 import { formatPlanDate, isoDate, planEndDate } from '../utils/planDuration';
 import { CARD, PRIMARY_BG, PRIMARY_BTN, PageHero } from './company/ui';
-import { Faq, FinalCta, Reviews } from './Landing';
+import { Faq, Reviews } from './Landing';
+import FinalCta from '../components/public/FinalCta';
 import PlanSelect from './pricing/PlanSelect';
 import {
   ADVANCED,

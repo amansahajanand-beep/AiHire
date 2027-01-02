@@ -1,4 +1,5 @@
 import { PRICING_TITLE } from '../pages/pricing/seoTitle';
+import { BLOG_PATH, BLOG_TITLE } from '../pages/blog/blogIndexMeta';
 import { PRIVACY_PATH, PRIVACY_TITLE, TERMS_PATH, TERMS_TITLE } from '../pages/legal/titles';
 
 // The one place that decides each page's browser-tab title. <RouteTitle> (App.jsx) applies it as soon as the route
@@ -11,7 +12,7 @@ export const ROUTE_TITLES = {
   '/pricing/starter': 'HireScop Starter & Growth Plans: Pay for Longer, Save More',
   '/features/ai-resume-screening-software': 'AI Resume Screening Software for Faster Hiring | HireScop',
   '/solutions/ai-high-volume-hiring-software': 'AI High Volume Hiring Software | HireScop',
-  '/blog/top-best-ai-resume-screening-software': 'Top 10 Best AI Resume Screening Software for 2027',
+  [BLOG_PATH]: BLOG_TITLE,
   '/about-us': 'About Us | HireScop',
   '/contact-us': 'Contact Us | HireScop',
   '/login': 'Log In to HireScop | AI Recruitment Platform',
@@ -51,11 +52,25 @@ const APP_TITLES = [
   [/^\/admin\/users\/[^/]+$/, 'Admin User Details | HireScop'],
   [/^\/admin\/subscriptions$/, 'Admin Subscriptions | HireScop'],
   [/^\/admin\/sessions$/, 'Admin Login Activity | HireScop'],
+  [/^\/admin\/blog$/, 'Admin Blog | HireScop'],
+  [/^\/admin\/blog\/new$/, 'New Blog Post | HireScop'],
+  [/^\/admin\/blog\/[^/]+$/, 'Edit Blog Post | HireScop'],
+  [/^\/admin\/blog\/[^/]+\/preview$/, 'Preview Blog Post | HireScop'],
   [/^\/admin\/settings$/, 'Admin Settings | HireScop'],
+  [/^\/blog\/[^/]+$/, 'Blog | HireScop'], // until the post has loaded, see setTitleForPath
 ];
+
+// Titles that come with the page's data (a blog post's own title), remembered once it has loaded.
+const LOADED_TITLES = new Map();
+
+export function setTitleForPath(pathname, title) {
+  LOADED_TITLES.set(pathname, title);
+  document.title = titleForPath(window.location.pathname);
+}
 
 export function titleForPath(pathname) {
   const key = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (LOADED_TITLES.has(key)) return LOADED_TITLES.get(key);
   if (ROUTE_TITLES[key]) return ROUTE_TITLES[key];
   const app = APP_TITLES.find(([re]) => re.test(key));
   return app ? app[1] : NOT_FOUND_TITLE;

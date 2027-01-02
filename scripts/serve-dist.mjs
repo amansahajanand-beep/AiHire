@@ -44,7 +44,12 @@ function proxyApi(req, res) {
 
 http
   .createServer((req, res) => {
+    if (/^\/images\/[a-z0-9-]+(\?|$)/.test(req.url)) req.url = `/api/blog${req.url}`; // a picture of a blog post (see vite.config.js)
     if (req.url.startsWith('/api/') || req.url === '/api') return proxyApi(req, res);
+
+    // One address per page, like the live server: /pricing/ -> /pricing (see deploy/apply-no-trailing-slash.sh).
+    const [, rawPath, query] = /^([^?]*)(.*)$/s.exec(req.url);
+    if (/[^/]\/+$/.test(rawPath)) return res.writeHead(301, { Location: rawPath.replace(/\/+$/, '').replace(/^[\\/]+/, '/') + query, 'Cache-Control': 'no-store' }).end();
 
     const urlPath = decodeURIComponent(req.url.split('?')[0]);
     let file = path.join(ROOT, urlPath);

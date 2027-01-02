@@ -6,9 +6,10 @@ import {
   Files, Target, ChevronLeft, ChevronRight, Star, Building2, User, Rocket, Code2, Network,
   Check, ScanSearch, Scale, Zap, Hand, MessagesSquare, Layers, Pause, Play,
 } from 'lucide-react';
+import FinalCta from '../components/public/FinalCta';
 import { REVIEWS_ENABLED, HERO_VIDEO_SRC, HERO_VIDEO_POSTER, HERO_VIDEO_ALT, HERO_ALT, HERO_IMAGE_ALT } from '../config/site';
 import {
-  HERO, STRUGGLING, MEET, STEPS, ACCOUNTABLE, AUDIENCES, FEATURES, WHY, COMPARE, REVIEWS, FAQS, FINAL_CTA,
+  HERO, STRUGGLING, MEET, STEPS, ACCOUNTABLE, AUDIENCES, FEATURES, WHY, COMPARE, REVIEWS, FAQS,
 } from './landing/content';
 import { PRODUCT_OFFERS } from '../config/productOffers';
 import HeadJsonLd from '../components/seo/HeadJsonLd';
@@ -28,20 +29,18 @@ const HIGHLIGHTS = {
   [WHY.h2]: 'HireScop',
   [COMPARE.h2]: 'Traditional Recruitment vs AI Recruitment',
   [REVIEWS.h2]: 'Satisfied Recruiters',
-  [FINAL_CTA.h2]: 'Smart Hiring',
   // The reviews heading of /solutions/ai-high-volume-hiring-software, which shows this page's Reviews carousel.
   'What Hiring Teams Say About HireScop': 'Hiring Teams',
 };
 
-function Colored({ text, dark = false }) {
+function Colored({ text }) {
   const hl = HIGHLIGHTS[text];
   const i = hl ? text.indexOf(hl) : -1;
   if (i < 0) return text;
-  const tone = dark ? 'from-violet-500 via-indigo-500 to-blue-500' : 'from-indigo-600 via-violet-600 to-blue-500';
   return (
     <>
       {text.slice(0, i)}
-      <span className={`bg-gradient-to-r ${tone} bg-clip-text text-transparent`}>{hl}</span>
+      <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-500 bg-clip-text text-transparent">{hl}</span>
       {text.slice(i + hl.length)}
     </>
   );
@@ -1041,30 +1040,6 @@ export function Faq({ items = FAQS, heading = 'Frequently Asked Questions', id =
             </div>
           );
         })}
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------- cta */
-
-export function FinalCta() {
-  return (
-    <section className={`${WRAP} mt-14 sm:mt-20`}>
-      <div
-        className="relative overflow-hidden rounded-[28px] px-6 py-14 text-center text-white"
-        style={{
-          background:
-            'radial-gradient(ellipse 420px 200px at 50% 0, rgba(129,104,238,0.55), transparent 70%), radial-gradient(ellipse 260px 160px at 100% 100%, rgba(59,91,219,0.45), transparent 70%), #170F3A',
-        }}
-      >
-        <h2 className="text-[30px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight"><Colored text={FINAL_CTA.h2} dark /></h2>
-        <p className="mx-auto mt-4 max-w-[560px] text-[13px] leading-relaxed text-indigo-200">{FINAL_CTA.body}</p>
-        <div className="mt-7 flex justify-center">
-          <Link to="/register" className="btn-3d btn-light-3d inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-white text-[13px] font-semibold text-indigo-900">
-            Start For Free <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
       </div>
     </section>
   );
