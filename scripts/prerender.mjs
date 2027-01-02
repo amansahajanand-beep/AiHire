@@ -20,7 +20,8 @@ const indexPath = path.join(dist, 'index.html');
 // file, not to index.html: index.html now holds the whole home page, so every such visit would download the home hero image
 // before React replaced it. Point the server's SPA fallback at /app-shell.html (see vercel.json and deploy/).
 const shellPath = path.join(dist, 'app-shell.html');
-if (fs.existsSync(indexPath) && fs.readFileSync(indexPath, 'utf8').includes('<div id="root"></div>')) {
+// scripts/route-heads.mjs has normally written it already, during `vite build`.
+if (!fs.existsSync(shellPath) && fs.existsSync(indexPath) && fs.readFileSync(indexPath, 'utf8').includes('<div id="root"></div>')) {
   fs.copyFileSync(indexPath, shellPath);
 }
 
@@ -66,7 +67,7 @@ const { port } = server.address();
 // The home page is rendered LAST because it overwrites dist/index.html, the shell every other route starts from.
 // Every public page gets its own HTML (its own <title>, description and canonical in the file itself), so a direct visit or
 // refresh shows the right tab title before any JavaScript runs.
-const ROUTES = ['/privacy-policy', '/terms-and-conditions', '/pricing', '/features/ai-resume-screening-software', '/solutions/ai-high-volume-hiring-software', '/blog/top-best-ai-resume-screening-software', '/about-us', '/contact-us', '/login', '/register', '/forgot-password', '/404', '/'];
+const ROUTES = ['/privacy-policy', '/terms-and-conditions', '/pricing', '/features/ai-resume-screening-software', '/solutions/ai-high-volume-hiring-software', '/blog', '/about-us', '/contact-us', '/login', '/register', '/forgot-password', '/404', '/'];
 
 async function render(route) {
   const profile = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TEMP || process.env.TMPDIR || '/tmp'), 'prerender-'));

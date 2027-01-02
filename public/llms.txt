@@ -9,7 +9,7 @@ This file lists the public pages of https://hirescop.com. The signed-in applicat
 - [Home](https://hirescop.com/): Discover smarter hiring with HireScop, an AI recruitment software and AI hiring platform for AI-powered talent acquisition and AI candidate assessment.
 - [Pricing](https://hirescop.com/pricing): HireScop pricing for AI resume screening. Start free, no card needed. Save with 6 and 12-month plans. Add Advanced Intelligence when needed.
 - [AI High Volume Hiring Software](https://hirescop.com/solutions/ai-high-volume-hiring-software): AI high volume hiring software built as a high volume recruitment platform. Screen application piles, score each candidate 0 to 100 and shortlist. Start free.
-- [Top 10 Best AI Resume Screening Software for 2027](https://hirescop.com/blog/top-best-ai-resume-screening-software): Compare the top 10 best AI resume screening software for 2027, including key features, pros, cons and ideal users, so you can find the right fit for your team.
+- [Blog](https://hirescop.com/blog): AI recruitment trends, hiring tips, candidate assessment insights, and practical advice to make the recruitment process easier.
 
 ## Company
 

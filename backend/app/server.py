@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import get_settings
 from app.database import Base, get_engine
 from app import models  # noqa: F401 — register ORM models
-from app.routers import admin, auth, automation, billing, contact, jobs, local_files, screening, internal, workspace
+from app.routers import admin, auth, automation, billing, blog, contact, jobs, local_files, screening, internal, workspace
 
 logger = logging.getLogger("hireai")
 settings = get_settings()
@@ -109,6 +109,18 @@ def _ensure_session_columns() -> None:
             conn.execute(text("UPDATE user_sessions SET browser = :b, os = :o WHERE id = :i"), {"b": browser, "o": system, "i": sid})
 
 
+def _ensure_blog_columns() -> None:
+    """Adds the blog_posts columns that a table created before them does not have. An empty meta title or description means: use the
+    post's own title and first lines. Works on Postgres and SQLite."""
+    engine = get_engine()
+    have = {c["name"] for c in inspect(engine).get_columns("blog_posts")}
+    with engine.begin() as conn:
+        for col, kind in (("meta_title", "VARCHAR(200) NOT NULL DEFAULT ''"), ("meta_description", "VARCHAR(300) NOT NULL DEFAULT ''"), ("faqs", "JSON NOT NULL DEFAULT '[]'"),
+                          ("faqs_title", "VARCHAR(200) NOT NULL DEFAULT ''")):
+            if col not in have:
+                conn.execute(text(f"ALTER TABLE blog_posts ADD COLUMN {col} {kind}"))
+
+
 def _init_db() -> None:
     Base.metadata.create_all(bind=get_engine())
     _ensure_user_tour_column()
@@ -117,6 +129,7 @@ def _init_db() -> None:
     _ensure_user_verification_columns()
     _ensure_user_workspace_columns()
     _ensure_candidate_storage_columns()
+    _ensure_blog_columns()
     from app.rag import store
 
     store.ensure_tables()
@@ -126,6 +139,7 @@ def _init_db() -> None:
 async def lifespan(_app: FastAPI):
     try:
         _init_db()
+        blog.sync_pages()
     except Exception:
         logger.exception("Database init failed at startup")
     from app.emailer import smtp_status
@@ -179,6 +193,8 @@ app.include_router(internal.router)
 app.include_router(contact.router)
 app.include_router(local_files.router)
 app.include_router(admin.router)
+app.include_router(blog.router)
+app.include_router(blog.admin_router)
 
 
 @app.get("/")

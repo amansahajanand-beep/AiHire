@@ -520,3 +520,117 @@ textarea:not(.app-fields *):focus-visible {
 form [data-invalid="true"] :is(input, [data-country-code]) { border-color: #F5A9AC !important; }
 form [data-invalid="true"] input:focus-visible { outline: 1px solid #F5A9AC !important; outline-offset: 1px; }
 form [data-invalid="true"] .group:focus-within { outline: 1px solid #F5A9AC; }
+
+/* The body of a blog post: the same look on the public page (BlogContent.jsx) and in the Admin Panel's editor (BlogEditor.jsx). */
+.blog-prose {
+  --blog-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --blog-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+  font-size: 17px; line-height: 1.8; color: #1F1F2C; overflow-wrap: anywhere;
+}
+.blog-prose > * { margin: 0; }
+.blog-prose > * + * { margin-top: 1rem; }
+.blog-prose :is(h2, h3, h4, h5) { color: #020617; font-weight: 800; scroll-margin-top: 7rem; }
+.blog-prose h2 { font-size: 26px; line-height: 1.25; letter-spacing: -0.02em; }
+.blog-prose h3 { font-size: 22px; line-height: 1.375; letter-spacing: -0.01em; }
+.blog-prose h4 { font-size: 19px; line-height: 1.4; }
+.blog-prose h5 { font-size: 17px; line-height: 1.5; }
+.blog-prose > * + h2 { margin-top: 3.5rem; }
+.blog-prose > * + h3 { margin-top: 2rem; }
+.blog-prose > * + :is(h4, h5) { margin-top: 1.5rem; }
+.blog-prose > :is(h2, h3) + * { margin-top: 1rem; }
+.blog-prose > :is(h4, h5) + * { margin-top: 0.625rem; }
+.blog-prose [data-align='center'] { text-align: center; }
+.blog-prose [data-align='right'] { text-align: right; }
+.blog-prose [data-align='justify'] { text-align: justify; }
+.blog-prose strong { color: #020617; font-weight: 700; }
+.blog-prose a { color: var(--color-indigo-700); font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-indigo-300); text-underline-offset: 4px; }
+.blog-prose a:hover { text-decoration-color: currentColor; }
+.blog-prose :is(ul, ol) { padding-left: 1.6rem; }
+.blog-prose ul { list-style: disc; }
+.blog-prose ol { list-style: decimal; }
+.blog-prose li::marker { color: var(--color-indigo-700); font-weight: 700; }
+.blog-prose li + li, .blog-prose li > * + * { margin-top: 0.5rem; }
+.blog-prose blockquote { border-left: 4px solid var(--color-indigo-300); background: var(--color-indigo-50); border-radius: 0 16px 16px 0; padding: 1rem 1.25rem; }
+.blog-prose blockquote > * + * { margin-top: 0.75rem; }
+.blog-prose hr { border: 0; border-top: 1px solid #E2E8F0; margin-block: 2.5rem; }
+/* A line and a shadow, so that a picture with a white background does not melt into the page. */
+.blog-picture, .blog-prose img { border: 1px solid var(--color-slate-200); box-shadow: 0 2px 6px rgba(30, 27, 75, 0.08), 0 18px 40px -12px rgba(30, 27, 75, 0.3); }
+.blog-prose img { display: block; max-width: 100%; height: auto; margin-inline: auto; border-radius: 16px; }
+.blog-prose > * + :is(img, ul, ol, .tableWrapper, .blog-video), .blog-prose > :is(img, .tableWrapper, .blog-video) + p { margin-top: 1.5rem; }
+.blog-prose .blog-video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #0E0E17 center / cover no-repeat; }
+.blog-prose .blog-video-tall { aspect-ratio: 9 / 16; max-width: 340px; margin-inline: auto; }
+
+/* The designs of the blocks. Which block gets which: dress() in utils/blogContent.js. */
+.blog-prose :is(.blog-info, .blog-warn) { margin-top: 1.5rem; font-size: 16px; line-height: 1.75; color: var(--color-slate-800); }
+.blog-prose .blog-info { border-radius: 16px; background: var(--color-indigo-50); padding: 1rem 1.25rem; }
+.blog-prose .blog-warn { margin-top: 1rem; border-left: 4px solid var(--color-amber-400); background: var(--color-amber-50); padding: 0.75rem 1.25rem; line-height: 1.7; }
+.blog-prose .blog-label { margin-top: 1.5rem; }
+.blog-prose p.blog-label { font-size: 17px; line-height: 1.5; font-weight: 700; color: #020617; } /* a heading keeps the size of its level */
+.blog-prose .blog-label + ul { margin-top: 0.75rem; }
+
+.blog-prose :is(.blog-ticks, .blog-pros, .blog-cons, .blog-cards, .blog-rows, .blog-steps) { list-style: none; padding-left: 0; }
+.blog-prose :is(.blog-ticks, .blog-pros, .blog-cons, .blog-steps) > li { position: relative; }
+.blog-prose :is(.blog-ticks, .blog-pros, .blog-cons) > li::before { content: ''; position: absolute; left: 0; mask: var(--blog-check) center / contain no-repeat; }
+.blog-prose .blog-ticks > li { padding-left: 2rem; line-height: 1.7; }
+.blog-prose .blog-ticks > li + li { margin-top: 0.75rem; }
+.blog-prose .blog-ticks > li::before { top: 5px; width: 20px; height: 20px; background: var(--color-indigo-700); }
+.blog-prose :is(.blog-pros, .blog-cons) > li { padding-left: 26px; font-size: 15px; line-height: 1.625; }
+.blog-prose :is(.blog-pros, .blog-cons) > li + li { margin-top: 0.625rem; }
+.blog-prose :is(.blog-pros, .blog-cons) > li::before { top: 4px; width: 16px; height: 16px; }
+.blog-prose .blog-pros > li::before { background: var(--color-emerald-600); }
+.blog-prose .blog-cons > li::before { background: var(--color-rose-600); mask-image: var(--blog-cross); }
+.blog-prose .blog-cards { display: grid; gap: 0.75rem; }
+.blog-prose .blog-cards > li { margin: 0; border: 1px solid var(--color-indigo-100); border-radius: 16px; background: color-mix(in srgb, var(--color-indigo-50) 60%, transparent); padding: 1.25rem; font-size: 15px; line-height: 1.625; }
+.blog-prose .blog-rows { border: 1px solid var(--color-slate-200); border-radius: 16px; }
+.blog-prose .blog-rows > li { margin: 0; padding: 1rem 1.25rem; font-size: 16px; line-height: 1.625; }
+.blog-prose .blog-rows > li + li { border-top: 1px solid var(--color-slate-200); }
+
+.blog-prose .blog-steps > li { margin: 0; min-height: 36px; padding: 4px 0 0 52px; line-height: 1.625; }
+.blog-prose .blog-steps > li:not(:last-child) { min-height: 60px; padding-bottom: 1.5rem; }
+.blog-prose .blog-steps > li::before { content: counter(list-item); position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 2px solid var(--color-indigo-700); border-radius: 999px; background: #fff; font-size: 14px; font-weight: 700; line-height: 1; color: var(--color-indigo-700); }
+.blog-prose .blog-steps > li:not(:last-child)::after { content: ''; position: absolute; left: 17px; top: 36px; bottom: 0; width: 2px; background: var(--color-indigo-100); }
+
+.blog-prose .blog-rank { margin-top: 2rem; border-top: 1px solid var(--color-slate-200); padding-top: 2rem; }
+
+.blog-prose :is(.blog-faq-q, .blog-faq-a) { border: solid var(--color-slate-200); border-width: 0 1px; padding: 0.5rem 1.25rem 0; }
+.blog-prose .blog-faq-q { margin-top: 0.75rem; border-top-width: 1px; border-radius: 16px 16px 0 0; padding-top: 1.25rem; font-size: 17px; font-weight: 700; line-height: 1.375; letter-spacing: normal; }
+.blog-prose > h2 + .blog-faq-q { margin-top: 1.5rem; }
+.blog-prose .blog-faq-a { margin-top: 0; font-size: 16px; line-height: 1.75; }
+.blog-prose .blog-dots.blog-faq-a { padding-left: 2.85rem; }
+.blog-prose .blog-faq-end { border-bottom-width: 1px; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; padding-bottom: 1.25rem; }
+
+.blog-prose .tableWrapper { overflow-x: auto; border: 1px solid var(--color-slate-200); border-radius: 16px; box-shadow: 0 18px 40px -32px rgba(30, 27, 75, 0.45); }
+.blog-prose table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; line-height: 1.5; overflow-wrap: break-word; }
+.blog-prose :is(th, td) { min-width: 84px; padding: 0.875rem 0.625rem; vertical-align: middle; }
+.blog-prose th { background: var(--color-indigo-700); font-size: 13px; font-weight: 700; color: #fff; }
+.blog-prose th :is(strong, a) { color: inherit; }
+.blog-prose td:first-child { font-weight: 700; color: #020617; }
+.blog-prose tbody tr + tr { border-top: 1px solid var(--color-slate-100); }
+.blog-prose thead + tbody tr:nth-child(even) { background: color-mix(in srgb, var(--color-slate-50) 70%, transparent); }
+.blog-prose :is(th, td) > * { margin: 0; }
+@media (min-width: 640px) {
+  .blog-prose h2 { font-size: 32px; }
+  .blog-prose h3 { font-size: 26px; }
+  .blog-prose h4 { font-size: 21px; }
+  .blog-prose h5 { font-size: 18px; }
+  .blog-prose .blog-cards { grid-template-columns: 1fr 1fr; }
+  .blog-prose table { font-size: 15px; }
+  .blog-prose :is(th, td) { padding-inline: 1.25rem; }
+}
+/* Editor only */
+.blog-editor-text { overflow-anchor: none; }
+.blog-editor-text::-webkit-scrollbar { width: 12px; }
+.blog-editor-text::-webkit-scrollbar-track { margin-block: 6px; }
+.blog-editor-text::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 6px; background: #B4B4C0 content-box; }
+.blog-editor-text::-webkit-scrollbar-thumb:hover { background: #8A8A99 content-box; }
+.blog-prose.ProseMirror { min-height: 420px; padding: 1.5rem; outline: none; }
+.blog-prose.ProseMirror img { cursor: pointer; }
+.blog-prose.ProseMirror .selectedCell { background: var(--color-indigo-100); }
+.blog-prose.ProseMirror th.selectedCell { background: var(--color-indigo-900); }
+/* A video while you write: its picture with a play sign. It plays in the preview and on the site. */
+.blog-prose.ProseMirror div.blog-video { position: relative; cursor: pointer; }
+.blog-prose.ProseMirror div.blog-video::before { content: ''; position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; border-radius: 999px; background: var(--color-indigo-700); }
+.blog-prose.ProseMirror div.blog-video::after { content: ''; position: absolute; inset: 0; margin: auto; width: 0; height: 0; translate: 3px 0; border-style: solid; border-width: 12px 0 12px 20px; border-color: transparent transparent transparent #fff; }
+.blog-prose.ProseMirror div.blog-video > span { position: absolute; left: 12px; bottom: 12px; border-radius: 8px; background: rgba(14, 14, 23, 0.85); padding: 4px 10px; font-size: 13px; line-height: 1.5; font-weight: 600; color: #fff; }
+.blog-prose.ProseMirror div.blog-video.ProseMirror-selectednode, .blog-prose.ProseMirror img.ProseMirror-selectednode, .blog-prose.ProseMirror hr.ProseMirror-selectednode { outline: 3px solid var(--color-indigo-500); outline-offset: 3px; }
+.blog-prose.ProseMirror > p:first-child:last-child:has(> br.ProseMirror-trailingBreak:only-child)::before { content: 'Write your post here, or paste it from Word or Google Docs...'; float: left; height: 0; color: #6B6B7B; pointer-events: none; }

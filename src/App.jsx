@@ -10,7 +10,7 @@ import { PRICING_ENABLED } from './config/site';
 import {
   Login, Register, ThankYou, NotFound, Pricing, StarterPlan, AboutUs, ContactUs, PrivacyPage, TermsPage,
   ForgotPassword, ResetPassword, VerifyEmail, AcceptInvite, AiResumeScreeningSoftware,
-  TopResumeScreeningSoftware, AiHighVolumeHiringSoftware,
+  AiHighVolumeHiringSoftware, BlogIndex, BlogPost,
 } from './lazyPages';
 
 // Signed-in app pages and rarely-visited pages load on demand.
@@ -33,6 +33,9 @@ const AdminUserDetail = lazy(() => import('./pages/admin/AdminUserDetail'));
 const AdminSubscriptions = lazy(() => import('./pages/admin/AdminSubscriptions'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminSessions = lazy(() => import('./pages/admin/AdminSessions'));
+const AdminBlog = lazy(() => import('./pages/admin/AdminBlog'));
+const AdminBlogPost = lazy(() => import('./pages/admin/AdminBlogPost'));
+const AdminBlogPreview = lazy(() => import('./pages/admin/AdminBlogPreview'));
 
 function SessionExpiryRedirect() {
   const navigate = useNavigate();
@@ -74,7 +77,8 @@ export default function App() {
 
             <Route path="/features/ai-resume-screening-software" element={<AiResumeScreeningSoftware />} />
             <Route path="/solutions/ai-high-volume-hiring-software" element={<AiHighVolumeHiringSoftware />} />
-            <Route path="/blog/top-best-ai-resume-screening-software" element={<TopResumeScreeningSoftware />} />
+            <Route path="/blog" element={<BlogIndex />} />
+            <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="/contact-us" element={<ContactUs />} />
 
@@ -133,12 +137,17 @@ export default function App() {
 
           {/* Admin Panel: Super Admins only (checked on the server) */}
           <Route element={<AdminRoute />}>
+            <Route element={<PublicLayout />}>
+              <Route path="/admin/blog/:id/preview" element={<AdminBlogPreview />} />
+            </Route>
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminOverview />} />
               <Route path="/admin/users" element={<AdminUsers />} />
               <Route path="/admin/users/:id" element={<AdminUserDetail />} />
               <Route path="/admin/subscriptions" element={<AdminSubscriptions />} />
               <Route path="/admin/sessions" element={<AdminSessions />} />
+              <Route path="/admin/blog" element={<AdminBlog />} />
+              <Route path="/admin/blog/:id" element={<AdminBlogPost />} />{/* id "new": a new post */}
               <Route path="/admin/settings" element={<AdminSettings />} />
             </Route>
           </Route>

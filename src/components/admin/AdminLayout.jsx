@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, CreditCard, History, Settings, LogOut, Menu, X, ArrowLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, Users, CreditCard, History, Newspaper, Settings, LogOut, Menu, X, ArrowLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { logout, getCurrentUser } from '../../api/auth';
 import { useAppDispatch } from '../../store/hooks';
 import { resetHiringData } from '../../store';
 import useClickOutside from '../../hooks/useClickOutside';
+import useDocumentMeta from '../../hooks/useDocumentMeta';
+import { PRIVATE_DESCRIPTION, titleForPath } from '../../config/routeTitles';
 import Avatar from '../ui/Avatar';
 import DashboardAccentLine from '../layout/DashboardAccentLine';
 
@@ -13,6 +15,7 @@ const NAV = [
   { to: '/admin/users', label: 'Users', icon: Users },
   { to: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
   { to: '/admin/sessions', label: 'Login Activity', icon: History },
+  { to: '/admin/blog', label: 'Blog', icon: Newspaper },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -81,6 +84,7 @@ export default function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const location = useLocation();
+  useDocumentMeta({ title: titleForPath(location.pathname), description: PRIVATE_DESCRIPTION }); // here, not in AdminRoute: the preview of a blog post has its own
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const [account, setAccount] = useState(() => getCurrentUser() || {});

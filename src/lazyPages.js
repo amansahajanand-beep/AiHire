@@ -35,7 +35,8 @@ export const Pricing = lazyRoute(() => import('./pages/Pricing'));
 export const AiResumeScreeningSoftware = lazyRoute(() => import('./pages/features/AiResumeScreeningSoftware'));
 export const StarterPlan = lazyRoute(() => import('./pages/StarterPlan'));
 export const AiHighVolumeHiringSoftware = lazyRoute(() => import('./pages/solutions/AiHighVolumeHiringSoftware'));
-export const TopResumeScreeningSoftware = lazyRoute(() => import('./pages/blog/TopResumeScreeningSoftware'));
+export const BlogIndex = lazyRoute(() => import('./pages/blog/BlogIndex'));
+export const BlogPost = lazyRoute(() => import('./pages/blog/BlogPost'));
 export const AboutUs = lazyRoute(() => import('./pages/company/AboutUs'));
 export const ContactUs = lazyRoute(() => import('./pages/company/ContactUs'));
 export const PrivacyPage = lazyRoute(() => import('./pages/legal/PrivacyPage'));
@@ -53,7 +54,7 @@ const BY_PATH = {
   '/features/ai-resume-screening-software': AiResumeScreeningSoftware,
   '/pricing/starter': StarterPlan,
   '/solutions/ai-high-volume-hiring-software': AiHighVolumeHiringSoftware,
-  '/blog/top-best-ai-resume-screening-software': TopResumeScreeningSoftware,
+  '/blog': BlogIndex,
   '/about-us': AboutUs,
   '/contact-us': ContactUs,
   [PRIVACY_PATH]: PrivacyPage,
@@ -67,7 +68,7 @@ const BY_PATH = {
 /** Starts downloading the code for a URL's page; resolves when it is ready (never rejects, so a failed download cannot block start-up). */
 export function preloadFor(pathname) {
   const key = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  const page = BY_PATH[key];
+  const page = BY_PATH[key] || (/^\/blog\/[^/]+$/.test(key) ? BlogPost : null);
   return page ? page.preload().catch(() => {}) : Promise.resolve();
 }
 

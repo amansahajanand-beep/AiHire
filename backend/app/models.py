@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON, UniqueConstraint, false
+from sqlalchemy import String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON, LargeBinary, UniqueConstraint, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -245,3 +245,49 @@ class AutomationSetting(Base):
     agent_id: Mapped[str] = mapped_column(String(40))
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class BlogPost(Base):
+    """A blog post written in the Admin Panel (routers/blog.py). Only status "published" is visible to visitors."""
+
+    __tablename__ = "blog_posts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    slug: Mapped[str] = mapped_column(String(120), unique=True, index=True)  # /blog/<slug>
+    title: Mapped[str] = mapped_column(String(200))
+    excerpt: Mapped[str] = mapped_column(String(300), default="")  # the start of the post, made on every save
+    meta_title: Mapped[str] = mapped_column(String(200), default="")  # browser tab, search engines, shared links; empty: the title
+    meta_description: Mapped[str] = mapped_column(String(300), default="")  # the same, and the blog page; empty: the excerpt
+    content: Mapped[dict] = mapped_column(JSON)  # allowed blocks only, see blog_content.clean
+    faqs_title: Mapped[str] = mapped_column(String(200), default="")  # the heading above them; empty: "Frequently Asked Questions"
+    faqs: Mapped[list] = mapped_column(JSON, default=list)  # [{question, answer}], shown below the content and given to Google as FAQPage
+    cover_image_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    cover_alt: Mapped[str] = mapped_column(String(300), default="")
+    read_minutes: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)  # draft | published
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # first time it was published
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class BlogImage(Base):
+    """A picture used in blog posts, already resized by the editor. Never changed after upload, so it can be cached for good."""
+
+    __tablename__ = "blog_images"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    content_type: Mapped[str] = mapped_column(String(20))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class BlogImageName(Base):
+    """The address of a picture in a published post: /images/<name>. Kept up to date by _name_pictures in routers/blog.py."""
+
+    __tablename__ = "blog_image_names"
+
+    name: Mapped[str] = mapped_column(String(120), primary_key=True)  # the label, with -2, -3, ... when another picture has that name
+    label: Mapped[str] = mapped_column(String(100))  # the ALT tag it was made from, as an address
+    image_id: Mapped[str] = mapped_column(String(36), index=True)

@@ -6,6 +6,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+  <!-- One address per page: /pricing/ becomes /pricing (query and #hash kept). First script on the page, so analytics and the app
+       only ever see the clean address. The server's 301 is what search engines follow: see deploy/apply-no-trailing-slash.sh. -->
+  <script>
+    (function () {
+      var path = location.pathname.replace(/^\/+/, '/').replace(/(.)\/+$/, '$1');
+      if (path !== location.pathname) history.replaceState(history.state, '', path + location.search + location.hash);
+    })();
+  </script>
+
   <!-- Google Tag Manager: same container as before, but not loaded during the first paint. It starts on the visitor's
        first interaction (scroll, tap, key, mouse move) or at the latest 5 s after the page has loaded. Third-party tags it
        starts (e.g. Clarity) therefore stay off the critical path. Lower DELAY_MS if analytics must see very short visits. -->

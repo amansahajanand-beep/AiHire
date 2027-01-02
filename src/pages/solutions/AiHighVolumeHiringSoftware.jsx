@@ -11,7 +11,8 @@ import useDocumentMeta from '../../hooks/useDocumentMeta';
 import useFirstLoad from '../../hooks/useFirstLoad';
 import useWithoutHeadTags from '../../hooks/useWithoutHeadTags';
 import HeadJsonLd from '../../components/seo/HeadJsonLd';
-import { Faq, FinalCta, Reviews } from '../Landing';
+import { Faq, Reviews } from '../Landing';
+import FinalCta from '../../components/public/FinalCta';
 import {
   PATH, META_DESCRIPTION, CHALLENGES, STEPS, INSIGHTS, FEATURES, COMPARE, SMARTER, WHY, STRATEGIES, AUDIENCES, TESTIMONIALS, FAQS,
 } from './highVolumeContent';

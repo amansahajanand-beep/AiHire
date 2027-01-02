@@ -12,3 +12,4 @@ Disallow: /forgot-password
 Disallow: /reset-password
 
 Sitemap: https://hirescop.com/sitemap.xml
+Sitemap: https://hirescop.com/api/blog/sitemap.xml
